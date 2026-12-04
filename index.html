@@ -4164,7 +4164,9 @@ function orderOffer(o){
   const lines = [`Здравствуйте! Хочу заказать услугу: «${o.title}».`];
   if(o.priceText || o.priceUsd != null){
     const rt = entryRubText(o);
-    lines.push(`Цена: ${o.priceText || (fmtNum(o.priceUsd) + ' $')}${rt ? ' (' + rt + ')' : ''}`);
+    const base = o.priceText || (fmtNum(o.priceUsd) + ' $');
+    const fromBase = /^\s*от\s/i.test(base) ? base : 'от ' + base;   // в тексте цена всегда «от …»
+    lines.push(`Цена: ${fromBase}${rt ? ' (' + rt + ')' : ''}`);
   }
   const chosen = (o.addons || []).filter(a => state.offerAddonsSel && state.offerAddonsSel.has(a.id));
   if(chosen.length){
@@ -4177,7 +4179,7 @@ function orderOffer(o){
     });
   }
   const tot = offerTotals(o);
-  if(tot) lines.push('', `Итого примерно: ${fmtNum(tot.usd)} $${tot.rub != null ? ' (≈ ' + fmtNum(tot.rub) + ' ₽)' : ''}`);
+  if(tot) lines.push('', `Итого от ${fmtNum(tot.usd)} $${tot.rub != null ? ' (от ' + fmtNum(tot.rub) + ' ₽)' : ''}`);
   const note = (document.getElementById('offerComment').value || '').trim();
   if(note) lines.push('', 'Пожелания: ' + note);
   messageManager(lines.join('\n'));
