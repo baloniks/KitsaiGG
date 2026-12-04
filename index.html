@@ -3751,16 +3751,22 @@ function toStrArr(v){
   return [];
 }
 
+// Рубли считаются автоматически: цена в $ × текущий курс (тот же, что в пополнении). Статична только цена в $.
+function usdToRub(usd){
+  if(usd == null || !ANTILOPAY_USD_RUB_RATE) return null;
+  return Math.round(usd * ANTILOPAY_USD_RUB_RATE);
+}
+function rubTxt(usd){ const r = usdToRub(usd); return r == null ? '' : '≈ ' + fmtNum(r) + ' ₽'; }
 function numOrNull(v){ if(v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
-// Доп. услуги: [{"id":"bg","title":"Прозрачный фон","price_usd":2,"price_rub":180}]
+// Доп. услуги: [{"id":"bg","title":"Прозрачный фон","price_usd":2}]
 function toAddons(v){
   let a = v;
   if(typeof a === 'string'){ try { a = JSON.parse(a); } catch(_){ a = []; } }
   if(!Array.isArray(a)) return [];
   return a.map((x, i) => (typeof x === 'string')
-      ? { id:'a'+i, title:x, price:'', priceUsd:null, priceRub:null }
+      ? { id:'a'+i, title:x, price:'', priceUsd:null }
       : { id:String(x.id ?? ('a'+i)), title:String(x.title || '').trim(), price:String(x.price || '').trim(),
-          priceUsd:numOrNull(x.price_usd), priceRub:numOrNull(x.price_rub) })
+          priceUsd:numOrNull(x.price_usd) })
     .filter(x => x.title);
 }
 
@@ -3780,6 +3786,7 @@ async function loadCatalogExtras(){
   OFFERS = []; GUIDES = []; CATALOG_FILTERS = {}; LINKED_PRODUCT_IDS = new Set();
   if(!supabaseClient) return;
 
+  loadAntilopayRate().then(() => { if(typeof refreshOfferRub === 'function') refreshOfferRub(); }).catch(() => {});   // живой курс $ → ₽ для строки «≈ … ₽» у услуг (тот же, что в пополнении)
   const [secRows, filterRows, guideRows, offerRows] = await Promise.all([
     fetchActiveRows('catalog_sections'), fetchActiveRows('catalog_filters'),
     fetchActiveRows('guides'), fetchActiveRows('offers')
@@ -3808,7 +3815,7 @@ async function loadCatalogExtras(){
     glyph:r.glyph || '', imageUrl:r.image_url || '', accent:r.accent || '',
     subcats:Array.isArray(r.subcats) ? r.subcats : [], productId:r.product_id || '',
     priceText:r.price_text || '', buttonLabel:r.button_label || '',
-    priceUsd:numOrNull(r.price_usd), priceRub:numOrNull(r.price_rub)
+    priceUsd:numOrNull(r.price_usd)
   });
   GUIDES = (guideRows || []).map(r => ({ ...base(r), accent:r.accent || 'green', highlights:toStrArr(r.highlights) }));
   OFFERS = (offerRows || []).map(r => ({ ...base(r), accent:r.accent || 'gold', includes:toStrArr(r.includes), term:r.term || '', addons:toAddons(r.addons) }));
@@ -3831,7 +3838,8 @@ function entryPriceHtml(x){
   const e = linkedProductEntry(x.productId);
   if(e) return `<div class="price">${renderPriceCell(catalogItemPriceLabel(e), catalogItemSale(e))}</div>`;
   if(x.priceUsd != null){
-    const sub = x.priceRub != null ? `<div class="price-sub">≈ ${fmtNum(x.priceRub)} ₽</div>` : '';
+    const t = rubTxt(x.priceUsd);
+    const sub = t ? `<div class="price-sub">${t}</div>` : '';
     return `<div class="price"><span class="price-current">${rub(x.priceUsd)}</span>${sub}</div>`;
   }
   return `<div class="price txt">${escapeHtml(x.priceText || 'по запросу')}</div>`;
@@ -3845,7 +3853,7 @@ function entryPriceText(x){
 // Примерная цена в рублях под ценой в $ (только для позиций без оплаты через products)
 function entryRubText(x){
   if(linkedProductEntry(x.productId)) return '';
-  return (x.priceUsd != null && x.priceRub != null) ? `≈ ${fmtNum(x.priceRub)} ₽` : '';
+  return rubTxt(x.priceUsd);
 }
 function setPriceSub(id, text){
   const el = document.getElementById(id);
@@ -4077,6 +4085,7 @@ function openOffer(o){
   document.getElementById('offerTitle').textContent = o.title;
   document.getElementById('offerPrice').textContent = entryPriceText(o);
   setPriceSub('offerPriceSub', entryRubText(o));
+  loadAntilopayRate().then(() => setPriceSub('offerPriceSub', entryRubText(o))).catch(() => {});
   const d = document.getElementById('offerDesc');
   d.textContent = o.desc; d.style.display = o.desc ? 'block' : 'none';
   fillList('offerIncludes', 'Что входит', o.includes, true);
@@ -4093,7 +4102,7 @@ function openOffer(o){
     ab.style.display = 'block';
     ab.innerHTML = '<div class="ad-title">Дополнительно</div>' + o.addons.map(a => {
       const pr = a.priceUsd != null
-        ? `<span class="ad-price">+${escapeHtml(fmtNum(a.priceUsd))} $${a.priceRub != null ? `<small>≈ ${escapeHtml(fmtNum(a.priceRub))} ₽</small>` : ''}</span>`
+        ? `<span class="ad-price">+${escapeHtml(fmtNum(a.priceUsd))} $${rubTxt(a.priceUsd) ? `<small>${escapeHtml(rubTxt(a.priceUsd))}</small>` : ''}</span>`
         : (a.price ? `<span class="ad-price">${escapeHtml(a.price)}</span>` : '');
       return `<div class="addon-row" data-id="${escapeHtml(a.id)}"><span class="ad-check">✓</span><span class="ad-name">${escapeHtml(a.title)}</span>${pr}</div>`;
     }).join('') + '<div class="addons-total" id="offerAddonsTotal" style="display:none;"></div>';
@@ -4114,6 +4123,7 @@ function openGuide(g){
   document.getElementById('guideTitle').textContent = g.title;
   document.getElementById('guidePrice').textContent = entryPriceText(g);
   setPriceSub('guidePriceSub', entryRubText(g));
+  loadAntilopayRate().then(() => setPriceSub('guidePriceSub', entryRubText(g))).catch(() => {});
   const d = document.getElementById('guideDesc');
   d.textContent = g.desc; d.style.display = g.desc ? 'block' : 'none';
   fillList('guideHighlights', 'Что внутри', g.highlights, true);
@@ -4131,9 +4141,15 @@ function offerTotals(o){
   if(!chosen.length || o.priceUsd == null) return null;
   if(chosen.some(a => a.priceUsd == null)) return null;
   const usd = o.priceUsd + chosen.reduce((s, a) => s + a.priceUsd, 0);
-  const rubOk = o.priceRub != null && chosen.every(a => a.priceRub != null);
-  const rubSum = rubOk ? o.priceRub + chosen.reduce((s, a) => s + a.priceRub, 0) : null;
-  return { usd, rub: rubSum };
+  return { usd, rub: usdToRub(usd) };
+}
+function refreshOfferRub(){
+  try {
+    if(typeof renderCatalogView === 'function' && document.getElementById('catalogList')) renderCatalogView();
+    if(state.currentOffer) setPriceSub('offerPriceSub', entryRubText(state.currentOffer));
+    if(state.currentGuide) setPriceSub('guidePriceSub', entryRubText(state.currentGuide));
+    updateOfferTotal();
+  } catch(e){ console.warn('refreshOfferRub', e); }
 }
 function updateOfferTotal(){
   const el = document.getElementById('offerAddonsTotal');
@@ -4147,13 +4163,13 @@ function updateOfferTotal(){
 function orderOffer(o){
   if(o.productId && openLinkedProduct(o.productId)) return;   // есть оплата через products
   const lines = [`Здравствуйте! Хочу заказать услугу: «${o.title}».`];
-  if(o.priceUsd != null) lines.push(`Цена: ${fmtNum(o.priceUsd)} $${o.priceRub != null ? ' (≈ ' + fmtNum(o.priceRub) + ' ₽)' : ''}`);
+  if(o.priceUsd != null) lines.push(`Цена: ${fmtNum(o.priceUsd)} $${usdToRub(o.priceUsd) != null ? ' (' + rubTxt(o.priceUsd) + ')' : ''}`);
   const chosen = (o.addons || []).filter(a => state.offerAddonsSel && state.offerAddonsSel.has(a.id));
   if(chosen.length){
     lines.push('', 'Дополнительно:');
     chosen.forEach(a => {
       const p = a.priceUsd != null
-        ? ` (+${fmtNum(a.priceUsd)} $${a.priceRub != null ? ', ≈ ' + fmtNum(a.priceRub) + ' ₽' : ''})`
+        ? ` (+${fmtNum(a.priceUsd)} $${usdToRub(a.priceUsd) != null ? ', ' + rubTxt(a.priceUsd) : ''})`
         : (a.price ? ` (${a.price})` : '');
       lines.push(`• ${a.title}${p}`);
     });
