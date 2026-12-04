@@ -742,6 +742,11 @@
   .detail-list .dl-item{display:flex; gap:10px; padding:9px 0; font-size:12.5px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border);}
   .detail-list .dl-title + .dl-item{border-top:none;}
   .detail-list .dl-dot{flex:none; color:var(--green); font-weight:700;}
+  .inv-field{width:100%; box-sizing:border-box; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 13px; color:var(--text); font-family:var(--font-body); font-size:13.5px; outline:none; margin:0 0 10px;}
+  .inv-label{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); font-family:var(--font-mono); padding:4px 0 6px;}
+  .inv-result{margin:10px 0; padding:12px 13px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); font-size:12.5px; color:var(--text-muted); line-height:1.5; word-break:break-all;}
+  .note-box.warn{border-color:var(--danger); background:var(--danger-soft);}
+  .note-box.ok{border-color:var(--green); background:var(--green-soft);}
   .addons-box{margin:14px 0;}
   .addons-box .ad-title{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); font-family:var(--font-mono); padding:0 0 8px;}
   .addon-row{display:flex; align-items:center; gap:12px; padding:12px 13px; margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; user-select:none;}
@@ -1029,6 +1034,38 @@
       <button class="btn-secondary" id="offerBackBtn">Назад</button>
     </section>
 
+    <!-- ===================== INVOICE (оплата счёта, выставленного админом) ===================== -->
+    <section class="view" data-view="invoice-detail">
+      <div class="detail-hero">
+        <div id="invoiceGlyph"></div>
+        <div>
+          <h2 id="invoiceTitle">Счёт</h2>
+          <div class="dh-row"><div class="dh-price" id="invoicePrice"></div><div class="dh-sub" id="invoicePriceSub" style="display:none;"></div></div>
+        </div>
+      </div>
+      <div class="product-description" id="invoiceComment" style="display:none;"></div>
+      <div class="note-box" id="invoiceNote"></div>
+      <button class="btn-primary" id="invoicePayBtn">Оплатить</button>
+      <button class="btn-secondary" id="invoiceBackBtn">Назад</button>
+    </section>
+
+    <!-- ===================== INVOICE ADMIN (форма выставления счёта, только для админов) ===================== -->
+    <section class="view" data-view="invoice-admin">
+      <div class="inv-label">Telegram ID покупателя</div>
+      <input class="inv-field" id="invTgId" type="text" inputmode="numeric" placeholder="Например 123456789 (пусто — счёт по ссылке)">
+      <div class="inv-label">За что счёт</div>
+      <input class="inv-field" id="invTitle" type="text" maxlength="200" placeholder="Например: Статическая аватарка">
+      <div class="inv-label">Сумма в $</div>
+      <input class="inv-field" id="invAmount" type="text" inputmode="decimal" placeholder="Например 6.5">
+      <div class="inv-label">Комментарий (необязательно)</div>
+      <textarea class="offer-comment" id="invComment" rows="3" maxlength="1000" placeholder="Пояснение для покупателя"></textarea>
+      <div class="inv-label">Срок действия, дней (необязательно)</div>
+      <input class="inv-field" id="invDays" type="text" inputmode="numeric" placeholder="Пусто — без срока">
+      <div class="inv-result" id="invResult" style="display:none;"></div>
+      <button class="btn-primary" id="invCreateBtn">Выставить счёт</button>
+      <button class="btn-secondary" id="invAdminBackBtn">Назад</button>
+    </section>
+
     <!-- ===================== GUIDE DETAIL (инструкции из таблицы guides) ===================== -->
     <section class="view" data-view="guide-detail">
       <div class="detail-hero">
@@ -1280,6 +1317,7 @@
         </button>
       </div>
 
+      <div class="list-link" id="linkInvoiceAdmin" style="display:none;"><div class="l"><span class="ic">🧾</span>Выставить счёт</div><div class="r">›</div></div>
       <div class="section-label" style="margin-top:6px;">Поддержка</div>
       <div class="list-link" id="linkSupport"><div class="l"><span class="ic">💬</span>Написать в поддержку</div><div class="r">›</div></div>
       <div class="list-link" id="linkReviews"><div class="l"><span class="ic">⭐</span>Посмотреть отзывы</div><div class="r">›</div></div>
@@ -2916,6 +2954,7 @@ function renderBalance(){
   document.getElementById('balanceProfile').textContent = rub(state.balance);
   const kcoinEl = document.getElementById('kcoinVal');
   if(kcoinEl) kcoinEl.textContent = state.kcoinBalance.toLocaleString('ru-RU') + ' KC';
+  if(typeof renderInvoice === 'function' && state.invoice) renderInvoice();
 }
 
 function renderReferral(){
@@ -3226,6 +3265,8 @@ function viewTitle(v){
     'item-detail': state.currentListItem?.title || '',
     'offer-detail': state.currentOffer?.title || '',
     'guide-detail': state.currentGuide?.title || '',
+    'invoice-detail': 'Счёт',
+    'invoice-admin': 'Выставить счёт',
     'checkout': 'Подтверждение заказа',
     'order-detail': 'Чек заказа',
     'topup': 'Пополнение баланса',
@@ -4129,6 +4170,142 @@ function openGuide(g){
   document.getElementById('guideBuyBtn').textContent = g.buttonLabel || 'Купить инструкцию';
   document.getElementById('guideDeliveryNote').style.display = linkedProductEntry(g.productId) ? 'block' : 'none';
   pushView('guide-detail', {sub:true, title:g.title});
+}
+
+// ===================== СЧЕТА =====================
+async function invoiceCall(payload){
+  const initData = await waitForTelegramInitData();
+  if(!initData) return { error:'no_init' };
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('invoice', { body: { init_data: initData, ...payload } });
+    if(error || data?.error){
+      let code = data?.error;
+      if(!code && error && error.context && typeof error.context.json === 'function'){
+        try { code = (await error.context.json())?.error; } catch(_){}
+      }
+      return { error: code || 'failed' };
+    }
+    return data || {};
+  } catch(e){ console.error('invoice call failed:', e); return { error:'failed' }; }
+}
+const INVOICE_ERRORS = {
+  no_init:'Откройте приложение через Telegram-бота', unauthorized:'Не удалось подтвердить пользователя Telegram',
+  invoice_not_found:'Счёт не найден', invoice_not_yours:'Этот счёт выставлен другому пользователю',
+  invoice_paid:'Счёт уже оплачен', invoice_cancelled:'Счёт отменён', invoice_expired:'Срок действия счёта истёк',
+  invoice_busy:'Счёт сейчас обрабатывается, попробуйте через минуту', insufficient_funds:'Недостаточно средств на балансе',
+  banned:'Аккаунт заблокирован. Обратитесь в поддержку', profile_not_found:'Профиль не найден',
+  forbidden:'Нет доступа', invalid_params:'Проверьте заполнение полей'
+};
+
+function invoiceCodeFromLaunch(){
+  try {
+    const sp = window.Telegram?.WebApp?.initDataUnsafe?.start_param || '';
+    if(/^inv_[A-Za-z0-9]{4,32}$/.test(sp)) return sp.slice(4);
+    const q = new URLSearchParams(location.search).get('inv');
+    if(q && /^[A-Za-z0-9]{4,32}$/.test(q)) return q;
+  } catch(_){}
+  return null;
+}
+
+async function openInvoiceByCode(code){
+  const res = await invoiceCall({ action:'get', code });
+  if(res.error){ showToast(INVOICE_ERRORS[res.error] || 'Не удалось открыть счёт'); return; }
+  state.invoice = res.invoice;
+  state.invoiceBusy = false;
+  document.getElementById('invoiceGlyph').innerHTML = tileHtml('icon:card', '', 'blue', 68);
+  pushView('invoice-detail', {sub:true, title:'Счёт'});
+  renderInvoice();
+  loadAntilopayRate().then(() => { if(state.invoice) renderInvoice(); }).catch(() => {});
+}
+
+function renderInvoice(){
+  const inv = state.invoice;
+  if(!inv || !document.getElementById('invoiceTitle')) return;
+  document.getElementById('invoiceTitle').textContent = inv.title;
+  document.getElementById('invoicePrice').textContent = rub(inv.amount);
+  const r = usdToRub(inv.amount);
+  setPriceSub('invoicePriceSub', r == null ? '' : '≈ ' + fmtNum(r) + ' ₽');
+  const c = document.getElementById('invoiceComment');
+  c.textContent = inv.comment || ''; c.style.display = inv.comment ? 'block' : 'none';
+
+  const note = document.getElementById('invoiceNote');
+  const btn = document.getElementById('invoicePayBtn');
+  const setNote = (cls, text) => { note.className = 'note-box' + (cls ? ' ' + cls : ''); note.textContent = text; note.style.display = text ? 'block' : 'none'; };
+  btn.classList.remove('disabled');
+
+  if(inv.status === 'paid'){
+    setNote('ok', '✅ Счёт оплачен. Менеджер скоро приступит к работе, подтверждение придёт вам в чат с ботом.');
+    btn.style.display = 'none';
+  } else if(inv.status === 'cancelled' || inv.status === 'expired' || inv.status === 'paying'){
+    setNote('warn', inv.status === 'expired' ? 'Срок действия счёта истёк. Напишите менеджеру, он выставит новый.'
+      : inv.status === 'paying' ? 'Счёт сейчас обрабатывается. Откройте его чуть позже.' : 'Счёт отменён.');
+    btn.style.display = 'none';
+  } else {
+    btn.style.display = '';
+    const bal = Number(state.balance) || 0;
+    if(bal + 1e-9 >= inv.amount){
+      setNote('', `Оплата спишется с вашего баланса. Сейчас на балансе: ${fmtNum(bal)} $`);
+      btn.textContent = state.invoiceBusy ? 'Обрабатываем...' : `Оплатить ${fmtNum(inv.amount)} $`;
+      if(state.invoiceBusy) btn.classList.add('disabled');
+    } else {
+      setNote('warn', `Не хватает ${fmtNum(inv.amount - bal)} $. На балансе: ${fmtNum(bal)} $. Пополните баланс и вернитесь к счёту.`);
+      btn.textContent = 'Пополнить баланс';
+    }
+  }
+}
+
+async function payInvoice(){
+  const inv = state.invoice;
+  if(!inv || state.invoiceBusy) return;
+  if(inv.status !== 'pending') return;
+  if((Number(state.balance) || 0) + 1e-9 < inv.amount){ openTopup(); return; }
+  state.invoiceBusy = true; renderInvoice();
+  const res = await invoiceCall({ action:'pay', code: inv.code });
+  state.invoiceBusy = false;
+  if(res.error){
+    showToast(INVOICE_ERRORS[res.error] || 'Не удалось оплатить. Попробуйте ещё раз');
+    if(res.error === 'insufficient_funds') renderInvoice();
+    else if(['invoice_paid','invoice_cancelled','invoice_expired'].includes(res.error)){
+      inv.status = res.error === 'invoice_paid' ? 'paid' : res.error === 'invoice_expired' ? 'expired' : 'cancelled'; renderInvoice();
+    } else renderInvoice();
+    return;
+  }
+  inv.status = 'paid';
+  state.balance = Number(res.balance);
+  state.kcoinBalance = Number(res.kcoin_balance);
+  state.ordersLoaded = false;
+  renderBalance();
+  showToast('Счёт оплачен');
+}
+
+// ----- Форма выставления счёта (видна только админам; проверка на сервере) -----
+async function checkInvoiceAdmin(){
+  const res = await invoiceCall({ action:'is_admin' });
+  const el = document.getElementById('linkInvoiceAdmin');
+  if(el) el.style.display = res.admin ? '' : 'none';
+}
+async function createInvoiceFromForm(){
+  const btn = document.getElementById('invCreateBtn');
+  if(btn.classList.contains('disabled')) return;
+  const amount = Number(String(document.getElementById('invAmount').value).replace(',', '.'));
+  const title = document.getElementById('invTitle').value.trim();
+  if(!title || !(amount > 0)){ showToast('Укажите название и сумму счёта'); return; }
+  const payload = { action:'create', title, amount_usd: amount,
+    comment: document.getElementById('invComment').value.trim(),
+    telegram_id: document.getElementById('invTgId').value.trim() || null,
+    days: document.getElementById('invDays').value.trim() || null };
+  btn.classList.add('disabled'); btn.textContent = 'Создаём...';
+  const res = await invoiceCall(payload);
+  btn.classList.remove('disabled'); btn.textContent = 'Выставить счёт';
+  if(res.error){ showToast(INVOICE_ERRORS[res.error] || 'Не удалось создать счёт'); return; }
+  const out = document.getElementById('invResult');
+  let msg = payload.telegram_id
+    ? (res.sent ? '✅ Счёт отправлен покупателю в личные сообщения.' : '⚠️ Счёт создан, но бот не смог написать покупателю (он должен хотя бы раз запустить бота' + (res.no_button ? ', и не заданы MINIAPP_LINK/MINIAPP_URL' : '') + '). Отправьте ему ссылку вручную.')
+    : '✅ Счёт создан. Отправьте ссылку покупателю: ';
+  if(res.link) msg += `\n${res.link}`;
+  else msg += `\nКод счёта: ${res.code} (задайте секрет MINIAPP_LINK, чтобы получать готовую ссылку)`;
+  out.textContent = msg; out.style.whiteSpace = 'pre-line'; out.style.display = 'block';
+  if(res.link){ try { await navigator.clipboard.writeText(res.link); showToast('Ссылка скопирована'); } catch(_){} }
 }
 
 function messageManager(text){
@@ -5867,6 +6044,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch(e) {}
   }
 
+  // Счета: проверяем админа и открываем счёт, если приложение запущено по ссылке/кнопке из бота
+  if(supabaseClient && window.Telegram?.WebApp?.initData){
+    checkInvoiceAdmin().catch(() => {});
+    const invCode = invoiceCodeFromLaunch();
+    if(invCode) setTimeout(() => openInvoiceByCode(invCode).catch(() => {}), 400);
+  }
+
   // Нижняя панель (Табы)
   document.querySelectorAll('.tabbar .tab').forEach(tabEl => {
     tabEl.addEventListener('click', () => {
@@ -5911,6 +6095,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('offerOrderBtn').addEventListener('click', () => { if(state.currentOffer) orderOffer(state.currentOffer); });
   document.getElementById('offerBackBtn').addEventListener('click', goBack);
+  document.getElementById('invoiceBackBtn').addEventListener('click', goBack);
+  document.getElementById('invoicePayBtn').addEventListener('click', payInvoice);
+  document.getElementById('invAdminBackBtn').addEventListener('click', goBack);
+  document.getElementById('invCreateBtn').addEventListener('click', createInvoiceFromForm);
+  document.getElementById('linkInvoiceAdmin').addEventListener('click', () => {
+    document.getElementById('invResult').style.display = 'none';
+    pushView('invoice-admin', {sub:true, title:'Выставить счёт'});
+  });
   document.getElementById('guideBuyBtn').addEventListener('click', () => { if(state.currentGuide) buyGuide(state.currentGuide); });
   document.getElementById('guideAskBtn').addEventListener('click', () => {
     if(state.currentGuide) messageManager(`Здравствуйте! Вопрос по инструкции: «${state.currentGuide.title}».`);
