@@ -742,6 +742,7 @@
   .prod-row .tile{--ts:46px;}
   .prod-row .go{color:var(--text-faint); font-size:18px; flex-shrink:0; margin-left:2px;}
   .prod-row .price.txt{font-size:12px; color:var(--text-muted); font-weight:500;}
+  .prod-row.out{opacity:.5; filter:grayscale(1);}
   .price-sub{font-size:11px; color:var(--text-muted); font-weight:500; margin-top:2px; white-space:nowrap;}
   .detail-hero .dh-sub{font-family:var(--font-mono); font-size:13px; color:var(--text-muted); font-weight:600; white-space:nowrap;}
   .detail-hero .dh-row{display:flex; justify-content:space-between; align-items:baseline; gap:12px;}
@@ -2668,6 +2669,40 @@ function rateMaxQty(cfg){
   if(n != null && n > 0) m = Math.min(m, n);
   return m;
 }
+// «Нет в наличии» в ленте: у всех номиналов нет остатка GAMEAU и нет предложений g-engine.
+// g-engine проверяем (через gengine_offers_public) только у товаров, где остаток GAMEAU уже нулевой.
+let GENGINE_OFFERS = {};   // product_id -> { variant_index: [предложения] }
+function listItemAllGameauOut(item){
+  if(!item) return false;
+  if(item.variants && item.variants.length) return item.variants.every((v, i) => isOutOfStock(item.stockInfo, i));
+  return isOutOfStock(item.stockInfo, 0);
+}
+async function loadGengineAvail(){
+  GENGINE_OFFERS = {};
+  if(!supabaseClient) return;
+  const candidates = [];
+  Object.keys(LIST_CONFIG).forEach(k => (LIST_CONFIG[k].items || []).forEach(it => {
+    if(it.id && listItemAllGameauOut(it)) candidates.push(it);
+  }));
+  await Promise.all(candidates.map(async it => { GENGINE_OFFERS[it.id] = await fetchOfferMap(it.id); }));
+}
+function catalogEntryOut(entry){
+  if(entry.type === 'rate') return rateOutOfStock(RATE_CONFIG[entry.key]);
+  if(entry.type === 'more-item'){
+    const cfg = MORE_ITEM_CONFIG[entry.key];
+    return !!cfg && cfg.plans.length > 0 && cfg.plans.every((p, i) => isOutOfStock(cfg.stockInfo, i));
+  }
+  if(entry.type === 'list-item'){
+    const item = LIST_CONFIG[entry.listKey]?.items.find(i => i.id === entry.itemId);
+    if(!item || !listItemAllGameauOut(item)) return false;
+    const offers = GENGINE_OFFERS[item.id];
+    if(!offers) return false;   // не знаем про g-engine — не затемняем
+    const n = (item.variants && item.variants.length) || 1;
+    for(let i = 0; i < n; i++){ if((offers[i] || []).length) return false; }
+    return true;
+  }
+  return false;
+}
 async function loadProducts(){
   const wrap = document.getElementById('catalogList');
   if(wrap){
@@ -2699,6 +2734,7 @@ async function loadProducts(){
     buildProductConfigs([]);
   }
   await extrasPromise;
+  await loadGengineAvail();
   renderCatalogView();
 }
 
@@ -4135,11 +4171,13 @@ function renderCatalogList(){
     const tag = e.tag ? catTagHtml(e) : '';
     if(e.kind === 'product'){
       const entry = e.item;
+      const out = catalogEntryOut(entry);
+      if(out) row.classList.add('out');
       row.innerHTML = `
         <div class="glyph">${glyphHtml(entry.glyph, entry.imageUrl)}</div>
         <div class="info">${tag}<h4>${entry.title}</h4><span>${entry.sub}</span></div>
-        <div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div>
-        <button class="buy-mini">Купить</button>`;
+        ${out ? '<div class="price txt">Нет в наличии</div>'
+              : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><button class="buy-mini">Купить</button>`}`;
       row.addEventListener('click', () => openCatalogItem(entry));
     } else {
       const x = e.kind === 'guide' ? e.guide : e.offer;
