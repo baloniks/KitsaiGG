@@ -3838,9 +3838,8 @@ function entryPriceHtml(x){
   const e = linkedProductEntry(x.productId);
   if(e) return `<div class="price">${renderPriceCell(catalogItemPriceLabel(e), catalogItemSale(e))}</div>`;
   if(x.priceUsd != null){
-    const t = rubTxt(x.priceUsd);
-    const sub = t ? `<div class="price-sub">${t}</div>` : '';
-    return `<div class="price"><span class="price-current">${rub(x.priceUsd)}</span>${sub}</div>`;
+    // В списке — только цена в $, рубли показываются внутри карточки.
+    return `<div class="price"><span class="price-current">${rub(x.priceUsd)}</span></div>`;
   }
   return `<div class="price txt">${escapeHtml(x.priceText || 'по запросу')}</div>`;
 }
