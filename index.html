@@ -1021,6 +1021,7 @@
       </div>
       <div class="product-description" id="guideDesc"></div>
       <div class="detail-list" id="guideHighlights"></div>
+      <div class="note-box" id="guideDeliveryNote" style="display:none;">📩 После оплаты инструкция автоматически придёт вам в чат с ботом.</div>
       <button class="btn-primary" id="guideBuyBtn">Купить инструкцию</button>
       <button class="btn-secondary" id="guideAskBtn">Задать вопрос менеджеру</button>
       <button class="btn-secondary" id="guideBackBtn">Назад</button>
@@ -4046,6 +4047,7 @@ function openGuide(g){
   d.textContent = g.desc; d.style.display = g.desc ? 'block' : 'none';
   fillList('guideHighlights', 'Что внутри', g.highlights, true);
   document.getElementById('guideBuyBtn').textContent = g.buttonLabel || 'Купить инструкцию';
+  document.getElementById('guideDeliveryNote').style.display = linkedProductEntry(g.productId) ? 'block' : 'none';
   pushView('guide-detail', {sub:true, title:g.title});
 }
 
@@ -4809,7 +4811,10 @@ async function confirmPurchase(){
     showView('success', {sub:true, title:'Готово'});
     renderReviewBanner();
 
-    if(data.moderation === 'pending'){
+    const boughtGuide = GUIDES.some(g => g.productId && g.productId === p.product_id);
+    if(boughtGuide && data.moderation !== 'pending'){
+      showToast('Инструкция придёт в чат с ботом в течение минуты');
+    } else if(data.moderation === 'pending'){
       showToast('Заказ отправлен на проверку модератору — выдача может занять больше времени');
     } else if(data.cashback > 0){
       showToast(`Начислен кэшбек: +${data.cashback} KC`);
