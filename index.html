@@ -1827,6 +1827,20 @@ const supabaseClient = (window.supabase && SUPABASE_URL.includes('YOUR_PROJECT_R
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
+// Вызов Edge Function в регионе базы (Франкфурт) — так функция работает быстрее.
+// Только для запросов, которые безопасно повторить. Если у функции в CORS нет заголовка x-region,
+// браузер блокирует запрос (FunctionsFetchError): тогда повторяем без региона и дальше регион не используем.
+let FN_REGION_OK = true;
+async function invokeFast(name, options){
+  if(!FN_REGION_OK) return supabaseClient.functions.invoke(name, options);
+  const res = await supabaseClient.functions.invoke(name, { ...options, region: 'eu-central-1' });
+  if(res.error && res.error.name === 'FunctionsFetchError'){
+    FN_REGION_OK = false;
+    return supabaseClient.functions.invoke(name, options);
+  }
+  return res;
+}
+
 // Реферальные ссылки. BOT_USERNAME — юзернейм бота без @.
 // ВАЖНО: реферальная ссылка теперь ведёт НЕ на мини-апп (?startapp=...), а
 // на самого бота (?start=...) — телеграм при переходе шлёт боту сообщение
@@ -2086,7 +2100,7 @@ async function dismissReviewBanner(){
   if(!supabaseClient || !initData) return;
 
   try {
-    const { data, error } = await supabaseClient.functions.invoke('dismiss-review', {
+    const { data, error } = await invokeFast('dismiss-review', {
       body: { init_data: initData, order_id: orderId }
     });
     if(error || data?.error) console.error('dismiss-review error:', error || data?.error);
@@ -3097,7 +3111,7 @@ async function loadReferralStats({ force = false } = {}){
   }
 
   try {
-    const { data, error } = await supabaseClient.functions.invoke('get-referral-stats', {
+    const { data, error } = await invokeFast('get-referral-stats', {
       body: { init_data: initData }
     });
 
@@ -3183,7 +3197,7 @@ async function loadRefTop({ force = false } = {}){
     const initData = await waitForTelegramInitData();
     if(!initData) throw new Error('no_init_data');
 
-    const { data, error } = await supabaseClient.functions.invoke('get-referral-stats', {
+    const { data, error } = await invokeFast('get-referral-stats', {
       body: { init_data: initData }
     });
     if(error) throw error;
@@ -5158,7 +5172,7 @@ async function applyCheckoutPromoCode(p){
   if(errorEl) errorEl.remove();
 
   try {
-    const { data, error } = await supabaseClient.functions.invoke('validate-promo', {
+    const { data, error } = await invokeFast('validate-promo', {
       body: { init_data: initData, code }
     });
 
@@ -5345,7 +5359,7 @@ async function loadOrders(){
   renderOrders(state.currentOrdersFilter || 'all');
 
   try {
-    const { data, error } = await supabaseClient.functions.invoke('get-orders', {
+    const { data, error } = await invokeFast('get-orders', {
       body: { init_data: initData }
     });
 
@@ -5768,7 +5782,7 @@ async function loadBalance(){
   if(!initData) return; // открыто вне Telegram — баланс останется 0 (демо-режим)
 
   try {
-    const { data, error } = await supabaseClient.functions.invoke('get-profile', {
+    const { data, error } = await invokeFast('get-profile', {
       body: { init_data: initData }
     });
 
