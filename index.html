@@ -3837,22 +3837,22 @@ function openLinkedProduct(pid){
 function entryPriceHtml(x){
   const e = linkedProductEntry(x.productId);
   if(e) return `<div class="price">${renderPriceCell(catalogItemPriceLabel(e), catalogItemSale(e))}</div>`;
-  if(x.priceUsd != null){
-    // В списке — только цена в $, рубли показываются внутри карточки.
-    return `<div class="price"><span class="price-current">${rub(x.priceUsd)}</span></div>`;
-  }
+  // Главная цена — текст из price_text; если его нет, берётся цена в $. Рубли в списке не показываются.
+  if(!x.priceText && x.priceUsd != null) return `<div class="price"><span class="price-current">${rub(x.priceUsd)}</span></div>`;
   return `<div class="price txt">${escapeHtml(x.priceText || 'по запросу')}</div>`;
 }
 function entryPriceText(x){
   const e = linkedProductEntry(x.productId);
   if(e) return catalogItemPriceLabel(e);
+  if(x.priceText) return x.priceText;
   if(x.priceUsd != null) return rub(x.priceUsd);
-  return x.priceText || 'по запросу';
+  return 'по запросу';
 }
 // Примерная цена в рублях под ценой в $ (только для позиций без оплаты через products)
 function entryRubText(x){
   if(linkedProductEntry(x.productId)) return '';
-  return rubTxt(x.priceUsd);
+  const r = usdToRub(x.priceUsd);
+  return r == null ? '' : 'от ' + fmtNum(r) + ' ₽';   // цена в $ нужна только для пересчёта в рубли
 }
 function setPriceSub(id, text){
   const el = document.getElementById(id);
@@ -4162,7 +4162,10 @@ function updateOfferTotal(){
 function orderOffer(o){
   if(o.productId && openLinkedProduct(o.productId)) return;   // есть оплата через products
   const lines = [`Здравствуйте! Хочу заказать услугу: «${o.title}».`];
-  if(o.priceUsd != null) lines.push(`Цена: ${fmtNum(o.priceUsd)} $${usdToRub(o.priceUsd) != null ? ' (' + rubTxt(o.priceUsd) + ')' : ''}`);
+  if(o.priceText || o.priceUsd != null){
+    const rt = entryRubText(o);
+    lines.push(`Цена: ${o.priceText || (fmtNum(o.priceUsd) + ' $')}${rt ? ' (' + rt + ')' : ''}`);
+  }
   const chosen = (o.addons || []).filter(a => state.offerAddonsSel && state.offerAddonsSel.has(a.id));
   if(chosen.length){
     lines.push('', 'Дополнительно:');
