@@ -5214,8 +5214,7 @@ async function confirmPurchase(){
         recipient2: p.recipient2,
         kcoin_to_use: kcoinToUse,
         promo_code: promoCode
-      },
-      region: 'eu-central-1'   // запускаем функцию рядом с базой (Франкфурт)
+      }
     });
 
     if(error || data?.error){
