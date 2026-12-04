@@ -3774,6 +3774,7 @@ function premiumOffersFor(cfg, i){
     listingId: o.listing_id != null ? Number(o.listing_id) : null,
     provider: 'gengine', price: Number(o.price_usd),
     stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
+    note: o.note == null ? null : String(o.note),
   }));
   if(!list.length) return [];   // g-engine нет: покупка как раньше
   const v = cfg.plans[i];
@@ -3795,11 +3796,7 @@ function renderPremiumOffers(cfg){
   if(!list.some(o => o.id === String(state.premiumOfferId))) state.premiumOfferId = list[0].id; // по умолчанию самое дешёвое
   box.style.display = '';
   box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
-    const meta = o.provider === 'gameau'
-      ? ''
-      : (o.stab == null && o.sec == null)
-        ? '⚡ автоматическая выдача'
-        : '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
+    const meta = offerMetaText(o);
     return `<div class="offer-row${o.id === String(state.premiumOfferId) ? ' selected' : ''}" data-offer="${o.id}">
       <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
   }).join('');
@@ -4687,6 +4684,7 @@ function offersForVariant(item, i){
   const list = ((state.itemOfferMap || {})[i] || []).map(o => ({
     id: String(o.listing_id), provider: 'gengine', price: Number(o.price_usd),
     stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
+    note: o.note == null ? null : String(o.note),
   }));
   if(!list.length) return [];   // g-engine нет: выбирать нечего, покупка как раньше
   const v = item.variants[i];
@@ -4698,6 +4696,19 @@ function offersForVariant(item, i){
 function selectedOffer(item){
   if(!item || !item.variants || state.itemVariantSelected == null) return null;
   return offersForVariant(item, state.itemVariantSelected).find(o => o.id === String(state.itemOfferId)) || null;
+}
+// Подпись справа в строке предложения. Берётся из gengine_offers.offer_note:
+// NULL -> стандартный текст, '' (пустая строка) -> ничего не показывать, иначе свой текст.
+// В тексте можно писать {sec} (скорость) и {stab} (процент успешных выдач).
+function offerMetaText(o){
+  if(o.provider === 'gameau') return '';
+  if(o.note != null){
+    return escapeHtml(String(o.note)
+      .split('{sec}').join(fmtOfferSec(o.sec) || '—')
+      .split('{stab}').join(fmtOfferStab(o.stab)));
+  }
+  if(o.stab == null && o.sec == null) return '⚡ автоматическая выдача';
+  return '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
 }
 function fmtOfferSec(s){ return s == null ? '' : (s < 60 ? '~' + s + ' с' : '~' + Math.round(s / 60) + ' мин'); }
 function fmtOfferStab(s){ return s == null ? 'нет данных' : (Math.round(s * 10) / 10) + '%'; }
@@ -4711,9 +4722,7 @@ function renderItemOffers(item){
   if(!list.some(o => o.id === String(state.itemOfferId))) state.itemOfferId = list[0].id; // по умолчанию самое дешёвое
   box.style.display = '';
   box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
-    const meta = o.provider === 'gameau'
-      ? ''
-      : '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
+    const meta = offerMetaText(o);
     return `<div class="offer-row${o.id === String(state.itemOfferId) ? ' selected' : ''}" data-offer="${o.id}">
       <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
   }).join('');
