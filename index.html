@@ -750,7 +750,7 @@
   .addon-row.on .ad-check{background:var(--grad-brand); border-color:transparent; color:#fff;}
   .addon-row .ad-name{flex:1; font-size:13.5px; color:var(--text);}
   .addon-row .ad-price{flex:none; font-size:12.5px; color:var(--gold); font-family:var(--font-mono);}
-  .offer-comment{width:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 13px; color:var(--text); font-family:var(--font-body); font-size:13.5px; outline:none; resize:vertical; margin:2px 0 14px;}
+  .offer-comment{width:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 13px; color:var(--text); font-family:var(--font-body); font-size:13.5px; outline:none; resize:none; min-height:84px; max-height:220px; overflow-y:auto; margin:2px 0 14px; box-sizing:border-box;}
 
   /* ---------- Profile ---------- */
   .profile-head{display:flex; align-items:center; gap:14px; padding:6px 2px 20px;}
@@ -4095,7 +4095,7 @@ function openOffer(o){
   state.offerAddonsSel = new Set();
   const ab = document.getElementById('offerAddons');
   const cm = document.getElementById('offerComment');
-  cm.value = '';
+  cm.value = ''; cm.style.height = '';
   cm.style.display = buyable ? 'none' : 'block';
   if(!buyable && o.addons && o.addons.length){
     ab.style.display = 'block';
@@ -5904,6 +5904,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('catalogSectionBack').addEventListener('click', backToCatalogHub);
 
   // Экраны услуги и инструкции
+  // Поле пожеланий растёт само по мере ввода (ручное растягивание убрано, чтобы его нельзя было «схлопнуть»)
+  document.getElementById('offerComment').addEventListener('input', function(){
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight + 2, 220) + 'px';
+  });
   document.getElementById('offerOrderBtn').addEventListener('click', () => { if(state.currentOffer) orderOffer(state.currentOffer); });
   document.getElementById('offerBackBtn').addEventListener('click', goBack);
   document.getElementById('guideBuyBtn').addEventListener('click', () => { if(state.currentGuide) buyGuide(state.currentGuide); });
