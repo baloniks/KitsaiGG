@@ -751,7 +751,7 @@
   textarea{resize:none !important; min-height:84px;}
   .addons-box{margin:14px 0;}
   .addons-box .ad-title{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); font-family:var(--font-mono); padding:0 0 8px;}
-  .addon-row{display:flex; align-items:center; gap:12px; padding:12px 13px; margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; user-select:none;}
+  .addon-row{display:flex; align-items:center; gap:12px; padding:12px 13px; margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; user-select:none; touch-action:manipulation;}
   .addon-row .ad-check{flex:none; width:22px; height:22px; border-radius:7px; border:1.5px solid var(--text-faint); display:flex; align-items:center; justify-content:center; font-size:13px; color:transparent; transition:.15s;}
   .addon-row.on{border-color:var(--accent); background:var(--accent-soft);}
   .addon-row.on .ad-check{background:var(--grad-brand); border-color:transparent; color:#fff;}
@@ -3806,10 +3806,19 @@ function toAddons(v){
   let a = v;
   if(typeof a === 'string'){ try { a = JSON.parse(a); } catch(_){ a = []; } }
   if(!Array.isArray(a)) return [];
-  return a.map((x, i) => (typeof x === 'string')
-      ? { id:'a'+i, title:x, price:'', priceUsd:null }
-      : { id:String(x.id ?? ('a'+i)), title:String(x.title || '').trim(), price:String(x.price || '').trim(),
-          priceUsd:numOrNull(x.price_usd) })
+  const seen = new Set();
+  return a.map((x, i) => {
+      const raw = (typeof x === 'string') ? '' : String(x.id ?? '').trim();
+      // id должен быть уникальным в пределах услуги: пустые и повторяющиеся id заменяем на a<номер>,
+      // иначе выбор одной доп. услуги отмечал/снимал сразу все с таким же id
+      let id = raw && !seen.has(raw) ? raw : 'a' + i;
+      while(seen.has(id)) id += '_' + i;
+      seen.add(id);
+      return (typeof x === 'string')
+        ? { id, title:x, price:'', priceUsd:null }
+        : { id, title:String(x.title || '').trim(), price:String(x.price || '').trim(),
+            priceUsd:numOrNull(x.price_usd) };
+    })
     .filter(x => x.title);
 }
 
@@ -4150,8 +4159,8 @@ function openOffer(o){
     }).join('') + '<div class="addons-total" id="offerAddonsTotal" style="display:none;"></div>';
     ab.querySelectorAll('.addon-row').forEach(row => row.addEventListener('click', () => {
       const id = row.dataset.id;
-      if(state.offerAddonsSel.has(id)){ state.offerAddonsSel.delete(id); row.classList.remove('on'); }
-      else { state.offerAddonsSel.add(id); row.classList.add('on'); }
+      if(state.offerAddonsSel.has(id)) state.offerAddonsSel.delete(id); else state.offerAddonsSel.add(id);
+      row.classList.toggle('on', state.offerAddonsSel.has(id));
       updateOfferTotal();
     }));
   } else { ab.style.display = 'none'; ab.innerHTML = ''; }
