@@ -193,6 +193,11 @@
   .rate-stock{font-size:12px; color:var(--text-muted); margin:8px 0 2px; text-align:center;}
   .rate-stock.out{color:#e5484d; font-weight:600;}
   .chip.disabled{opacity:.45; filter:grayscale(1); cursor:not-allowed;}
+  .offer-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px; margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer;}
+  .offer-row.selected{border-color:var(--accent-2); background:var(--accent-soft);}
+  .offer-row .op{font-weight:600;}
+  .offer-row .om{font-size:11.5px; color:var(--text-muted); text-align:right;}
+  .offer-title{font-size:13px; color:var(--text-muted); margin-bottom:8px;}
   .chip.disabled:active{transform:none;}
   .chip.selected{
     border-color:var(--accent); background:var(--accent-soft);
@@ -1200,6 +1205,7 @@
       </div>
       <div id="itemFieldWrap2"></div>
       <div class="chip-grid" id="itemVariants" style="display:none; grid-template-columns:1fr 1fr 1fr; margin-top:12px;"></div>
+      <div id="itemOffers" style="display:none; margin-top:12px;"></div>
       <div class="stepper-row" id="itemQtyWrap">
         <span style="font-size:13px; color:var(--text-muted);">Количество</span>
         <div class="stepper">
@@ -1885,6 +1891,8 @@ const state = {
   categoryStack: [],
   itemQty: 1,
   itemVariantSelected: null,
+  itemOfferMap: {},      // variant_index -> предложения g-engine
+  itemOfferId: null,     // 'gameau' или listing_id выбранного предложения
   topupAmount: null,
   // Выбранный способ автоматического пополнения — 'cryptobot' или 'lavepay'.
   // Определяет и наценку (см. PAYMENT_METHODS), и то, какую Edge Function
@@ -4537,6 +4545,84 @@ function renderRelatedLinks(containerId, relatedLinks, selfLink){
   });
 }
 
+async function fetchOfferMap(productId){
+  const map = {};
+  if(!supabaseClient) return map;
+  try {
+    const { data, error } = await supabaseClient.rpc('gengine_offers_public', { p_product_id: productId, p_variant_index: null });
+    if(error) throw error;
+    (data || []).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
+  } catch(e){ console.warn('gengine_offers_public', e); }
+  return map;
+}
+
+// Все предложения выбранного номинала по возрастанию цены: g-engine + стандартное (GAMEAU), если оно доступно
+function offersForVariant(item, i){
+  const list = ((state.itemOfferMap || {})[i] || []).map(o => ({
+    id: String(o.listing_id), provider: 'gengine', price: Number(o.price_usd),
+    stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
+  }));
+  if(!list.length) return [];   // g-engine нет: выбирать нечего, покупка как раньше
+  const v = item.variants[i];
+  if(v && variantPrice(v) > 0 && !isOutOfStock(item.stockInfo, i)){
+    list.push({ id: 'gameau', provider: 'gameau', price: variantPrice(v), stab: null, sec: null });
+  }
+  return list.sort((a, b) => a.price - b.price);
+}
+function selectedOffer(item){
+  if(!item || !item.variants || state.itemVariantSelected == null) return null;
+  return offersForVariant(item, state.itemVariantSelected).find(o => o.id === String(state.itemOfferId)) || null;
+}
+function fmtOfferSec(s){ return s == null ? '' : (s < 60 ? '~' + s + ' с' : '~' + Math.round(s / 60) + ' мин'); }
+function fmtOfferStab(s){ return s == null ? 'нет данных' : (Math.round(s * 10) / 10) + '%'; }
+
+function renderItemOffers(item){
+  const box = document.getElementById('itemOffers');
+  if(!box) return;
+  const i = state.itemVariantSelected;
+  const list = (item && item.variants && i != null) ? offersForVariant(item, i) : [];
+  if(!list.length){ box.style.display = 'none'; box.innerHTML = ''; state.itemOfferId = null; return; }
+  if(!list.some(o => o.id === String(state.itemOfferId))) state.itemOfferId = list[0].id; // по умолчанию самое дешёвое
+  box.style.display = '';
+  box.innerHTML = '<div class="offer-title">Выберите предложение (от дешёвого к дорогому)</div>' + list.map((o, k) => {
+    const meta = o.provider === 'gameau'
+      ? 'Стандартное'
+      : '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
+    return `<div class="offer-row${o.id === String(state.itemOfferId) ? ' selected' : ''}" data-offer="${o.id}">
+      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
+  }).join('');
+  box.querySelectorAll('.offer-row').forEach(el => el.addEventListener('click', () => {
+    state.itemOfferId = el.dataset.offer;
+    renderItemOffers(item);
+    updateItemSummary();
+  }));
+}
+
+// Чипы номиналов. Если у номинала есть предложения g-engine, пишем «от X $ · предложений: N» и не блокируем чип,
+// даже когда у GAMEAU нет остатка.
+function renderItemChips(item){
+  const grid = document.getElementById('itemVariants');
+  grid.innerHTML = '';
+  if(!item.variants){ grid.style.display = 'none'; return; }
+  grid.style.display = '';
+  item.variants.forEach((v, i) => {
+    const offers = offersForVariant(item, i);
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (state.itemVariantSelected === i ? ' selected' : '');
+    const hasSale = v.old_price != null && !offers.length;
+    const sl = offers.length ? '' : stockLabelFor(item.stockInfo, i);
+    const priceHtml = offers.length
+      ? `<span>от ${rub(offers[0].price)}</span>`
+      : `<span class="${hasSale ? 'price-current sale' : ''}">${rub(variantPrice(v))}</span>${hasSale ? ` <span class="price-old">${rub(Number(v.old_price))}</span>` : ''}`;
+    chip.innerHTML = `
+      <div class="amt">${v.label}</div>
+      <div class="sub">${priceHtml}</div>${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
+    if(!offers.length && isOutOfStock(item.stockInfo, i)) chip.classList.add('disabled');
+    else chip.addEventListener('click', () => selectItemVariant(i, chip));
+    grid.appendChild(chip);
+  });
+}
+
 function openItemDetail(item){
   state.itemDetailStack.push(item);
   renderItemDetail(item);
@@ -4551,6 +4637,8 @@ function renderItemDetail(item){
   state.currentListItem = item;
   state.itemQty = 1;
   state.itemVariantSelected = null;
+  state.itemOfferMap = {}; state.itemOfferId = null;
+  { const ob = document.getElementById('itemOffers'); if(ob){ ob.style.display = 'none'; ob.innerHTML = ''; } }
   renderRelatedLinks('itemRelatedLinks', item.relatedLinks, {icon: item.selfLinkIcon, label: item.selfLinkLabel});
   renderWarningBox('itemWarning', 'itemWarningText', item.warningText);
   document.getElementById('itemGlyph').innerHTML = glyphHtml(item.glyph, item.imageUrl);
@@ -4583,27 +4671,13 @@ function renderItemDetail(item){
   // как у Telegram Premium; без variants блок просто скрыт.
   // Если у конкретного номинала задан old_price — показываем его цену красным
   // и зачёркнутую старую цену рядом, прямо на самой кнопке-варианте.
-  const variantGrid = document.getElementById('itemVariants');
-  variantGrid.innerHTML = '';
-  const stockLabel = (i) => stockLabelFor(item.stockInfo, i);
-  if(item.variants){
-    variantGrid.style.display = '';
-    item.variants.forEach((v, i) => {
-      const chip = document.createElement('div');
-      chip.className = 'chip';
-      const hasSale = v.old_price != null;
-      chip.innerHTML = `
-        <div class="amt">${v.label}</div>
-        <div class="sub"><span class="${hasSale ? 'price-current sale' : ''}">${rub(variantPrice(v))}</span>${hasSale ? ` <span class="price-old">${rub(Number(v.old_price))}</span>` : ''}</div>${stockLabel(i) ? `<div class="sub stock${stockLabel(i)==='Нет в наличии' ? ' out' : ''}">${stockLabel(i)}</div>` : ''}`;
-      if(isOutOfStock(item.stockInfo, i)){
-        chip.classList.add('disabled');
-      } else {
-        chip.addEventListener('click', () => selectItemVariant(i, chip));
-      }
-      variantGrid.appendChild(chip);
+  renderItemChips(item);
+  if(item.variants && item.id){
+    fetchOfferMap(item.id).then(m => {
+      if(state.currentListItem !== item) return;      // пользователь уже ушёл с карточки
+      state.itemOfferMap = m;
+      renderItemChips(item); renderItemOffers(item); updateItemSummary();
     });
-  } else {
-    variantGrid.style.display = 'none';
   }
 
   // Строку "Количество" показываем только если у товара явно задан max_qty (>1) —
@@ -4622,6 +4696,8 @@ function selectItemVariant(i, el){
   document.querySelectorAll('#itemVariants .chip').forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
   state.itemVariantSelected = i;
+  state.itemOfferId = null;
+  renderItemOffers(state.currentListItem);
   // Выбор номинала чипом — самостоятельное действие с товаром (актуально
   // прежде всего для gift-карт: у них часто нет поля получателя, а значит
   // initConsentReveal через itemUsername вообще не сработает), поэтому
@@ -4645,18 +4721,19 @@ function updateItemSummary(){
   const selectedVariant = hasVariants && state.itemVariantSelected != null
     ? item.variants[state.itemVariantSelected]
     : null;
-  const unitPrice = hasVariants ? (selectedVariant ? variantPrice(selectedVariant) : null) : item.price;
+  const offerSel = selectedOffer(item);
+  const unitPrice = offerSel ? offerSel.price : (hasVariants ? (selectedVariant ? variantPrice(selectedVariant) : null) : item.price);
   // Настоящая рублёвая цена за штуку — для варианта берём его собственную
   // "сырую" колонку price (без приоритета rate_usd/price_usd, см. variants в
   // buildProductConfigs), для товара без вариантов — item.priceRub. Раньше
   // тут просто заново использовался unitPrice ($), из-за чего строка
   // "Примерная сумма в ₽" дублировала долларовую сумму под другим знаком.
-  const unitPriceRub = hasVariants
+  const unitPriceRub = offerSel ? null : hasVariants
     ? (selectedVariant ? (Number(selectedVariant.price) || 0) : null)
     : item.priceRub;
   // Акция (old_price) — у выбранного номинала, либо у самого товара, если у него
   // нет номиналов (variants — объект-пометка, см. saleOldPrice).
-  const saleOldPrice = hasVariants
+  const saleOldPrice = offerSel ? null : hasVariants
     ? (selectedVariant && selectedVariant.old_price != null ? Number(selectedVariant.old_price) : null)
     : (item.saleOldPrice != null ? item.saleOldPrice : null);
 
@@ -4798,14 +4875,18 @@ function attemptBuy(type){
     if(!field2.ok){ showToast(field2.msg); return; }
     const username2 = field2.joined;
     const variant = item.variants ? item.variants[state.itemVariantSelected] : null;
-    const unitPrice = variant ? variantPrice(variant) : item.price;
+    const offerSel = selectedOffer(item);
+    const unitPrice = offerSel ? offerSel.price : (variant ? variantPrice(variant) : item.price);
     purchase = {
       cat:'key', glyph:item.glyph,
       title: item.title + (variant ? ' · ' + variant.label : '') + (state.itemQty>1 ? ' × '+state.itemQty : ''),
       recipient: username, recipient2: username2, field2Label: fields2LabelJoined(item.fields2), price: unitPrice * state.itemQty,
       product_id: item.id,
       qty: state.itemQty,
-      variant_index: item.variants ? state.itemVariantSelected : null
+      variant_index: item.variants ? state.itemVariantSelected : null,
+      offer_provider: offerSel ? offerSel.provider : null,
+      listing_id: offerSel && offerSel.provider === 'gengine' ? Number(offerSel.id) : null,
+      quoted_price: offerSel ? offerSel.price : null
     };
   }
   state.pendingPurchase = purchase;
@@ -5088,6 +5169,9 @@ async function confirmPurchase(){
         qty: p.qty,
         plan_index: p.plan_index,
         variant_index: p.variant_index,
+        offer_provider: p.offer_provider,
+        listing_id: p.listing_id,
+        quoted_price: p.quoted_price,
         recipient: p.recipient,
         recipient2: p.recipient2,
         kcoin_to_use: kcoinToUse,
@@ -5104,6 +5188,8 @@ async function confirmPurchase(){
       console.error('create-order failed:', code, error);
       const messages = {
         insufficient_funds: 'Недостаточно средств',
+        offer_unavailable: 'Выбранное предложение больше недоступно, выберите другое',
+        price_changed: 'Цена предложения изменилась, откройте товар заново',
         unauthorized: 'Не удалось подтвердить пользователя Telegram',
         invalid_params: 'Некорректные данные заказа',
         profile_not_found: 'Профиль не найден',
