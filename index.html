@@ -4584,9 +4584,9 @@ function renderItemOffers(item){
   if(!list.length){ box.style.display = 'none'; box.innerHTML = ''; state.itemOfferId = null; return; }
   if(!list.some(o => o.id === String(state.itemOfferId))) state.itemOfferId = list[0].id; // по умолчанию самое дешёвое
   box.style.display = '';
-  box.innerHTML = '<div class="offer-title">Выберите предложение (от дешёвого к дорогому)</div>' + list.map((o, k) => {
+  box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
     const meta = o.provider === 'gameau'
-      ? 'Стандартное'
+      ? ''
       : '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
     return `<div class="offer-row${o.id === String(state.itemOfferId) ? ' selected' : ''}" data-offer="${o.id}">
       <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
