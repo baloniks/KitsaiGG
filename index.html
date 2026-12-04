@@ -722,7 +722,9 @@
   .prod-row .go{color:var(--text-faint); font-size:18px; flex-shrink:0; margin-left:2px;}
   .prod-row .price.txt{font-size:12px; color:var(--text-muted); font-weight:500;}
   .price-sub{font-size:11px; color:var(--text-muted); font-weight:500; margin-top:2px; white-space:nowrap;}
-  .detail-hero .dh-sub{font-family:var(--font-mono); font-size:11.5px; color:var(--text-muted); margin-top:3px;}
+  .detail-hero .dh-sub{font-family:var(--font-mono); font-size:13px; color:var(--text-muted); font-weight:600; white-space:nowrap;}
+  .detail-hero .dh-row{display:flex; justify-content:space-between; align-items:baseline; gap:12px;}
+  .detail-hero > div:last-child{flex:1; min-width:0;}
   .addons-total{display:flex; justify-content:space-between; align-items:baseline; padding:4px 2px 0; font-size:12.5px; color:var(--text-muted);}
   .addons-total .at-val{font-family:var(--font-mono); color:var(--text); font-weight:600;}
   .addon-row .ad-price{text-align:right; line-height:1.3;}
@@ -1015,8 +1017,7 @@
         <div id="offerGlyph"></div>
         <div>
           <h2 id="offerTitle"></h2>
-          <div class="dh-price" id="offerPrice"></div>
-          <div class="dh-sub" id="offerPriceSub" style="display:none;"></div>
+          <div class="dh-row"><div class="dh-price" id="offerPrice"></div><div class="dh-sub" id="offerPriceSub" style="display:none;"></div></div>
         </div>
       </div>
       <div class="product-description" id="offerDesc"></div>
@@ -1034,8 +1035,7 @@
         <div id="guideGlyph"></div>
         <div>
           <h2 id="guideTitle"></h2>
-          <div class="dh-price" id="guidePrice"></div>
-          <div class="dh-sub" id="guidePriceSub" style="display:none;"></div>
+          <div class="dh-row"><div class="dh-price" id="guidePrice"></div><div class="dh-sub" id="guidePriceSub" style="display:none;"></div></div>
         </div>
       </div>
       <div class="product-description" id="guideDesc"></div>
