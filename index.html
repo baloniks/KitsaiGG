@@ -660,6 +660,81 @@
   .empty-state h3{font-family:var(--font-display); font-size:15px; margin-bottom:5px;}
   .empty-state p{font-size:12px; color:var(--text-faint); max-width:220px; margin:0 auto;}
 
+  /* ---------- Tiles: иконки/фото разделов, инструкций и услуг ---------- */
+  .tone-blue  {--t:96,146,250;}
+  .tone-green {--t:56,217,155;}
+  .tone-gold  {--t:245,184,67;}
+  .tone-violet{--t:167,139,250;}
+  .tone-pink  {--t:244,114,182;}
+  .tile{
+    --ts:44px;
+    width:var(--ts); height:var(--ts); border-radius:calc(var(--ts) * .32); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+    background:
+      radial-gradient(120% 120% at 20% 0%, rgba(var(--t),.38), transparent 62%),
+      linear-gradient(145deg, rgba(var(--t),.20), rgba(var(--t),.05)),
+      var(--surface-2);
+    border:1px solid rgba(var(--t),.40);
+    box-shadow:0 8px 20px rgba(var(--t),.20), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .tile svg{
+    width:54%; height:54%; fill:none; stroke:rgb(var(--t)); stroke-width:1.7;
+    stroke-linecap:round; stroke-linejoin:round;
+    filter:drop-shadow(0 3px 8px rgba(var(--t),.55));
+  }
+  .tile .emo{font-size:calc(var(--ts) * .52); line-height:1;}
+  .tile img{width:100%; height:100%; object-fit:cover; display:block;}
+  .tile.has-img{border-color:rgba(255,255,255,.14); box-shadow:0 8px 22px rgba(0,0,0,.4);}
+
+  /* ---------- Catalog hub (разделы под поиском) ---------- */
+  .hub{display:flex; flex-direction:column; gap:12px; margin-top:2px;}
+  .hub-card{
+    display:flex; align-items:center; gap:15px; padding:16px 16px 16px 14px;
+    background:
+      radial-gradient(130% 150% at 0% 0%, rgba(var(--t),.20), transparent 58%),
+      linear-gradient(160deg, var(--surface-2), var(--surface));
+    border:1px solid rgba(var(--t),.24); border-radius:22px;
+    box-shadow:var(--shadow-card); cursor:pointer; transition:transform .12s, border-color .12s;
+    position:relative; overflow:hidden;
+  }
+  .hub-card::after{
+    content:''; position:absolute; right:-34px; top:-34px; width:120px; height:120px; border-radius:50%;
+    background:radial-gradient(circle, rgba(var(--t),.22), transparent 70%); pointer-events:none;
+  }
+  .hub-card:active{transform:scale(.98); border-color:rgba(var(--t),.5);}
+  .hub-card .tile{--ts:62px; z-index:1;}
+  .hub-card .hub-txt{flex:1; min-width:0; z-index:1;}
+  .hub-card .hub-txt h3{font-family:var(--font-display); font-size:16px; font-weight:600; line-height:1.25;}
+  .hub-card .hub-txt p{font-size:11.5px; color:var(--text-muted); margin-top:4px; line-height:1.4;}
+  .hub-card .hub-meta{display:flex; align-items:center; gap:8px; flex-shrink:0; z-index:1;}
+  .hub-count{
+    font-family:var(--font-mono); font-size:11px; font-weight:600; color:rgb(var(--t));
+    background:rgba(var(--t),.14); border:1px solid rgba(var(--t),.28); padding:3px 8px; border-radius:999px;
+  }
+  .hub-go{color:var(--text-faint); font-size:20px;}
+
+  .section-bar{display:flex; align-items:center; gap:10px; margin:0 0 14px;}
+  .section-back{
+    border:1px solid var(--border); background:var(--surface); color:var(--text-muted);
+    font-size:12px; font-weight:600; padding:7px 13px; border-radius:999px; cursor:pointer;
+  }
+  .prod-row .tile{--ts:46px;}
+  .prod-row .go{color:var(--text-faint); font-size:18px; flex-shrink:0; margin-left:2px;}
+  .prod-row .price.txt{font-size:12px; color:var(--text-muted); font-weight:500;}
+  .tag-mini{
+    display:inline-block; font-size:9.5px; padding:2px 7px; border-radius:999px; margin-right:6px;
+    background:var(--surface-3); color:var(--text-muted); font-weight:600; vertical-align:middle;
+  }
+  .detail-hero{display:flex; align-items:center; gap:15px; padding:6px 2px 16px;}
+  .detail-hero .tile{--ts:68px;}
+  .detail-hero h2{font-family:var(--font-display); font-size:18px; line-height:1.25;}
+  .detail-hero .dh-price{font-family:var(--font-mono); font-size:13px; color:var(--accent-2); margin-top:5px; font-weight:600;}
+  .detail-list{margin-top:14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 13px;}
+  .detail-list .dl-title{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); font-family:var(--font-mono); padding:8px 0 4px;}
+  .detail-list .dl-item{display:flex; gap:10px; padding:9px 0; font-size:12.5px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border);}
+  .detail-list .dl-title + .dl-item{border-top:none;}
+  .detail-list .dl-dot{flex:none; color:var(--green); font-weight:700;}
+
   /* ---------- Profile ---------- */
   .profile-head{display:flex; align-items:center; gap:14px; padding:6px 2px 20px;}
   .avatar{
@@ -895,14 +970,21 @@
 
       <div class="search-bar">
         <span class="search-icon">🔍</span>
-        <input type="text" id="catalogSearch" placeholder="Найти игру или сервис" autocomplete="off">
+        <input type="text" id="catalogSearch" placeholder="Найти игру, сервис или инструкцию" autocomplete="off">
         <button type="button" class="search-clear" id="catalogSearchClear" aria-label="Очистить">✕</button>
+      </div>
+
+      <!-- Разделы: пока ни один не выбран, список товаров скрыт -->
+      <div class="hub" id="catalogHub"></div>
+
+      <div class="section-bar" id="catalogSectionBar" style="display:none;">
+        <button type="button" class="section-back" id="catalogSectionBack">‹ Все разделы</button>
       </div>
 
       <div class="filter-row" id="categoryRow"></div>
       <div class="filter-row" id="subcategoryRow" style="display:none;"></div>
 
-      <div class="section-label" id="catalogSectionLabel" style="margin-top:0;">Все услуги</div>
+      <div class="section-label" id="catalogSectionLabel" style="margin-top:0;display:none;">Каталог</div>
       <div id="catalogList"></div>
 
       <div class="empty-state" id="catalogEmpty" style="display:none;">
@@ -910,6 +992,38 @@
         <h3>Ничего не найдено</h3>
         <p>Попробуйте изменить запрос или выбрать другую категорию</p>
       </div>
+    </section>
+
+    <!-- ===================== OFFER DETAIL (услуги из таблицы offers) ===================== -->
+    <section class="view" data-view="offer-detail">
+      <div class="detail-hero">
+        <div id="offerGlyph"></div>
+        <div>
+          <h2 id="offerTitle"></h2>
+          <div class="dh-price" id="offerPrice"></div>
+        </div>
+      </div>
+      <div class="product-description" id="offerDesc"></div>
+      <div class="detail-list" id="offerIncludes"></div>
+      <div class="note-box" id="offerTerm" style="display:none;"></div>
+      <button class="btn-primary" id="offerOrderBtn">Обсудить и заказать</button>
+      <button class="btn-secondary" id="offerBackBtn">Назад</button>
+    </section>
+
+    <!-- ===================== GUIDE DETAIL (инструкции из таблицы guides) ===================== -->
+    <section class="view" data-view="guide-detail">
+      <div class="detail-hero">
+        <div id="guideGlyph"></div>
+        <div>
+          <h2 id="guideTitle"></h2>
+          <div class="dh-price" id="guidePrice"></div>
+        </div>
+      </div>
+      <div class="product-description" id="guideDesc"></div>
+      <div class="detail-list" id="guideHighlights"></div>
+      <button class="btn-primary" id="guideBuyBtn">Купить инструкцию</button>
+      <button class="btn-secondary" id="guideAskBtn">Задать вопрос менеджеру</button>
+      <button class="btn-secondary" id="guideBackBtn">Назад</button>
     </section>
 
     <!-- ===================== STARS / ROBUX ===================== -->
@@ -1674,6 +1788,7 @@ const state = {
   referrerId: null,
   currentCategory: null,
   catalogQuery: '',
+  catalogSection: null, // null = экран выбора раздела; 'topup' | 'guides' | 'custom'
   catalogCategory: 'all',
   catalogSubcategory: null,
   rateSelected: null,
@@ -2477,9 +2592,13 @@ async function loadProducts(){
 
   if(!supabaseClient){
     buildProductConfigs([]);
+    await loadCatalogExtras();
     renderCatalogView();
     return;
   }
+
+  // Разделы, инструкции и услуги грузятся параллельно с товарами.
+  const extrasPromise = loadCatalogExtras();
 
   try {
     const { data, error } = await supabaseClient
@@ -2495,6 +2614,7 @@ async function loadProducts(){
     showToast('Не удалось загрузить каталог. Проверьте соединение и обновите страницу');
     buildProductConfigs([]);
   }
+  await extrasPromise;
   renderCatalogView();
 }
 
@@ -3084,6 +3204,8 @@ function viewTitle(v){
     'premium-product': MORE_ITEM_CONFIG[state.currentCategory]?.title || '',
     'list-product': LIST_CONFIG[state.currentCategory]?.title || '',
     'item-detail': state.currentListItem?.title || '',
+    'offer-detail': state.currentOffer?.title || '',
+    'guide-detail': state.currentGuide?.title || '',
     'checkout': 'Подтверждение заказа',
     'order-detail': 'Чек заказа',
     'topup': 'Пополнение баланса',
@@ -3549,29 +3671,231 @@ function updatePremiumSummary(){
   }
 }
 
-/* ---------------- CATALOG VIEW: поиск, категории, подкатегории ---------------- */
+/* ---------------- CATALOG VIEW: разделы, поиск, категории, подкатегории ---------------- */
+
+// ----- Иконки. В колонке glyph можно писать 'icon:card' и т.п. (набор ниже), обычный эмодзи
+// или оставить пустым. Если заполнен image_url — вместо иконки показывается фото.
+const ICONS = {
+  card:    '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/>',
+  book:    '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  film:    '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/>',
+  image:   '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>',
+  pen:     '<path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/>',
+  spark:   '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7L19 21l-.7-1.6-2-.7 2-.7z"/>',
+  globe:   '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  key:     '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
+  gift:    '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8S10 3 7.5 4.5 8 8 12 8zm0 0s2-5 4.5-3.5S16 8 12 8z"/>',
+  gamepad: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".9"/><circle cx="18" cy="13.5" r=".9"/>',
+  send:    '<path d="M21 3L3 11l7 2.5L12.5 21z"/><path d="M10 13.5L21 3"/>',
+  shield:  '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+};
+const TONES = ['blue','green','gold','violet','pink'];
+function toneOf(t){ return TONES.includes(t) ? t : 'blue'; }
+
+// Содержимое плитки: фото (image_url) → иконка 'icon:имя' → эмодзи → иконка по умолчанию.
+function tileInner(glyph, imageUrl){
+  const url = imageUrl && String(imageUrl).trim();
+  if(url) return `<img src="${escapeHtml(url)}" alt="" loading="lazy">`;
+  const g = (glyph || '').trim();
+  if(g.startsWith('icon:') && ICONS[g.slice(5)]) return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[g.slice(5)]}</svg>`;
+  if(g && !g.startsWith('icon:')) return `<span class="emo">${escapeHtml(g)}</span>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.spark}</svg>`;
+}
+function tileHtml(glyph, imageUrl, tone, size){
+  const hasImg = !!(imageUrl && String(imageUrl).trim());
+  return `<div class="tile tone-${toneOf(tone)}${hasImg ? ' has-img' : ''}"${size ? ` style="--ts:${size}px"` : ''}>${tileInner(glyph, imageUrl)}</div>`;
+}
+
+// ----- Разделы. id фиксированы (topup / guides / custom): от них зависит логика.
+// Название, подзаголовок, иконку/фото, цвет, порядок и видимость можно менять в таблице catalog_sections.
+const DEFAULT_SECTIONS = [
+  { id:'topup',  title:'Пополнение сервисов', sub:'Игры, сервисы и подарочные карты',       glyph:'icon:card',    accent:'blue'  },
+  { id:'guides', title:'Инструкции',          sub:'Гайды по сервисам: регион, аккаунты и др.', glyph:'icon:book',    accent:'green' },
+  { id:'custom', title:'Услуги',              sub:'Дизайн, монтаж и другие работы',          glyph:'icon:palette', accent:'gold'  },
+];
+let CATALOG_SECTIONS = DEFAULT_SECTIONS.slice();
+let OFFERS = [];                 // таблица offers
+let GUIDES = [];                 // таблица guides
+let CATALOG_FILTERS = {};        // таблица catalog_filters: { guides:[…], custom:[…] }
+let LINKED_PRODUCT_IDS = new Set(); // products.id, привязанные к инструкциям/услугам (скрыты из «Пополнения»)
+
+// Менеджер, которому уходят заявки на услуги и вопросы.
+const OFFERS_MANAGER_URL = 'https://t.me/Manager_KitsaiGG';
+
+function toStrArr(v){
+  if(Array.isArray(v)) return v.map(x => String(x)).filter(Boolean);
+  if(typeof v === 'string' && v.trim()){
+    try { const a = JSON.parse(v); if(Array.isArray(a)) return a.map(x => String(x)).filter(Boolean); } catch(_){}
+  }
+  return [];
+}
+
+async function fetchActiveRows(table){
+  try {
+    const { data, error } = await supabaseClient.from(table).select('*').eq('active', true).order('sort_order', { ascending:true });
+    if(error){ console.warn('catalog extras:', table, error.message); return null; }
+    // Сортируем и на клиенте (стабильно): меньше sort_order — выше; пустой — в конец.
+    return (data || []).slice().sort((a, b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9));
+  } catch(e){ console.warn('catalog extras:', table, e); return null; }
+}
+
+// Грузит разделы, фильтры, инструкции и услуги. Никогда не бросает ошибку:
+// если таблиц ещё нет — остаются значения по умолчанию, а каталог продолжает работать.
+async function loadCatalogExtras(){
+  CATALOG_SECTIONS = DEFAULT_SECTIONS.slice();
+  OFFERS = []; GUIDES = []; CATALOG_FILTERS = {}; LINKED_PRODUCT_IDS = new Set();
+  if(!supabaseClient) return;
+
+  const [secRows, filterRows, guideRows, offerRows] = await Promise.all([
+    fetchActiveRows('catalog_sections'), fetchActiveRows('catalog_filters'),
+    fetchActiveRows('guides'), fetchActiveRows('offers')
+  ]);
+
+  if(secRows && secRows.length){
+    const list = [];
+    secRows.forEach(r => {
+      const def = DEFAULT_SECTIONS.find(d => d.id === r.id);
+      if(!def) return;
+      list.push({
+        id:def.id, title:r.title || def.title, sub:(r.sub != null ? r.sub : def.sub),
+        glyph:r.glyph || def.glyph, imageUrl:r.image_url || '', accent:r.accent || def.accent
+      });
+    });
+    if(list.length) CATALOG_SECTIONS = list;   // порядок = sort_order; неактивные скрыты
+  }
+
+  (filterRows || []).forEach(r => {
+    if(!CATALOG_FILTERS[r.section]) CATALOG_FILTERS[r.section] = [];
+    CATALOG_FILTERS[r.section].push({ id:r.id, label:r.label, icon:r.icon || '' });
+  });
+
+  const base = r => ({
+    id:r.id, title:r.title || '', sub:r.sub || '', desc:r.description || '',
+    glyph:r.glyph || '', imageUrl:r.image_url || '', accent:r.accent || '',
+    subcats:Array.isArray(r.subcats) ? r.subcats : [], productId:r.product_id || '',
+    priceText:r.price_text || '', buttonLabel:r.button_label || ''
+  });
+  GUIDES = (guideRows || []).map(r => ({ ...base(r), accent:r.accent || 'green', highlights:toStrArr(r.highlights) }));
+  OFFERS = (offerRows || []).map(r => ({ ...base(r), accent:r.accent || 'gold', includes:toStrArr(r.includes), term:r.term || '' }));
+
+  [...GUIDES, ...OFFERS].forEach(x => { if(x.productId) LINKED_PRODUCT_IDS.add(x.productId); });
+}
+
+// ----- Привязка к товару из products (оплата идёт через обычный create-order).
+function linkedProductEntry(pid){
+  if(!pid) return null;
+  return CATALOG_ITEMS.find(e => (e.itemId || e.key) === pid) || null;
+}
+function openLinkedProduct(pid){
+  const e = linkedProductEntry(pid);
+  if(!e) return false;
+  openCatalogItem(e);
+  return true;
+}
+function entryPriceHtml(x){
+  const e = linkedProductEntry(x.productId);
+  if(e) return `<div class="price">${renderPriceCell(catalogItemPriceLabel(e), catalogItemSale(e))}</div>`;
+  return `<div class="price txt">${escapeHtml(x.priceText || 'по запросу')}</div>`;
+}
+function entryPriceText(x){
+  const e = linkedProductEntry(x.productId);
+  if(e) return catalogItemPriceLabel(e);
+  return x.priceText || 'по запросу';
+}
+
+function catalogHasQuery(){ return !!state.catalogQuery.trim(); }
+
+function sectionCount(id){
+  if(id === 'topup') return CATALOG_ITEMS.filter(i => !LINKED_PRODUCT_IDS.has(i.itemId || i.key)).length;
+  if(id === 'guides') return GUIDES.length;
+  if(id === 'custom') return OFFERS.length;
+  return 0;
+}
+
 function renderCatalogView(){
+  const hub = document.getElementById('catalogHub');
+  const bar = document.getElementById('catalogSectionBar');
+  const catRow = document.getElementById('categoryRow');
+  const subRow = document.getElementById('subcategoryRow');
+  const label = document.getElementById('catalogSectionLabel');
+
+  // Если выбранный раздел скрыт в catalog_sections — возвращаемся к плиткам.
+  if(state.catalogSection && !CATALOG_SECTIONS.some(c => c.id === state.catalogSection)) state.catalogSection = null;
+  const showHub = !state.catalogSection && !catalogHasQuery();
+
+  hub.style.display = showHub ? 'flex' : 'none';
+  if(showHub){
+    hub.innerHTML = '';
+    CATALOG_SECTIONS.forEach(sec => {
+      const card = document.createElement('div');
+      card.className = 'hub-card tone-' + toneOf(sec.accent);
+      const n = sectionCount(sec.id);
+      card.innerHTML = tileHtml(sec.glyph, sec.imageUrl, sec.accent, 62) +
+        `<div class="hub-txt"><h3>${escapeHtml(sec.title)}</h3>${sec.sub ? `<p>${escapeHtml(sec.sub)}</p>` : ''}</div>` +
+        `<div class="hub-meta">${n > 0 ? `<span class="hub-count">${n}</span>` : ''}<span class="hub-go">›</span></div>`;
+      card.addEventListener('click', () => selectCatalogSection(sec.id));
+      hub.appendChild(card);
+    });
+    bar.style.display = 'none';
+    catRow.style.display = 'none';
+    subRow.style.display = 'none';
+    label.style.display = 'none';
+    document.getElementById('catalogList').innerHTML = '';
+    document.getElementById('catalogEmpty').style.display = 'none';
+    return;
+  }
+
+  bar.style.display = state.catalogSection ? 'flex' : 'none';
+  label.style.display = 'block';
   renderCatalogFilters();
   renderCatalogList();
 }
 
+function selectCatalogSection(id){
+  state.catalogSection = id;
+  state.catalogCategory = 'all';
+  state.catalogSubcategory = null;
+  renderCatalogView();
+  document.getElementById('main').scrollTop = 0;
+}
+
+function backToCatalogHub(){
+  state.catalogSection = null;
+  state.catalogCategory = 'all';
+  state.catalogSubcategory = null;
+  renderCatalogView();
+  document.getElementById('main').scrollTop = 0;
+}
+
 function renderCatalogFilters(){
   const catRow = document.getElementById('categoryRow');
+  const subRow = document.getElementById('subcategoryRow');
   catRow.innerHTML = '';
-  CATALOG_CATEGORIES.forEach(cat => {
+  subRow.innerHTML = '';
+  subRow.style.display = 'none';
+
+  let cats = null;
+  if(state.catalogSection === 'topup') cats = CATALOG_CATEGORIES;
+  else if(state.catalogSection === 'guides' || state.catalogSection === 'custom'){
+    const f = CATALOG_FILTERS[state.catalogSection] || [];
+    if(f.length) cats = [{ id:'all', label:'Все', icon:'' }, ...f];
+  }
+  if(!cats){ catRow.style.display = 'none'; return; }
+
+  catRow.style.display = 'flex';
+  cats.forEach(cat => {
     const pill = document.createElement('div');
     pill.className = 'filter-pill' + (state.catalogCategory === cat.id ? ' active' : '');
-    pill.textContent = cat.icon + ' ' + cat.label;
+    pill.textContent = (cat.icon ? cat.icon + ' ' : '') + cat.label;
     pill.addEventListener('click', () => selectCatalogCategory(cat.id));
     catRow.appendChild(pill);
   });
 
-  const subRow = document.getElementById('subcategoryRow');
-  const subs = CATALOG_SUBCATEGORIES[state.catalogCategory];
+  const subs = state.catalogSection === 'topup' ? CATALOG_SUBCATEGORIES[state.catalogCategory] : null;
   if(subs && subs.length){
     subRow.style.display = 'flex';
     subRow.classList.add('sub-row');
-    subRow.innerHTML = '';
     const allPill = document.createElement('div');
     allPill.className = 'filter-pill' + (state.catalogSubcategory === null ? ' active' : '');
     allPill.textContent = 'Все';
@@ -3584,14 +3908,10 @@ function renderCatalogFilters(){
       pill.addEventListener('click', () => selectCatalogSubcategory(sc.id));
       subRow.appendChild(pill);
     });
-  } else {
-    subRow.style.display = 'none';
-    subRow.innerHTML = '';
   }
 }
 
 function selectCatalogCategory(id){
-  // Повторный тап по уже выбранной категории (кроме "Все") сбрасывает фильтр.
   state.catalogCategory = (state.catalogCategory === id && id !== 'all') ? 'all' : id;
   state.catalogSubcategory = null;
   renderCatalogFilters();
@@ -3606,45 +3926,139 @@ function selectCatalogSubcategory(id){
 
 function filteredCatalogItems(){
   const q = state.catalogQuery.trim().toLowerCase();
+  // Раздел «Пополнение» фильтрует по категориям товаров; в общем поиске категория не применяется.
+  const useCats = state.catalogSection === 'topup';
   return CATALOG_ITEMS.filter(item => {
-    if(state.catalogCategory !== 'all' && item.category !== state.catalogCategory) return false;
-    if(state.catalogSubcategory && !item.subcats.includes(state.catalogSubcategory)) return false;
+    if(LINKED_PRODUCT_IDS.has(item.itemId || item.key)) return false; // это инструкция/услуга — показывается в своём разделе
+    if(useCats && state.catalogCategory !== 'all' && item.category !== state.catalogCategory) return false;
+    if(useCats && state.catalogSubcategory && !item.subcats.includes(state.catalogSubcategory)) return false;
     if(q && !(item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q))) return false;
     return true;
   });
 }
 
+function matchesQuery(q, ...texts){
+  return !q || texts.some(t => String(t || '').toLowerCase().includes(q));
+}
+
+// Записи для текущего экрана: товары, инструкции и услуги — по выбранному разделу или по всем сразу (поиск).
+function catalogEntries(){
+  const q = state.catalogQuery.trim().toLowerCase();
+  const sec = state.catalogSection;
+  const out = [];
+  const subOk = x => !(sec && state.catalogCategory !== 'all') || x.subcats.includes(state.catalogCategory);
+
+  if(!sec || sec === 'topup'){
+    filteredCatalogItems().forEach(item => out.push({ kind:'product', tag: sec ? '' : 'Пополнение', item }));
+  }
+  if(!sec || sec === 'guides'){
+    GUIDES.forEach(g => {
+      if(sec === 'guides' && !subOk(g)) return;
+      if(matchesQuery(q, g.title, g.sub, g.desc, g.highlights.join(' '))) out.push({ kind:'guide', tag: sec ? '' : 'Инструкции', guide:g });
+    });
+  }
+  if(!sec || sec === 'custom'){
+    OFFERS.forEach(o => {
+      if(sec === 'custom' && !subOk(o)) return;
+      if(matchesQuery(q, o.title, o.sub, o.desc, o.includes.join(' '))) out.push({ kind:'offer', tag: sec ? '' : 'Услуги', offer:o });
+    });
+  }
+  return out;
+}
+
 function renderCatalogList(){
-  const items = filteredCatalogItems();
+  const entries = catalogEntries();
   const wrap = document.getElementById('catalogList');
   const empty = document.getElementById('catalogEmpty');
   const label = document.getElementById('catalogSectionLabel');
 
-  const catInfo = CATALOG_CATEGORIES.find(c => c.id === state.catalogCategory);
-  if(state.catalogQuery.trim()){
-    label.textContent = `Результаты · ${items.length}`;
-  } else {
-    label.textContent = (catInfo && catInfo.id !== 'all') ? catInfo.label : 'Все услуги';
-  }
+  const secInfo = CATALOG_SECTIONS.find(c => c.id === state.catalogSection);
+  if(catalogHasQuery()) label.textContent = `Результаты · ${entries.length}`;
+  else if(secInfo) label.textContent = secInfo.title;
+  else label.textContent = 'Каталог';
 
   wrap.innerHTML = '';
-  if(!items.length){
+  if(!entries.length){
+    const emptyInSection = !catalogHasQuery() && state.catalogCategory === 'all' && (state.catalogSection === 'guides' || state.catalogSection === 'custom');
+    empty.querySelector('h3').textContent = emptyInSection ? 'Пока здесь пусто' : 'Ничего не найдено';
+    empty.querySelector('p').textContent = emptyInSection ? 'Скоро добавим новые позиции' : 'Попробуйте изменить запрос или выбрать другую категорию';
     empty.style.display = 'block';
     return;
   }
   empty.style.display = 'none';
 
-  items.forEach(entry => {
+  entries.forEach(e => {
     const row = document.createElement('div');
     row.className = 'prod-row';
-    row.innerHTML = `
-      <div class="glyph">${glyphHtml(entry.glyph, entry.imageUrl)}</div>
-      <div class="info"><h4>${entry.title}</h4><span>${entry.sub}</span></div>
-      <div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div>
-      <button class="buy-mini">Купить</button>`;
-    row.addEventListener('click', () => openCatalogItem(entry));
+    const tag = e.tag ? `<span class="tag-mini">${e.tag}</span>` : '';
+    if(e.kind === 'product'){
+      const entry = e.item;
+      row.innerHTML = `
+        <div class="glyph">${glyphHtml(entry.glyph, entry.imageUrl)}</div>
+        <div class="info"><h4>${entry.title}</h4><span>${tag}${entry.sub}</span></div>
+        <div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div>
+        <button class="buy-mini">Купить</button>`;
+      row.addEventListener('click', () => openCatalogItem(entry));
+    } else {
+      const x = e.kind === 'guide' ? e.guide : e.offer;
+      row.innerHTML = `
+        ${tileHtml(x.glyph, x.imageUrl, x.accent)}
+        <div class="info"><h4>${escapeHtml(x.title)}</h4><span>${tag}${escapeHtml(x.sub)}</span></div>
+        ${entryPriceHtml(x)}
+        <div class="go">›</div>`;
+      row.addEventListener('click', () => e.kind === 'guide' ? openGuide(x) : openOffer(x));
+    }
     wrap.appendChild(row);
   });
+}
+
+/* ---- Экраны «Инструкция» и «Услуга» ---- */
+function fillList(boxId, title, items, withDot){
+  const box = document.getElementById(boxId);
+  if(items && items.length){
+    box.style.display = 'block';
+    box.innerHTML = `<div class="dl-title">${title}</div>` +
+      items.map(t => `<div class="dl-item">${withDot ? '<span class="dl-dot">✓</span>' : ''}<span>${escapeHtml(t)}</span></div>`).join('');
+  } else { box.style.display = 'none'; box.innerHTML = ''; }
+}
+
+function openOffer(o){
+  state.currentOffer = o;
+  document.getElementById('offerGlyph').innerHTML = tileHtml(o.glyph, o.imageUrl, o.accent, 68);
+  document.getElementById('offerTitle').textContent = o.title;
+  document.getElementById('offerPrice').textContent = entryPriceText(o);
+  const d = document.getElementById('offerDesc');
+  d.textContent = o.desc; d.style.display = o.desc ? 'block' : 'none';
+  fillList('offerIncludes', 'Что входит', o.includes, true);
+  const term = document.getElementById('offerTerm');
+  term.textContent = o.term ? '⏱ ' + o.term : ''; term.style.display = o.term ? 'block' : 'none';
+  const buyable = !!linkedProductEntry(o.productId);
+  document.getElementById('offerOrderBtn').textContent = o.buttonLabel || (buyable ? 'Заказать' : 'Обсудить и заказать');
+  pushView('offer-detail', {sub:true, title:o.title});
+}
+
+function openGuide(g){
+  state.currentGuide = g;
+  document.getElementById('guideGlyph').innerHTML = tileHtml(g.glyph, g.imageUrl, g.accent, 68);
+  document.getElementById('guideTitle').textContent = g.title;
+  document.getElementById('guidePrice').textContent = entryPriceText(g);
+  const d = document.getElementById('guideDesc');
+  d.textContent = g.desc; d.style.display = g.desc ? 'block' : 'none';
+  fillList('guideHighlights', 'Что внутри', g.highlights, true);
+  document.getElementById('guideBuyBtn').textContent = g.buttonLabel || 'Купить инструкцию';
+  pushView('guide-detail', {sub:true, title:g.title});
+}
+
+function messageManager(text){
+  openExternalLink(`${OFFERS_MANAGER_URL}?text=${encodeURIComponent(text)}`);
+}
+function orderOffer(o){
+  if(o.productId && openLinkedProduct(o.productId)) return;   // есть оплата через products
+  messageManager(`Здравствуйте! Хочу заказать услугу: «${o.title}».`);
+}
+function buyGuide(g){
+  if(g.productId && openLinkedProduct(g.productId)) return;
+  messageManager(`Здравствуйте! Хочу купить инструкцию: «${g.title}».`);
 }
 
 // Роутинг клика по услуге в каталоге на соответствующий существующий экран покупки.
@@ -5326,6 +5740,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.tabbar .tab').forEach(tabEl => {
     tabEl.addEventListener('click', () => {
       const tabName = tabEl.getAttribute('data-tab');
+      // Тап по уже открытому «Каталогу» возвращает на экран выбора раздела.
+      const onCatalog = document.querySelector('.view.active')?.dataset.view === 'catalog';
+      if(tabName === 'catalog' && onCatalog && state.catalogSection){ backToCatalogHub(); return; }
       goTab(tabName);
     });
   });
@@ -5342,15 +5759,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   catalogSearchInput.addEventListener('input', () => {
     state.catalogQuery = catalogSearchInput.value;
     catalogSearchClear.style.display = state.catalogQuery ? 'flex' : 'none';
-    renderCatalogList();
+    renderCatalogView();
   });
   catalogSearchClear.addEventListener('click', () => {
     catalogSearchInput.value = '';
     state.catalogQuery = '';
     catalogSearchClear.style.display = 'none';
-    renderCatalogList();
+    renderCatalogView();
     catalogSearchInput.focus();
   });
+
+  // Раздел каталога: «назад» к списку разделов
+  document.getElementById('catalogSectionBack').addEventListener('click', backToCatalogHub);
+
+  // Экраны услуги и инструкции
+  document.getElementById('offerOrderBtn').addEventListener('click', () => { if(state.currentOffer) orderOffer(state.currentOffer); });
+  document.getElementById('offerBackBtn').addEventListener('click', goBack);
+  document.getElementById('guideBuyBtn').addEventListener('click', () => { if(state.currentGuide) buyGuide(state.currentGuide); });
+  document.getElementById('guideAskBtn').addEventListener('click', () => {
+    if(state.currentGuide) messageManager(`Здравствуйте! Вопрос по инструкции: «${state.currentGuide.title}».`);
+  });
+  document.getElementById('guideBackBtn').addEventListener('click', goBack);
 
   // Фильтры заказов
   document.querySelectorAll('.filter-pill').forEach(pill => {
