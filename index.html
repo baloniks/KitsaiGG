@@ -1830,6 +1830,11 @@ const supabaseClient = (window.supabase && SUPABASE_URL.includes('YOUR_PROJECT_R
 // Вызов Edge Function в регионе базы (Франкфурт) — так функция работает быстрее.
 // Только для запросов, которые безопасно повторить. Если у функции в CORS нет заголовка x-region,
 // браузер блокирует запрос (FunctionsFetchError): тогда повторяем без региона и дальше регион не используем.
+// Для операций, которые нельзя повторять (счета, тикеты, заявки): регион без автоповтора.
+// В CORS каждой такой функции обязательно должен быть заголовок x-region.
+function invokeRegion(name, options){
+  return supabaseClient.functions.invoke(name, { ...options, region: 'eu-central-1' });
+}
 let FN_REGION_OK = true;
 async function invokeFast(name, options){
   if(!FN_REGION_OK) return supabaseClient.functions.invoke(name, options);
@@ -4274,7 +4279,7 @@ async function invoiceCall(payload){
   const initData = await waitForTelegramInitData();
   if(!initData) return { error:'no_init' };
   try {
-    const { data, error } = await supabaseClient.functions.invoke('invoice', { body: { init_data: initData, ...payload } });
+    const { data, error } = await invokeRegion('invoice', { body: { init_data: initData, ...payload } });
     if(error || data?.error){
       let code = data?.error;
       if(!code && error && error.context && typeof error.context.json === 'function'){
@@ -5696,7 +5701,7 @@ async function confirmTopup(){
   btn.classList.add('disabled');
 
   try {
-    const { data, error } = await supabaseClient.functions.invoke(method.functionName, {
+    const { data, error } = await invokeRegion(method.functionName, {
       body: {
         init_data: initData,
         amount_rub: state.topupAmount
@@ -5882,7 +5887,7 @@ async function applyPromoCode(){
     // невозможно надёжно прочитать через выброшенное исключение (оно уже
     // "использовано" внутри библиотеки). Прямой fetch даёт полный контроль
     // над Response и гарантированно позволяет прочитать JSON с кодом ошибки.
-    const resp = await fetch(`${SUPABASE_URL}/functions/v1/redeem-promo`, {
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/redeem-promo?forceFunctionRegion=eu-central-1`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -5976,7 +5981,7 @@ async function loadTonRecent(){
   try {
     const initData = await waitForTelegramInitData();
     if(!initData){ box.style.display = 'none'; return; }
-    const { data, error } = await supabaseClient.functions.invoke(TON_TOPUP_FUNCTION, {
+    const { data, error } = await invokeRegion(TON_TOPUP_FUNCTION, {
       body: { action: 'list', init_data: initData }
     });
     if(error || !data?.ok || !Array.isArray(data.items) || !data.items.length){
@@ -6055,7 +6060,7 @@ async function openTonPay(){
       showToast('Откройте приложение через Telegram-бота, чтобы пополнить баланс');
       return;
     }
-    const { data, error } = await supabaseClient.functions.invoke(TON_TOPUP_FUNCTION, {
+    const { data, error } = await invokeRegion(TON_TOPUP_FUNCTION, {
       body: { action: 'create', init_data: initData, amount_usd: amount }
     });
     if(error || data?.error || !data?.id || !data?.comment){
@@ -6113,7 +6118,7 @@ async function sendTonPaid(){
       sentBtn.textContent = 'Отправил';
       return;
     }
-    const { data, error } = await supabaseClient.functions.invoke(TON_TOPUP_FUNCTION, {
+    const { data, error } = await invokeRegion(TON_TOPUP_FUNCTION, {
       body: { action: 'sent', init_data: initData, topup_id: t.id }
     });
     if(error || data?.error || !data?.ok){
@@ -6398,7 +6403,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.classList.add('disabled');
 
     try {
-      const { data, error } = await supabaseClient.functions.invoke('create-ticket', {
+      const { data, error } = await invokeRegion('create-ticket', {
         body: {
           init_data: initData,
           topic: topic,
