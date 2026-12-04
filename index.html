@@ -3797,7 +3797,9 @@ function renderPremiumOffers(cfg){
   box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
     const meta = o.provider === 'gameau'
       ? ''
-      : '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
+      : (o.stab == null && o.sec == null)
+        ? '⚡ автоматическая выдача'
+        : '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
     return `<div class="offer-row${o.id === String(state.premiumOfferId) ? ' selected' : ''}" data-offer="${o.id}">
       <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
   }).join('');
