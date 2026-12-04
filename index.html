@@ -721,6 +721,12 @@
   .prod-row .tile{--ts:46px;}
   .prod-row .go{color:var(--text-faint); font-size:18px; flex-shrink:0; margin-left:2px;}
   .prod-row .price.txt{font-size:12px; color:var(--text-muted); font-weight:500;}
+  .price-sub{font-size:11px; color:var(--text-muted); font-weight:500; margin-top:2px; white-space:nowrap;}
+  .detail-hero .dh-sub{font-family:var(--font-mono); font-size:11.5px; color:var(--text-muted); margin-top:3px;}
+  .addons-total{display:flex; justify-content:space-between; align-items:baseline; padding:4px 2px 0; font-size:12.5px; color:var(--text-muted);}
+  .addons-total .at-val{font-family:var(--font-mono); color:var(--text); font-weight:600;}
+  .addon-row .ad-price{text-align:right; line-height:1.3;}
+  .addon-row .ad-price small{display:block; color:var(--text-muted); font-size:10.5px;}
   .tag-mini{
     display:inline-block; font-size:9.5px; padding:2px 7px; border-radius:999px; margin-right:6px;
     background:var(--surface-3); color:var(--text-muted); font-weight:600; vertical-align:middle;
@@ -734,6 +740,15 @@
   .detail-list .dl-item{display:flex; gap:10px; padding:9px 0; font-size:12.5px; color:var(--text-muted); line-height:1.5; border-top:1px solid var(--border);}
   .detail-list .dl-title + .dl-item{border-top:none;}
   .detail-list .dl-dot{flex:none; color:var(--green); font-weight:700;}
+  .addons-box{margin:14px 0;}
+  .addons-box .ad-title{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); font-family:var(--font-mono); padding:0 0 8px;}
+  .addon-row{display:flex; align-items:center; gap:12px; padding:12px 13px; margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; user-select:none;}
+  .addon-row .ad-check{flex:none; width:22px; height:22px; border-radius:7px; border:1.5px solid var(--text-faint); display:flex; align-items:center; justify-content:center; font-size:13px; color:transparent; transition:.15s;}
+  .addon-row.on{border-color:var(--accent); background:var(--accent-soft);}
+  .addon-row.on .ad-check{background:var(--grad-brand); border-color:transparent; color:#fff;}
+  .addon-row .ad-name{flex:1; font-size:13.5px; color:var(--text);}
+  .addon-row .ad-price{flex:none; font-size:12.5px; color:var(--gold); font-family:var(--font-mono);}
+  .offer-comment{width:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 13px; color:var(--text); font-family:var(--font-body); font-size:13.5px; outline:none; resize:vertical; margin:2px 0 14px;}
 
   /* ---------- Profile ---------- */
   .profile-head{display:flex; align-items:center; gap:14px; padding:6px 2px 20px;}
@@ -1001,11 +1016,14 @@
         <div>
           <h2 id="offerTitle"></h2>
           <div class="dh-price" id="offerPrice"></div>
+          <div class="dh-sub" id="offerPriceSub" style="display:none;"></div>
         </div>
       </div>
       <div class="product-description" id="offerDesc"></div>
       <div class="detail-list" id="offerIncludes"></div>
       <div class="note-box" id="offerTerm" style="display:none;"></div>
+      <div class="addons-box" id="offerAddons" style="display:none;"></div>
+      <textarea class="offer-comment" id="offerComment" rows="3" maxlength="800" placeholder="Ваши пожелания: стиль, цвета, пример (необязательно)"></textarea>
       <button class="btn-primary" id="offerOrderBtn">Обсудить и заказать</button>
       <button class="btn-secondary" id="offerBackBtn">Назад</button>
     </section>
@@ -1017,6 +1035,7 @@
         <div>
           <h2 id="guideTitle"></h2>
           <div class="dh-price" id="guidePrice"></div>
+          <div class="dh-sub" id="guidePriceSub" style="display:none;"></div>
         </div>
       </div>
       <div class="product-description" id="guideDesc"></div>
@@ -3732,6 +3751,19 @@ function toStrArr(v){
   return [];
 }
 
+function numOrNull(v){ if(v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
+// Доп. услуги: [{"id":"bg","title":"Прозрачный фон","price_usd":2,"price_rub":180}]
+function toAddons(v){
+  let a = v;
+  if(typeof a === 'string'){ try { a = JSON.parse(a); } catch(_){ a = []; } }
+  if(!Array.isArray(a)) return [];
+  return a.map((x, i) => (typeof x === 'string')
+      ? { id:'a'+i, title:x, price:'', priceUsd:null, priceRub:null }
+      : { id:String(x.id ?? ('a'+i)), title:String(x.title || '').trim(), price:String(x.price || '').trim(),
+          priceUsd:numOrNull(x.price_usd), priceRub:numOrNull(x.price_rub) })
+    .filter(x => x.title);
+}
+
 async function fetchActiveRows(table){
   try {
     const { data, error } = await supabaseClient.from(table).select('*').eq('active', true).order('sort_order', { ascending:true });
@@ -3775,10 +3807,11 @@ async function loadCatalogExtras(){
     id:r.id, title:r.title || '', sub:r.sub || '', desc:r.description || '',
     glyph:r.glyph || '', imageUrl:r.image_url || '', accent:r.accent || '',
     subcats:Array.isArray(r.subcats) ? r.subcats : [], productId:r.product_id || '',
-    priceText:r.price_text || '', buttonLabel:r.button_label || ''
+    priceText:r.price_text || '', buttonLabel:r.button_label || '',
+    priceUsd:numOrNull(r.price_usd), priceRub:numOrNull(r.price_rub)
   });
   GUIDES = (guideRows || []).map(r => ({ ...base(r), accent:r.accent || 'green', highlights:toStrArr(r.highlights) }));
-  OFFERS = (offerRows || []).map(r => ({ ...base(r), accent:r.accent || 'gold', includes:toStrArr(r.includes), term:r.term || '' }));
+  OFFERS = (offerRows || []).map(r => ({ ...base(r), accent:r.accent || 'gold', includes:toStrArr(r.includes), term:r.term || '', addons:toAddons(r.addons) }));
 
   [...GUIDES, ...OFFERS].forEach(x => { if(x.productId) LINKED_PRODUCT_IDS.add(x.productId); });
 }
@@ -3797,12 +3830,27 @@ function openLinkedProduct(pid){
 function entryPriceHtml(x){
   const e = linkedProductEntry(x.productId);
   if(e) return `<div class="price">${renderPriceCell(catalogItemPriceLabel(e), catalogItemSale(e))}</div>`;
+  if(x.priceUsd != null){
+    const sub = x.priceRub != null ? `<div class="price-sub">≈ ${fmtNum(x.priceRub)} ₽</div>` : '';
+    return `<div class="price"><span class="price-current">${rub(x.priceUsd)}</span>${sub}</div>`;
+  }
   return `<div class="price txt">${escapeHtml(x.priceText || 'по запросу')}</div>`;
 }
 function entryPriceText(x){
   const e = linkedProductEntry(x.productId);
   if(e) return catalogItemPriceLabel(e);
+  if(x.priceUsd != null) return rub(x.priceUsd);
   return x.priceText || 'по запросу';
+}
+// Примерная цена в рублях под ценой в $ (только для позиций без оплаты через products)
+function entryRubText(x){
+  if(linkedProductEntry(x.productId)) return '';
+  return (x.priceUsd != null && x.priceRub != null) ? `≈ ${fmtNum(x.priceRub)} ₽` : '';
+}
+function setPriceSub(id, text){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.textContent = text || ''; el.style.display = text ? 'block' : 'none';
 }
 
 function catalogHasQuery(){ return !!state.catalogQuery.trim(); }
@@ -4028,12 +4076,34 @@ function openOffer(o){
   document.getElementById('offerGlyph').innerHTML = tileHtml(o.glyph, o.imageUrl, o.accent, 68);
   document.getElementById('offerTitle').textContent = o.title;
   document.getElementById('offerPrice').textContent = entryPriceText(o);
+  setPriceSub('offerPriceSub', entryRubText(o));
   const d = document.getElementById('offerDesc');
   d.textContent = o.desc; d.style.display = o.desc ? 'block' : 'none';
   fillList('offerIncludes', 'Что входит', o.includes, true);
   const term = document.getElementById('offerTerm');
   term.textContent = o.term ? '⏱ ' + o.term : ''; term.style.display = o.term ? 'block' : 'none';
   const buyable = !!linkedProductEntry(o.productId);
+  // Доп. услуги и комментарий работают в режиме «написать менеджеру» (когда нет оплаты через products)
+  state.offerAddonsSel = new Set();
+  const ab = document.getElementById('offerAddons');
+  const cm = document.getElementById('offerComment');
+  cm.value = '';
+  cm.style.display = buyable ? 'none' : 'block';
+  if(!buyable && o.addons && o.addons.length){
+    ab.style.display = 'block';
+    ab.innerHTML = '<div class="ad-title">Дополнительно</div>' + o.addons.map(a => {
+      const pr = a.priceUsd != null
+        ? `<span class="ad-price">+${escapeHtml(fmtNum(a.priceUsd))} $${a.priceRub != null ? `<small>≈ ${escapeHtml(fmtNum(a.priceRub))} ₽</small>` : ''}</span>`
+        : (a.price ? `<span class="ad-price">${escapeHtml(a.price)}</span>` : '');
+      return `<div class="addon-row" data-id="${escapeHtml(a.id)}"><span class="ad-check">✓</span><span class="ad-name">${escapeHtml(a.title)}</span>${pr}</div>`;
+    }).join('') + '<div class="addons-total" id="offerAddonsTotal" style="display:none;"></div>';
+    ab.querySelectorAll('.addon-row').forEach(row => row.addEventListener('click', () => {
+      const id = row.dataset.id;
+      if(state.offerAddonsSel.has(id)){ state.offerAddonsSel.delete(id); row.classList.remove('on'); }
+      else { state.offerAddonsSel.add(id); row.classList.add('on'); }
+      updateOfferTotal();
+    }));
+  } else { ab.style.display = 'none'; ab.innerHTML = ''; }
   document.getElementById('offerOrderBtn').textContent = o.buttonLabel || (buyable ? 'Заказать' : 'Обсудить и заказать');
   pushView('offer-detail', {sub:true, title:o.title});
 }
@@ -4043,6 +4113,7 @@ function openGuide(g){
   document.getElementById('guideGlyph').innerHTML = tileHtml(g.glyph, g.imageUrl, g.accent, 68);
   document.getElementById('guideTitle').textContent = g.title;
   document.getElementById('guidePrice').textContent = entryPriceText(g);
+  setPriceSub('guidePriceSub', entryRubText(g));
   const d = document.getElementById('guideDesc');
   d.textContent = g.desc; d.style.display = g.desc ? 'block' : 'none';
   fillList('guideHighlights', 'Что внутри', g.highlights, true);
@@ -4054,9 +4125,44 @@ function openGuide(g){
 function messageManager(text){
   openExternalLink(`${OFFERS_MANAGER_URL}?text=${encodeURIComponent(text)}`);
 }
+// Итого ≈ базовая цена + выбранные доп. услуги. Считается только если у всех выбранных позиций указана цена в $.
+function offerTotals(o){
+  const chosen = (o.addons || []).filter(a => state.offerAddonsSel && state.offerAddonsSel.has(a.id));
+  if(!chosen.length || o.priceUsd == null) return null;
+  if(chosen.some(a => a.priceUsd == null)) return null;
+  const usd = o.priceUsd + chosen.reduce((s, a) => s + a.priceUsd, 0);
+  const rubOk = o.priceRub != null && chosen.every(a => a.priceRub != null);
+  const rubSum = rubOk ? o.priceRub + chosen.reduce((s, a) => s + a.priceRub, 0) : null;
+  return { usd, rub: rubSum };
+}
+function updateOfferTotal(){
+  const el = document.getElementById('offerAddonsTotal');
+  const o = state.currentOffer;
+  if(!el || !o) return;
+  const t = offerTotals(o);
+  if(!t){ el.style.display = 'none'; return; }
+  el.style.display = 'flex';
+  el.innerHTML = `<span>Итого примерно</span><span class="at-val">${escapeHtml(fmtNum(t.usd))} $${t.rub != null ? ` · ≈ ${escapeHtml(fmtNum(t.rub))} ₽` : ''}</span>`;
+}
 function orderOffer(o){
   if(o.productId && openLinkedProduct(o.productId)) return;   // есть оплата через products
-  messageManager(`Здравствуйте! Хочу заказать услугу: «${o.title}».`);
+  const lines = [`Здравствуйте! Хочу заказать услугу: «${o.title}».`];
+  if(o.priceUsd != null) lines.push(`Цена: ${fmtNum(o.priceUsd)} $${o.priceRub != null ? ' (≈ ' + fmtNum(o.priceRub) + ' ₽)' : ''}`);
+  const chosen = (o.addons || []).filter(a => state.offerAddonsSel && state.offerAddonsSel.has(a.id));
+  if(chosen.length){
+    lines.push('', 'Дополнительно:');
+    chosen.forEach(a => {
+      const p = a.priceUsd != null
+        ? ` (+${fmtNum(a.priceUsd)} $${a.priceRub != null ? ', ≈ ' + fmtNum(a.priceRub) + ' ₽' : ''})`
+        : (a.price ? ` (${a.price})` : '');
+      lines.push(`• ${a.title}${p}`);
+    });
+  }
+  const tot = offerTotals(o);
+  if(tot) lines.push('', `Итого примерно: ${fmtNum(tot.usd)} $${tot.rub != null ? ' (≈ ' + fmtNum(tot.rub) + ' ₽)' : ''}`);
+  const note = (document.getElementById('offerComment').value || '').trim();
+  if(note) lines.push('', 'Пожелания: ' + note);
+  messageManager(lines.join('\n'));
 }
 function buyGuide(g){
   if(g.productId && openLinkedProduct(g.productId)) return;
