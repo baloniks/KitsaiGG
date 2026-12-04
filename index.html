@@ -1156,6 +1156,7 @@
       <div class="related-links" id="premiumRelatedLinks" style="display:none;"></div>
       <div class="warning-box" id="premiumWarning" style="display:none;"><div class="ico">⚠️</div><div id="premiumWarningText"></div></div>
       <div class="chip-grid" id="premiumChips" style="grid-template-columns:1fr 1fr;"></div>
+      <div id="premiumOffers" style="display:none; margin-top:12px;"></div>
       <div class="field" id="premiumFieldWrap">
         <label id="premiumFieldLabel">Юзернейм получателя</label>
         <input type="text" id="premiumUsername" placeholder="@username">
@@ -1895,6 +1896,8 @@ const state = {
   catalogSubcategory: null,
   rateSelected: null,
   premiumSelected: null,
+  premiumOfferMap: {},   // variant_index -> предложения g-engine для товара more-item
+  premiumOfferId: null,  // 'gameau' или listing_id выбранного предложения
   currentListItem: null,
   // Стек товаров, открытых на экране item-detail (первый показ + переходы
   // по related-links внутри самой карточки). Нужен, чтобы кнопка "назад"
@@ -3728,6 +3731,8 @@ function updateRateSummary(){
 function renderPremiumProduct(id){
   state.currentCategory = id;
   state.premiumSelected = null;
+  state.premiumOfferMap = {}; state.premiumOfferId = null;
+  { const ob = document.getElementById('premiumOffers'); if(ob){ ob.style.display = 'none'; ob.innerHTML = ''; } }
   const cfg = MORE_ITEM_CONFIG[id];
   renderRelatedLinks('premiumRelatedLinks', cfg.relatedLinks, {icon: cfg.selfLinkIcon, label: cfg.selfLinkLabel});
   renderWarningBox('premiumWarning', 'premiumWarningText', cfg.warningText);
@@ -3750,36 +3755,93 @@ function renderPremiumProduct(id){
   document.getElementById('premiumDescription2Text').innerHTML = renderDescriptionHtml(cfg.description2);
   premiumDesc2.style.display = cfg.description2 ? '' : 'none';
   setupConsent('premium', cfg.title, !!cfg.description, updatePremiumSummary, cfg.consentText);
+  renderPremiumChips(cfg);
+  // Предложения g-engine (если есть строки в gengine_offers для этого товара)
+  if(cfg.plans.length){
+    fetchOfferMap(id).then(m => {
+      if(state.currentCategory !== id) return;   // пользователь уже ушёл с карточки
+      state.premiumOfferMap = m;
+      renderPremiumChips(cfg); renderPremiumOffers(cfg); updatePremiumSummary();
+    });
+  }
+  updatePremiumSummary();
+}
+
+// Предложения выбранного номинала more-item: g-engine + стандартное (GAMEAU), если оно в наличии
+function premiumOffersFor(cfg, i){
+  const list = ((state.premiumOfferMap || {})[i] || []).map(o => ({
+    id: o.listing_id != null ? String(o.listing_id) : 'ge' + i,
+    listingId: o.listing_id != null ? Number(o.listing_id) : null,
+    provider: 'gengine', price: Number(o.price_usd),
+    stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
+  }));
+  if(!list.length) return [];   // g-engine нет: покупка как раньше
+  const v = cfg.plans[i];
+  if(v && variantPrice(v) > 0 && !isOutOfStock(cfg.stockInfo, i)){
+    list.push({ id: 'gameau', listingId: null, provider: 'gameau', price: variantPrice(v), stab: null, sec: null });
+  }
+  return list.sort((a, b) => a.price - b.price);
+}
+function premiumSelectedOffer(cfg){
+  if(!cfg || state.premiumSelected == null) return null;
+  return premiumOffersFor(cfg, state.premiumSelected).find(o => o.id === String(state.premiumOfferId)) || null;
+}
+function renderPremiumOffers(cfg){
+  const box = document.getElementById('premiumOffers');
+  if(!box) return;
+  const i = state.premiumSelected;
+  const list = (cfg && i != null) ? premiumOffersFor(cfg, i) : [];
+  if(!list.length){ box.style.display = 'none'; box.innerHTML = ''; state.premiumOfferId = null; return; }
+  if(!list.some(o => o.id === String(state.premiumOfferId))) state.premiumOfferId = list[0].id; // по умолчанию самое дешёвое
+  box.style.display = '';
+  box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
+    const meta = o.provider === 'gameau'
+      ? ''
+      : '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
+    return `<div class="offer-row${o.id === String(state.premiumOfferId) ? ' selected' : ''}" data-offer="${o.id}">
+      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
+  }).join('');
+  box.querySelectorAll('.offer-row').forEach(el => el.addEventListener('click', () => {
+    state.premiumOfferId = el.dataset.offer;
+    renderPremiumOffers(cfg);
+    updatePremiumSummary();
+  }));
+}
+
+// Чипы тарифов/номиналов. Если у номинала есть предложения g-engine, пишем «от X $ · предложений: N»
+// и не блокируем чип, даже когда у GAMEAU нет остатка.
+function renderPremiumChips(cfg){
   const grid = document.getElementById('premiumChips');
   grid.innerHTML = '';
   cfg.plans.forEach((p, i) => {
+    const offers = premiumOffersFor(cfg, i);
     const chip = document.createElement('div');
-    chip.className = 'chip';
-    const hasSale = p.old_price != null;
-    // Длинные названия тарифов (>16 символов) занимают несколько строк и
-    // "распирают" карточку — уменьшаем им шрифт, чтобы карточки в одном
-    // ряду были ближе по высоте и не выглядели разбалансированными
-    // (см. .chip .amt.long в CSS). Контент внутри .chip теперь ещё и
-    // центрируется по вертикали (justify-content:center), поэтому короткие
-    // названия смотрятся ровно, даже если сосед в ряду длиннее.
+    chip.className = 'chip' + (state.premiumSelected === i ? ' selected' : '');
+    const hasSale = p.old_price != null && !offers.length;
+    // Длинные названия тарифов (>16 символов) уменьшаем, см. .chip .amt.long в CSS
     const isLong = String(p.label || '').length > 16;
+    const sl = offers.length ? '' : stockLabelFor(cfg.stockInfo, i);
+    const priceHtml = offers.length
+      ? `<span>от ${rub(offers[0].price)}</span>`
+      : `<span class="${hasSale ? 'price-current sale' : ''}">${rub(variantPrice(p))}</span>${hasSale ? ` <span class="price-old">${rub(Number(p.old_price))}</span>` : ''}`;
     chip.innerHTML = `
       <div class="amt${isLong ? ' long' : ''}">${p.label}</div>
-      <div class="sub"><span class="${hasSale ? 'price-current sale' : ''}">${rub(variantPrice(p))}</span>${hasSale ? ` <span class="price-old">${rub(Number(p.old_price))}</span>` : ''}</div>${stockLabelFor(cfg.stockInfo, i) ? `<div class="sub stock${stockLabelFor(cfg.stockInfo, i)==='Нет в наличии' ? ' out' : ''}">${stockLabelFor(cfg.stockInfo, i)}</div>` : ''}`;
-    if(isOutOfStock(cfg.stockInfo, i)){
+      <div class="sub">${priceHtml}</div>${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
+    if(!offers.length && isOutOfStock(cfg.stockInfo, i)){
       chip.classList.add('disabled');
     } else {
       chip.addEventListener('click', () => selectPremium(i, chip));
     }
     grid.appendChild(chip);
   });
-  updatePremiumSummary();
 }
 
 function selectPremium(i, el){
   document.querySelectorAll('#premiumChips .chip').forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
   state.premiumSelected = i;
+  state.premiumOfferId = null;
+  renderPremiumOffers(MORE_ITEM_CONFIG[state.currentCategory]);
   updatePremiumSummary();
 }
 
@@ -3796,7 +3858,8 @@ function updatePremiumSummary(){
     return;
   }
   const plan = cfg.plans[state.premiumSelected];
-  const price = variantPrice(plan);
+  const offerSel = premiumSelectedOffer(cfg);
+  const price = offerSel ? offerSel.price : variantPrice(plan);
   document.getElementById('premiumPlanVal').textContent = plan.label;
   document.getElementById('premiumTotalVal').textContent = rub(price);
   // Под "Итого" в $ — примерная сумма в ₽. Берётся напрямую из колонки price
@@ -3804,7 +3867,11 @@ function updatePremiumSummary(){
   // выше отдаёт приоритет rate_usd/price_usd) — иначе поле дублировало
   // долларовую сумму под видом рублей.
   const priceRub = Number(plan.price) || 0;
-  if(totalSubEl) totalSubEl.textContent = `${fmtNum(priceRub)}₽`;
+  if(totalSubEl){
+    totalSubEl.textContent = offerSel ? '—₽' : `${fmtNum(priceRub)}₽`;
+    const subRow = totalSubEl.closest('.total-sub-row');
+    if(subRow) subRow.style.display = offerSel ? 'none' : '';   // рублёвой цены у предложения g-engine нет
+  }
   btn.textContent = 'Купить за ' + rub(price);
   if(document.getElementById('premiumConsent').checked){
     btn.classList.remove('disabled');
@@ -4909,11 +4976,17 @@ function attemptBuy(type){
     if(!field2.ok){ showToast(field2.msg); return; }
     const username2 = field2.joined;
     const plan = moreItemCfg.plans[state.premiumSelected];
+    const offerSel = premiumSelectedOffer(moreItemCfg);
     purchase = {
       cat: orderCategoryFromProduct(moreItemCfg.category, MORE_ITEM_ORDER_CAT[state.currentCategory] || 'services'), glyph: moreItemCfg.glyph || '💎', title: moreItemCfg.title + ' · ' + plan.label,
-      recipient: username, recipient2: username2, field2Label: fields2LabelJoined(moreItemCfg.fields2), price: variantPrice(plan),
+      recipient: username, recipient2: username2, field2Label: fields2LabelJoined(moreItemCfg.fields2),
+      price: offerSel ? offerSel.price : variantPrice(plan),
       product_id: state.currentCategory,
-      plan_index: state.premiumSelected
+      plan_index: state.premiumSelected,
+      variant_index: state.premiumSelected,
+      offer_provider: offerSel ? offerSel.provider : null,
+      listing_id: offerSel && offerSel.provider === 'gengine' ? offerSel.listingId : null,
+      quoted_price: offerSel ? offerSel.price : null
     };
   } else if(type === 'item'){
     if(!document.getElementById('itemConsent').checked){ showToast('Отметьте согласие с условиями покупки'); return; }
