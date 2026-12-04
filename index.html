@@ -3755,14 +3755,22 @@ function renderPremiumProduct(id){
   document.getElementById('premiumDescription2Text').innerHTML = renderDescriptionHtml(cfg.description2);
   premiumDesc2.style.display = cfg.description2 ? '' : 'none';
   setupConsent('premium', cfg.title, !!cfg.description, updatePremiumSummary, cfg.consentText);
+  // Предложения g-engine: если они уже в кэше, рисуем сразу правильно; иначе прячем чипы
+  // (место сохраняется) до ответа, чтобы не было перескока «сначала GAMEAU, потом оба».
+  const premCached = cfg.plans.length ? peekOfferMap(id) : null;
+  if(premCached) state.premiumOfferMap = premCached;
+  const premGrid = document.getElementById('premiumChips');
   renderPremiumChips(cfg);
-  // Предложения g-engine (если есть строки в gengine_offers для этого товара)
-  if(cfg.plans.length){
-    fetchOfferMap(id).then(m => {
+  if(cfg.plans.length && !premCached){
+    premGrid.style.visibility = 'hidden';
+    offersWithTimeout(fetchOfferMap(id)).then(m => {
       if(state.currentCategory !== id) return;   // пользователь уже ушёл с карточки
       state.premiumOfferMap = m;
       renderPremiumChips(cfg); renderPremiumOffers(cfg); updatePremiumSummary();
+      premGrid.style.visibility = '';
     });
+  } else {
+    premGrid.style.visibility = '';
   }
   updatePremiumSummary();
 }
@@ -4668,15 +4676,35 @@ function renderRelatedLinks(containerId, relatedLinks, selfLink){
   });
 }
 
-async function fetchOfferMap(productId){
-  const map = {};
-  if(!supabaseClient) return map;
-  try {
-    const { data, error } = await supabaseClient.rpc('gengine_offers_public', { p_product_id: productId, p_variant_index: null });
-    if(error) throw error;
-    (data || []).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
-  } catch(e){ console.warn('gengine_offers_public', e); }
-  return map;
+// Кэш предложений g-engine: повторное открытие карточки рисуется сразу правильно, без «перескока»
+const OFFER_CACHE = {};      // product_id -> { t, map }
+const OFFER_INFLIGHT = {};   // product_id -> Promise (параллельные запросы не дублируются)
+const OFFER_TTL_MS = 60_000;
+function peekOfferMap(productId){
+  const c = OFFER_CACHE[productId];
+  return (c && Date.now() - c.t < OFFER_TTL_MS) ? c.map : null;
+}
+// Не даём карточке висеть скрытой, если ответ завис: через 4 с показываем как есть
+function offersWithTimeout(p){
+  return Promise.race([p, new Promise(res => setTimeout(() => res({}), 4000))]);
+}
+function fetchOfferMap(productId){
+  const hit = peekOfferMap(productId);
+  if(hit) return Promise.resolve(hit);
+  if(OFFER_INFLIGHT[productId]) return OFFER_INFLIGHT[productId];
+  const pr = (async () => {
+    const map = {};
+    if(!supabaseClient) return map;
+    try {
+      const { data, error } = await supabaseClient.rpc('gengine_offers_public', { p_product_id: productId, p_variant_index: null });
+      if(error) throw error;
+      (data || []).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
+      OFFER_CACHE[productId] = { t: Date.now(), map };   // кэшируем только успешный ответ
+    } catch(e){ console.warn('gengine_offers_public', e); }
+    return map;
+  })().finally(() => { delete OFFER_INFLIGHT[productId]; });
+  OFFER_INFLIGHT[productId] = pr;
+  return pr;
 }
 
 // Все предложения выбранного номинала по возрастанию цены: g-engine + стандартное (GAMEAU), если оно доступно
@@ -4806,13 +4834,20 @@ function renderItemDetail(item){
   // как у Telegram Premium; без variants блок просто скрыт.
   // Если у конкретного номинала задан old_price — показываем его цену красным
   // и зачёркнутую старую цену рядом, прямо на самой кнопке-варианте.
+  const itemCached = (item.variants && item.id) ? peekOfferMap(item.id) : null;
+  if(itemCached) state.itemOfferMap = itemCached;
+  const itemGrid = document.getElementById('itemVariants');
   renderItemChips(item);
-  if(item.variants && item.id){
-    fetchOfferMap(item.id).then(m => {
+  if(item.variants && item.id && !itemCached){
+    itemGrid.style.visibility = 'hidden';   // без перескока: показываем чипы, когда пришли предложения
+    offersWithTimeout(fetchOfferMap(item.id)).then(m => {
       if(state.currentListItem !== item) return;      // пользователь уже ушёл с карточки
       state.itemOfferMap = m;
       renderItemChips(item); renderItemOffers(item); updateItemSummary();
+      itemGrid.style.visibility = '';
     });
+  } else {
+    itemGrid.style.visibility = '';
   }
 
   // Строку "Количество" показываем только если у товара явно задан max_qty (>1) —
