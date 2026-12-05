@@ -3878,9 +3878,15 @@ function updatePremiumSummary(){
   // долларовую сумму под видом рублей.
   const priceRub = Number(plan.price) || 0;
   if(totalSubEl){
-    totalSubEl.textContent = offerSel ? '—₽' : `${fmtNum(priceRub)}₽`;
+    // У предложения (g-engine и др.) рублёвой цены в базе нет: считаем по курсу Antilopay от суммы в $.
+    if(offerSel && !ANTILOPAY_USD_RUB_RATE && !state._premiumRubRateAsked){
+      state._premiumRubRateAsked = true;
+      loadAntilopayRate().then(() => { try { updatePremiumSummary(); } catch(e){} }).catch(() => {});
+    }
+    const offerRub = offerSel ? usdToRub(price) : null;
+    totalSubEl.textContent = offerSel ? (offerRub != null ? `≈ ${fmtNum(offerRub)}₽` : '—₽') : `${fmtNum(priceRub)}₽`;
     const subRow = totalSubEl.closest('.total-sub-row');
-    if(subRow) subRow.style.display = offerSel ? 'none' : '';   // рублёвой цены у предложения g-engine нет
+    if(subRow) subRow.style.display = (offerSel && offerRub == null) ? 'none' : '';
   }
   btn.textContent = 'Купить за ' + rub(price);
   if(document.getElementById('premiumConsent').checked){
@@ -4975,8 +4981,18 @@ function updateItemSummary(){
   const totalSubEl = document.getElementById('itemTotalSub');
   const totalSubRow = totalSubEl ? totalSubEl.closest('.total-sub-row') : null;
   const hasDistinctRub = unitPriceRub != null && unitPrice != null && Math.abs(unitPriceRub - unitPrice) > 1e-9;
-  if(totalSubRow) totalSubRow.style.display = hasDistinctRub ? '' : 'none';
-  if(totalSubEl) totalSubEl.textContent = hasDistinctRub ? `${fmtNum(unitPriceRub * state.itemQty)}₽` : '—₽';
+  // Предложение (g-engine и др.): рублёвой цены в базе нет, поэтому считаем её по тому же курсу,
+  // что и в Antilopay (usdToRub) от итоговой суммы в $.
+  if(offerSel && !ANTILOPAY_USD_RUB_RATE && !state._itemRubRateAsked){
+    state._itemRubRateAsked = true;
+    loadAntilopayRate().then(() => { try { updateItemSummary(); } catch(e){} }).catch(() => {});
+  }
+  const offerRubTotal = offerSel ? usdToRub(offerSel.price * state.itemQty) : null;
+  const showRub = offerSel ? offerRubTotal != null : hasDistinctRub;
+  if(totalSubRow) totalSubRow.style.display = showRub ? '' : 'none';
+  if(totalSubEl) totalSubEl.textContent = offerSel
+    ? (offerRubTotal != null ? `≈ ${fmtNum(offerRubTotal)}₽` : '—₽')
+    : (hasDistinctRub ? `${fmtNum(unitPriceRub * state.itemQty)}₽` : '—₽');
   const plusBtn = document.getElementById('btnQtyPlus');
   if(plusBtn) plusBtn.disabled = state.itemQty >= max;
 
