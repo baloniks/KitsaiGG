@@ -4241,7 +4241,10 @@ function catTagHtml(e){
 }
 
 function renderCatalogList(){
-  const entries = catalogEntries();
+  // Товары «Нет в наличии» уходят в самый низ списка (порядок остальных сохраняется).
+  const _all = catalogEntries();
+  const _isOut = e => e.kind === 'product' && catalogEntryOut(e.item);
+  const entries = _all.filter(e => !_isOut(e)).concat(_all.filter(_isOut));
   const wrap = document.getElementById('catalogList');
   const empty = document.getElementById('catalogEmpty');
   const label = document.getElementById('catalogSectionLabel');
