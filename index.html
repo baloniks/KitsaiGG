@@ -4066,7 +4066,9 @@ function entryPriceText(x){
 function entryRubText(x){
   if(linkedProductEntry(x.productId)) return '';
   const r = usdToRub(x.priceUsd);
-  return r == null ? '' : 'от ' + fmtNum(r) + ' ₽';   // цена в $ нужна только для пересчёта в рубли
+  if(r == null) return '';
+  // у инструкции цена фиксированная (без «от»), у услуги цена ориентировочная
+  return (GUIDES.includes(x) ? '' : 'от ') + fmtNum(r) + ' ₽';   // цена в $ нужна только для пересчёта в рубли
 }
 function setPriceSub(id, text){
   const el = document.getElementById(id);
@@ -4356,7 +4358,7 @@ function openGuide(g){
   d.textContent = g.desc; d.style.display = g.desc ? 'block' : 'none';
   fillList('guideHighlights', 'Что внутри', g.highlights, true);
   document.getElementById('guideBuyBtn').textContent = g.buttonLabel || 'Купить инструкцию';
-  document.getElementById('guideDeliveryNote').style.display = linkedProductEntry(g.productId) ? 'block' : 'none';
+  document.getElementById('guideDeliveryNote').style.display = (linkedProductEntry(g.productId) || (g.productId && g.priceUsd != null)) ? 'block' : 'none';
   pushView('guide-detail', {sub:true, title:g.title});
 }
 
@@ -4550,7 +4552,23 @@ function orderOffer(o){
   messageManager(lines.join('\n'));
 }
 function buyGuide(g){
+  // старый путь: инструкция привязана к товару из products
   if(g.productId && openLinkedProduct(g.productId)) return;
+  // инструкция создана в guides: сразу оформляем покупку, ссылка придёт ботом в личный чат
+  if(g.productId && g.priceUsd != null){
+    const purchase = {
+      cat: 'services', glyph: '📘', title: g.title,
+      recipient: null, recipient2: null, field2Label: '',
+      price: g.priceUsd,           // только для чека на экране, реальную цену считает create-order
+      product_id: g.productId,
+      qty: 1
+    };
+    state.pendingPurchase = purchase;
+    renderCheckoutReceipt(purchase);
+    pushView('checkout', {sub:true, title:'Подтверждение'});
+    return;
+  }
+  // нет product_id или цены: единственный запасной вариант, написать менеджеру
   messageManager(`Здравствуйте! Хочу купить инструкцию: «${g.title}».`);
 }
 
