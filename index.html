@@ -1686,6 +1686,28 @@
 .tk-send:hover{transform:scale(1.06);} .tk-send:active{transform:scale(.94);} .tk-send:disabled{opacity:.5; cursor:default;}
 .tk-send:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
 .tk-closed-note{text-align:center; font-size:13px; opacity:.6; padding:8px 0 16px;}
+/* --- закрытие тикета пользователем --- */
+.tk-close{margin-left:auto; display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 12px; border-radius:999px;
+  border:1px solid var(--border); background:transparent; color:var(--text-muted); font:600 12px var(--font-body,inherit); cursor:pointer;
+  transition:color .15s ease, border-color .15s ease, background-color .15s ease, transform .15s ease;}
+.tk-close svg{width:14px; height:14px; flex:none;}
+.tk-close:hover{color:var(--danger); border-color:color-mix(in srgb,var(--danger) 55%,var(--border)); background:color-mix(in srgb,var(--danger) 8%,transparent);}
+.tk-close:active{transform:scale(.97);}
+.tk-close:focus-visible,.tk-confirm button:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+.tk-confirm{display:flex; flex-direction:column; gap:12px; padding:16px; margin-bottom:8px; background:var(--surface);
+  border:1px solid color-mix(in srgb,var(--danger) 45%,var(--border)); border-radius:var(--radius-lg,18px); animation:tkIn .2s ease both;}
+.tk-confirm b{font:700 15px/20px var(--font-display,inherit);}
+.tk-confirm p{margin:0; font-size:13px; line-height:20px; color:var(--text-muted);}
+.tk-confirm-row{display:flex; gap:8px;}
+.tk-confirm-row button{flex:1; height:44px; border-radius:var(--radius-sm,12px); font:600 14px var(--font-body,inherit); cursor:pointer;
+  transition:transform .15s ease, opacity .15s ease, background-color .15s ease;}
+.tk-confirm-row button:active{transform:scale(.97);}
+.tk-confirm-row button:disabled{opacity:.5; cursor:default;}
+.tk-confirm-no{border:1px solid var(--border); background:var(--surface-2); color:var(--text);}
+.tk-confirm-no:hover{background:var(--surface-3);}
+.tk-confirm-yes{border:0; background:var(--danger); color:#fff;}
+.tk-confirm-yes:hover{filter:brightness(1.08);}
+@media (prefers-reduced-motion:reduce){ .tk-close,.tk-confirm,.tk-confirm-row button{transition:none; animation:none;} }
 @media (prefers-reduced-motion:reduce){ .notif-badge{animation:none;} .tk-card,.tk-send,.tk-chev{transition:none;} .tk-anim .tk-card{animation:none;} }
 
 /* ---------- Receipt v3: медальон + цифровая пломба ---------- */
@@ -7264,9 +7286,10 @@ function renderTicketThread(t, msgs){
   document.getElementById('tkHead').innerHTML =
     '<span class="tk-topic">'+escapeHtml(t.topic)+'</span><span class="tk-pill '+escapeHtml(t.status)+'">'+(TK_STATUS[t.status]||'')+'</span>'
     +(t.ticket_number?'<span class="tk-num">'+escapeHtml(t.ticket_number)+'</span>':'')
-    +(t.order_number?'<span class="tk-num">· заказ '+escapeHtml(t.order_number)+'</span>':'');
+    +(t.order_number?'<span class="tk-num">· заказ '+escapeHtml(t.order_number)+'</span>':'')
+    +(t.status==='open'?'<button type="button" class="tk-close" id="tkCloseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>Закрыть тикет</button>':'');
   const th = document.getElementById('tkThread');
-  th.innerHTML = msgs.map(tkBubble).join('');
+  th.innerHTML = msgs.length ? msgs.map(tkBubble).join('') : '<div class="tk-closed-note">Вы закрыли тикет до ответа поддержки, сообщение удалено.</div>';
   const f = document.getElementById('tkFooter');
   if(t.status==='closed'){ f.innerHTML='<div class="tk-closed-note">Тикет закрыт — писать в него больше нельзя. Нужна помощь — создайте новый тикет. Закрытые тикеты удаляются через 7 дней.</div>'; return; }
   const limited = tkPendingCount(t, msgs) >= TK_MAX_PENDING;
@@ -7278,7 +7301,42 @@ function renderTicketThread(t, msgs){
   ta.addEventListener('input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px'; });
   document.getElementById('tkSendBtn').addEventListener('click',()=>sendTicketReply(t));
   document.getElementById('tkPmLink').addEventListener('click',(e)=>{ e.preventDefault(); openExternalLink(TK_MANAGER_URL); });
+  const cb=document.getElementById('tkCloseBtn');
+  if(cb) cb.addEventListener('click',()=>toggleCloseConfirm(t,msgs));
   setTimeout(()=>{ th.lastElementChild && th.lastElementChild.scrollIntoView({block:'end'}); },0);
+}
+function toggleCloseConfirm(t, msgs){
+  const f = document.getElementById('tkFooter');
+  const ex = document.getElementById('tkCloseConfirm');
+  if(ex){ ex.remove(); return; }
+  const answered = (msgs||[]).some(m=>m.sender==='support');
+  f.insertAdjacentHTML('afterbegin',
+    '<div class="tk-confirm" id="tkCloseConfirm" role="alertdialog" aria-labelledby="tkCfTitle"><b id="tkCfTitle">Закрыть тикет?</b><p>'
+    +(answered ? 'Тикет закроется, писать в него будет нельзя. Переписка сохранится на 7 дней.'
+               : 'Поддержка ещё не ответила, поэтому ваше сообщение будет удалено из чата поддержки.')
+    +'</p><div class="tk-confirm-row"><button type="button" class="tk-confirm-no" id="tkCfNo">Отмена</button><button type="button" class="tk-confirm-yes" id="tkCfYes">Закрыть</button></div></div>');
+  document.getElementById('tkCfNo').addEventListener('click',()=>document.getElementById('tkCloseConfirm').remove());
+  document.getElementById('tkCfYes').addEventListener('click',()=>closeTicket(t));
+  document.getElementById('tkCfNo').focus();
+}
+async function closeTicket(t){
+  const yes=document.getElementById('tkCfYes'), no=document.getElementById('tkCfNo');
+  if(yes) yes.disabled=true; if(no) no.disabled=true;
+  try{
+    const d = await ticketsCall({ action:'close', ticket_id:t.id });
+    const lt = state.tickets.find(x=>x.id===t.id);
+    if(lt){ lt.status='closed'; lt.user_unread=false; lt.updated_at=new Date().toISOString(); if(d.purged) lt.last_message=null; }
+    tkHasOpen = state.tickets.some(x=>x.status==='open');
+    setTicketBadges(state.tickets.filter(x=>x.user_unread).length);
+    currentTicketId = null;
+    showToast(d.purged ? 'Тикет закрыт, сообщение удалено' : 'Тикет закрыт');
+    goBack();
+    renderTicketsList();
+  }catch(e){
+    if(String(e.message).includes('not_found')){ showToast('Тикет не найден'); refreshTicketsUnread(true); goBack(); return; }
+    showToast('Не удалось закрыть тикет');
+    if(yes) yes.disabled=false; if(no) no.disabled=false;
+  }
 }
 async function sendTicketReply(t){
   const ta=document.getElementById('tkReplyText'), btn=document.getElementById('tkSendBtn');
