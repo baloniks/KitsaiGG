@@ -956,12 +956,21 @@
   .list-link{
     display:flex; align-items:center; justify-content:space-between;
     background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
-    padding:14px 15px; margin-bottom:9px; cursor:pointer;
+    padding:12px 16px 12px 12px; margin-bottom:8px; cursor:pointer;
+    transition:border-color .15s ease, background-color .15s ease, transform .12s ease;
   }
+  @media (hover:hover){ .list-link:hover{border-color:#3A4056; background:var(--surface-2);} }
+  .list-link:active{transform:scale(.99); border-color:var(--accent);}
   .list-link * { pointer-events: none; }
-  .list-link .l{display:flex; align-items:center; gap:11px; font-size:13.5px; font-weight:500;}
-  .list-link .l .ic{font-size:16px;}
-  .list-link .r{color:var(--text-faint); font-size:13px;}
+  .list-link .l{display:flex; align-items:center; gap:12px; font-size:14px; font-weight:500;}
+  .list-link .l .ic{
+    width:32px; height:32px; flex-shrink:0; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--accent-2); background:rgba(24,68,192,.16);
+    box-shadow:0 0 0 1px rgba(96,146,250,.14) inset;
+  }
+  .list-link .l .ic svg{width:18px; height:18px; display:block;}
+  .list-link .r{color:var(--text-muted); font-size:16px; line-height:1;}
 
   .ref-card{
     background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
@@ -988,7 +997,8 @@
     transition:border-color .15s, transform .1s;
   }
   .ref-top-btn:active{transform:scale(.98); border-color:var(--gold);}
-  .ref-top-btn .ic{font-size:16px;}
+  .ref-top-btn .ic{display:flex; color:var(--gold);}
+.ref-top-btn .ic svg{width:18px; height:18px; display:block;}
   .ref-top-btn .t{flex:1;}
   .ref-top-btn .chev{color:var(--gold); font-size:15px;}
 
@@ -1703,20 +1713,20 @@
           <button id="btnCopyRef">Копировать</button>
         </div>
         <button class="ref-top-btn" id="btnRefTop">
-          <span class="ic">🏆</span><span class="t">Топ по рефералам</span><span class="chev">›</span>
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 14.7V17c0 .6-.5 1-1.1 1.2C7.8 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.1 1.2 1.1.6 1.9 2 1.9 3.8M18 2H6v7a6 6 0 0 0 12 0z"/></svg></span><span class="t">Топ по рефералам</span><span class="chev">›</span>
         </button>
       </div>
 
-      <div class="list-link" id="linkInvoiceAdmin" style="display:none;"><div class="l"><span class="ic">🧾</span>Выставить счёт</div><div class="r">›</div></div>
+      <div class="list-link" id="linkInvoiceAdmin" style="display:none;"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Выставить счёт</div><div class="r">›</div></div>
       <div class="section-label" style="margin-top:6px;">Поддержка</div>
-      <div class="list-link" id="linkSupport"><div class="l"><span class="ic">💬</span>Написать в поддержку</div><div class="r">›</div></div>
-      <div class="list-link" id="linkReviews"><div class="l"><span class="ic">⭐</span>Посмотреть отзывы</div><div class="r">›</div></div>
-      <div class="list-link" id="linkOurChannel"><div class="l"><span class="ic">📢</span>Наш канал</div><div class="r">›</div></div>
+      <div class="list-link" id="linkSupport"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>Написать в поддержку</div><div class="r">›</div></div>
+      <div class="list-link" id="linkReviews"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>Посмотреть отзывы</div><div class="r">›</div></div>
+      <div class="list-link" id="linkOurChannel"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Наш канал</div><div class="r">›</div></div>
 
       <div class="section-label" style="margin-top:6px;">Документы</div>
-      <div class="list-link" id="linkTerms"><div class="l"><span class="ic">📜</span>Пользовательское соглашение</div><div class="r">›</div></div>
-      <div class="list-link" id="linkPrivacy"><div class="l"><span class="ic">🔒</span>Политика конфиденциальности</div><div class="r">›</div></div>
-      <div class="list-link" id="linkRefundPolicy"><div class="l"><span class="ic">↩️</span>Политика возвратов</div><div class="r">›</div></div>
+      <div class="list-link" id="linkTerms"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>Пользовательское соглашение</div><div class="r">›</div></div>
+      <div class="list-link" id="linkPrivacy"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Политика конфиденциальности</div><div class="r">›</div></div>
+      <div class="list-link" id="linkRefundPolicy"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span>Политика возвратов</div><div class="r">›</div></div>
     </section>
 
     <!-- ===================== REF TOP (ТОП ПО РЕФЕРАЛАМ) ===================== -->
