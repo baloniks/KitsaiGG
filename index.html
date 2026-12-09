@@ -1760,6 +1760,30 @@
 .seal-txt b{font-family:var(--font-display); font-size:12px; line-height:16px; font-weight:700; letter-spacing:.04em; color:var(--text);}
 .seal-txt span{font-size:10.5px; line-height:16px; color:var(--text-faint); letter-spacing:.02em;}
 .seal-txt i{font-style:normal; font-family:var(--font-mono); font-size:11px; line-height:16px; letter-spacing:2px; color:var(--accent-2);}
+
+  /* ---------- Админ-панель: статистика ---------- */
+  .as-seg{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:4px; margin-bottom:14px;
+    background:var(--surface); border:1px solid var(--border); border-radius:999px;}
+  .as-pill{border:0; background:none; color:var(--text-muted); font:600 13px var(--font-body); height:38px; border-radius:999px; cursor:pointer;
+    transition:background-color .15s ease, color .15s ease, transform .12s ease;}
+  .as-pill:active{transform:scale(.97);}
+  .as-pill.active{background:var(--grad-brand); color:#fff; box-shadow:0 4px 14px rgba(24,68,192,.4);}
+  .as-pill:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+  .as-hero{position:relative; overflow:hidden; padding:22px 18px; margin-bottom:10px; border-radius:22px; text-align:center;
+    background:linear-gradient(155deg, rgba(24,68,192,.22), rgba(23,26,33,.6) 55%); border:1px solid rgba(24,68,192,.28);}
+  .as-eyebrow{display:inline-block; font-family:var(--font-mono); font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--accent-2);
+    background:rgba(24,68,192,.15); border:1px solid rgba(24,68,192,.3); padding:4px 10px; border-radius:999px; margin-bottom:10px;}
+  .as-big{font-family:var(--font-display); font-weight:700; font-size:52px; line-height:1.1; letter-spacing:-.02em; font-variant-numeric:tabular-nums;}
+  .as-cap{font-size:12.5px; color:var(--text-muted); margin-top:4px;}
+  .as-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .as-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:12px 8px; text-align:center; box-shadow:var(--shadow-card); min-width:0;}
+  .as-card .n{font-family:var(--font-mono); font-weight:700; font-size:16px; color:var(--accent-2); overflow-wrap:anywhere;}
+  .as-card.gold .n{color:var(--gold);}
+  .as-card .l{font-size:10.5px; color:var(--text-muted); margin-top:3px;}
+  .as-foot{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 2px 6px; font-size:11px; color:var(--text-faint);}
+  .as-foot button{background:none; border:0; color:var(--accent-2); font:600 12px var(--font-body); cursor:pointer; padding:6px 0;}
+  .as-foot button:disabled{opacity:.5; cursor:default;}
+  .as-hero.err .as-big{color:var(--text-faint);}
 </style>
 </head>
 <body>
@@ -2157,8 +2181,7 @@
         </button>
       </div>
 
-      <div class="list-link" id="linkInvoiceAdmin" style="display:none;"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Выставить счёт</div><div class="r">›</div></div>
-      <div class="list-link" id="linkTicketsAdmin" style="display:none;"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span>Тикеты клиентов</div><div class="r"><span class="notif-badge" id="admTkBadge" hidden></span>›</div></div>
+      <div class="list-link" id="linkAdminPanel" style="display:none;"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>Админ-панель</div><div class="r"><span class="notif-badge" id="admPanelBadge" hidden></span>›</div></div>
       <div class="section-label" style="margin-top:6px;">Поддержка</div>
       <div class="list-link" id="linkSupport"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>Написать в поддержку</div><div class="r">›</div></div>
       <div class="list-link" id="linkMyTickets"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M9 11l2 2 4-4"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8"/></svg></span>Мои тикеты</div><div class="r"><span class="notif-badge" data-tk-badge hidden></span>›</div></div>
@@ -2247,6 +2270,34 @@
       <div class="tk-head" id="tkHead"></div>
       <div class="tk-thread" id="tkThread"></div>
       <div id="tkFooter"></div>
+    </section>
+    <!-- ===================== ADMIN PANEL (хаб админ-инструментов) ===================== -->
+    <section class="view" data-view="admin-panel">
+      <div class="section-label">Управление</div>
+      <div class="list-link" id="linkInvoiceAdmin"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Выставить счёт</div><div class="r">›</div></div>
+      <div class="list-link" id="linkTicketsAdmin"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span>Тикеты клиентов</div><div class="r"><span class="notif-badge" id="admTkBadge" hidden></span>›</div></div>
+      <div class="list-link" id="linkAdminStats"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>Статистика и заработок</div><div class="r">›</div></div>
+      <button class="btn-ghost" id="admPanelBackBtn">Назад</button>
+    </section>
+    <!-- ===================== ADMIN STATS (статистика и заработок) ===================== -->
+    <section class="view" data-view="admin-stats">
+      <div class="as-seg" id="asSeg" role="tablist" aria-label="Период">
+        <button type="button" class="as-pill active" data-p="day" role="tab" aria-selected="true">День</button>
+        <button type="button" class="as-pill" data-p="week" role="tab" aria-selected="false">Неделя</button>
+        <button type="button" class="as-pill" data-p="month" role="tab" aria-selected="false">Месяц</button>
+      </div>
+      <div class="as-hero">
+        <div class="as-eyebrow" id="asPeriodLbl">Сегодня</div>
+        <div class="as-big" id="asUsers">—</div>
+        <div class="as-cap">пользователей зашло в приложение</div>
+      </div>
+      <div class="as-grid">
+        <div class="as-card"><div class="n" id="asNew">—</div><div class="l">новых</div></div>
+        <div class="as-card"><div class="n" id="asOrders">—</div><div class="l">заказов</div></div>
+        <div class="as-card gold"><div class="n" id="asRevenue">—</div><div class="l">заработок</div></div>
+      </div>
+      <div class="as-foot"><span id="asUpdated">Загрузка...</span><button type="button" id="asRefresh">Обновить</button></div>
+      <button class="btn-ghost" id="asBackBtn">Назад</button>
     </section>
     <!-- ===================== ADMIN TICKETS (только для админов, проверка на сервере) ===================== -->
     <section class="view" data-view="admin-tickets">
@@ -4240,6 +4291,8 @@ function viewTitle(v){
     'order-detail': 'Чек заказа',
     'tickets': 'Мои тикеты',
     'ticket-detail': 'Тикет',
+    'admin-panel': 'Админ-панель',
+    'admin-stats': 'Статистика и заработок',
     'admin-tickets': 'Тикеты клиентов',
     'admin-ticket-detail': 'Тикет клиента',
     'topup': 'Пополнение баланса',
@@ -5460,10 +5513,51 @@ async function payInvoice(){
   showToast('Счёт оплачен');
 }
 
+
+// ===================== АДМИН-ПАНЕЛЬ: СТАТИСТИКА =====================
+// Бэкенд: Edge Function 'invoice', action 'admin_analytics', body { period: 'day'|'week'|'month' }.
+// Ответ: { users, new_users, orders, revenue_usd }. Админ-права проверяются на сервере.
+const AS_LABELS = { day:'Сегодня', week:'За 7 дней', month:'За 30 дней' };
+state.asPeriod = 'day'; state.asReq = 0;
+function asNum(v){ return (v==null || isNaN(Number(v))) ? '—' : fmtNum(Number(v)); }
+async function asLoad(){
+  const period = state.asPeriod, req = ++state.asReq;
+  const hero = document.querySelector('.as-hero'), btn = document.getElementById('asRefresh');
+  document.getElementById('asPeriodLbl').textContent = AS_LABELS[period];
+  btn.disabled = true; document.getElementById('asUpdated').textContent = 'Загрузка...';
+  const res = await invoiceCall({ action:'admin_analytics', period });
+  if(req !== state.asReq) return; // уже выбран другой период
+  btn.disabled = false;
+  if(res.error){
+    hero.classList.add('err');
+    ['asUsers','asNew','asOrders','asRevenue'].forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('asUpdated').textContent = res.error === 'forbidden' ? 'Нет доступа' : 'Не удалось загрузить данные';
+    return;
+  }
+  hero.classList.remove('err');
+  document.getElementById('asUsers').textContent = asNum(res.users ?? res.visitors ?? res.active_users);
+  document.getElementById('asNew').textContent = asNum(res.new_users);
+  document.getElementById('asOrders').textContent = asNum(res.orders);
+  const rev = res.revenue_usd ?? res.revenue ?? res.earned;
+  document.getElementById('asRevenue').textContent = rev == null ? '—' : asNum(rev) + ' $';
+  document.getElementById('asUpdated').textContent = 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+}
+function asSetPeriod(p){
+  state.asPeriod = p;
+  document.querySelectorAll('#asSeg .as-pill').forEach(b => {
+    const on = b.dataset.p === p; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  asLoad();
+}
+function openAdminStats(){
+  pushView('admin-stats', {sub:true, title:'Статистика и заработок'});
+  asSetPeriod('day'); // по умолчанию — день
+}
+
 // ----- Форма выставления счёта (видна только админам; проверка на сервере) -----
 async function checkInvoiceAdmin(){
   const res = await invoiceCall({ action:'is_admin' });
-  const el = document.getElementById('linkInvoiceAdmin');
+  const el = document.getElementById('linkAdminPanel');
   if(el) el.style.display = res.admin ? '' : 'none';
   if(res.admin) initAdminTickets();
 }
@@ -7437,8 +7531,11 @@ state.admTickets = []; state.admFilter = 'needs'; state.admCur = null; state.adm
 let admInited = false, admPollTimer = null, admDetailTimer = null;
 async function admCall(payload){ return ticketsCall(payload); }
 function admSetBadge(n){
-  const b=document.getElementById('admTkBadge'); if(!b) return;
-  if(n>0){ b.textContent = n>9 ? '9+' : String(n); b.hidden=false; } else b.hidden=true;
+  const txt = n>9 ? '9+' : String(n);
+  ['admTkBadge','admPanelBadge'].forEach(id=>{
+    const b=document.getElementById(id); if(!b) return;
+    if(n>0){ b.textContent = txt; b.hidden=false; } else b.hidden=true;
+  });
 }
 function admNeedsReply(t){ return t.status==='open' && (!t.last_message || t.last_message.sender==='user'); }
 function admWho(t){
@@ -8082,6 +8179,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('invoiceBackBtn').addEventListener('click', goBack);
   document.getElementById('invoicePayBtn').addEventListener('click', payInvoice);
   document.getElementById('invAdminBackBtn').addEventListener('click', goBack);
+  document.getElementById('linkAdminPanel').addEventListener('click', () => pushView('admin-panel', {sub:true, title:'Админ-панель'}));
+  document.getElementById('admPanelBackBtn').addEventListener('click', goBack);
+  document.getElementById('linkAdminStats').addEventListener('click', openAdminStats);
+  document.getElementById('asBackBtn').addEventListener('click', goBack);
+  document.getElementById('asRefresh').addEventListener('click', asLoad);
+  document.querySelectorAll('#asSeg .as-pill').forEach(b => b.addEventListener('click', () => asSetPeriod(b.dataset.p)));
   document.getElementById('invCreateBtn').addEventListener('click', createInvoiceFromForm);
   document.getElementById('linkInvoiceAdmin').addEventListener('click', () => {
     document.getElementById('invResult').style.display = 'none';
