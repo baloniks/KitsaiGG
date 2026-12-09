@@ -1328,6 +1328,53 @@
   .rate-tier.active .rt-mark{background:var(--green); box-shadow:0 0 0 3px rgba(56,217,155,.18);}
   .rate-tier.active .rt-range{color:var(--text); font-weight:600;}
   .rate-tier.single .rt-range{font-size:12.5px;}
+
+  /* ---------- Support v2 ---------- */
+  .support-hero{text-align:center; padding:12px 8px 20px;}
+  .support-hero .tile{margin:0 auto 16px;}
+  .support-hero h3{font-family:var(--font-display); font-size:22px; line-height:28px; font-weight:700; letter-spacing:-.01em;}
+  .support-hero p{font-size:13px; line-height:20px; color:var(--text-muted); max-width:280px; margin:6px auto 0;}
+  .support-hours{
+    display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:8px 14px;
+    border-radius:999px; border:1px solid var(--border); background:var(--surface);
+    font-family:var(--font-mono); font-size:11px; font-weight:600; color:var(--text-muted); letter-spacing:.02em;
+  }
+  .support-dot{
+    width:6px; height:6px; border-radius:50%; background:var(--green); flex:none;
+    box-shadow:0 0 0 3px rgba(56,217,155,.18), 0 0 10px rgba(56,217,155,.7);
+    animation:rbPulse 2s ease-in-out infinite;
+  }
+  .support-option{
+    padding:16px; margin-bottom:12px; border-radius:20px; border:1px solid var(--border);
+    background:radial-gradient(120% 100% at 0% 0%, rgba(96,146,250,.08), transparent 60%),
+               linear-gradient(165deg, var(--surface-2), var(--surface));
+    box-shadow:var(--shadow-card);
+  }
+  .support-option-head{display:flex; align-items:flex-start; gap:14px;}
+  .support-option-head h4{font-family:var(--font-display); font-size:15px; line-height:20px; font-weight:600;}
+  .support-option-head p{font-size:12px; line-height:18px; color:var(--text-muted); margin-top:4px;}
+  .support-option .btn-primary,
+  .support-option .btn-secondary{margin-top:16px;}
+  .support-tags{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .support-tags span{
+    padding:6px 10px; border-radius:999px; font-size:11px; font-weight:600; line-height:1;
+    color:var(--text-muted); background:rgba(255,255,255,.04); border:1px solid var(--border);
+  }
+  .btn-ghost{
+    display:block; width:100%; margin-top:4px; padding:14px; border:none; background:transparent;
+    color:var(--text-muted); font-family:var(--font-body); font-size:13.5px; font-weight:600;
+    border-radius:var(--radius-sm); cursor:pointer;
+    transition:color .15s ease, background-color .15s ease, transform .12s ease;
+  }
+  .btn-ghost:active{transform:scale(.98);}
+  @media (hover:hover){
+    .btn-ghost:hover{color:var(--text); background:var(--surface);}
+    .btn-primary:hover{filter:brightness(1.08);}
+    .btn-secondary:hover{background:var(--surface-3); border-color:#3A4056;}
+  }
+  .btn-primary:focus-visible, .btn-secondary:focus-visible, .btn-ghost:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+  .btn-secondary{transition:background-color .15s ease, border-color .15s ease, transform .12s ease;}
+  .btn-secondary:active{transform:scale(.98);}
 </style>
 </head>
 <body>
@@ -1749,18 +1796,49 @@
 
     <!-- ===================== SUPPORT ===================== -->
     <section class="view" data-view="support">
-      <div class="empty-state" style="padding-top:20px;">
-        <div class="glyph">💬</div>
+      <div class="support-hero">
+        <div class="tile tone-blue" style="--ts:72px">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg>
+        </div>
         <h3>Поддержка</h3>
-        <p>Выберите удобный способ связи - обычно отвечаем в течение 10–15 минут с 08:00 до 22:00 МСК.</p>
+        <p>Выберите удобный способ связи. Мы на связи и отвечаем быстро.</p>
+        <div class="support-hours"><span class="support-dot"></span>10–15 минут · 08:00–22:00 МСК</div>
       </div>
-      <div class="note-box">
-        💬 Telegram - хотите задать вопрос лично, подробно описать проблему с заказом или отправить скриншот.<br>
-        🎫 Тикет - если вам нужно пополнить баланс, неверно указали данные аккаунта, заказ не пришёл, нашли баг или у вас спам-бан.
+
+      <div class="support-option">
+        <div class="support-option-head">
+          <div class="tile tone-blue" style="--ts:44px">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 11l7 2.5L12.5 21z"/><path d="M10 13.5L21 3"/></svg>
+          </div>
+          <div>
+            <h4>Чат в Telegram</h4>
+            <p>Задайте вопрос лично, подробно опишите проблему с заказом или отправьте скриншот.</p>
+          </div>
+        </div>
+        <button class="btn-primary" id="btnTgSupport">Написать в чат</button>
       </div>
-      <button class="btn-primary" id="btnTgSupport">Написать в чат</button>
-      <button class="btn-secondary" id="btnGoTicket">Создать тикет</button>
-      <button class="btn-secondary" id="btnSupportBack">Назад</button>
+
+      <div class="support-option">
+        <div class="support-option-head">
+          <div class="tile tone-gold" style="--ts:44px">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>
+          </div>
+          <div>
+            <h4>Тикет</h4>
+            <p>Для вопросов, которые удобнее решать по заявке:</p>
+          </div>
+        </div>
+        <div class="support-tags">
+          <span>Пополнение баланса</span>
+          <span>Неверные данные аккаунта</span>
+          <span>Заказ не пришёл</span>
+          <span>Баг</span>
+          <span>Спам-бан</span>
+        </div>
+        <button class="btn-secondary" id="btnGoTicket">Создать тикет</button>
+      </div>
+
+      <button class="btn-ghost" id="btnSupportBack">Назад</button>
     </section>
 
     <!-- ===================== TICKET ===================== -->
