@@ -7289,7 +7289,7 @@ function renderTicketThread(t, msgs){
     +(t.order_number?'<span class="tk-num">· заказ '+escapeHtml(t.order_number)+'</span>':'')
     +(t.status==='open'?'<button type="button" class="tk-close" id="tkCloseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>Закрыть тикет</button>':'');
   const th = document.getElementById('tkThread');
-  th.innerHTML = msgs.length ? msgs.map(tkBubble).join('') : '<div class="tk-closed-note">Вы закрыли тикет до ответа поддержки, сообщение удалено.</div>';
+  th.innerHTML = msgs.length ? msgs.map(tkBubble).join('') : '<div class="tk-closed-note">В тикете нет сообщений.</div>';
   const f = document.getElementById('tkFooter');
   if(t.status==='closed'){ f.innerHTML='<div class="tk-closed-note">Тикет закрыт — писать в него больше нельзя. Нужна помощь — создайте новый тикет. Закрытые тикеты удаляются через 7 дней.</div>'; return; }
   const limited = tkPendingCount(t, msgs) >= TK_MAX_PENDING;
@@ -7309,11 +7309,9 @@ function toggleCloseConfirm(t, msgs){
   const f = document.getElementById('tkFooter');
   const ex = document.getElementById('tkCloseConfirm');
   if(ex){ ex.remove(); return; }
-  const answered = (msgs||[]).some(m=>m.sender==='support');
   f.insertAdjacentHTML('afterbegin',
     '<div class="tk-confirm" id="tkCloseConfirm" role="alertdialog" aria-labelledby="tkCfTitle"><b id="tkCfTitle">Закрыть тикет?</b><p>'
-    +(answered ? 'Тикет закроется, писать в него будет нельзя. Переписка сохранится на 7 дней.'
-               : 'Поддержка ещё не ответила, поэтому ваше сообщение будет удалено из чата поддержки.')
+    +'Тикет закроется, писать в него будет нельзя. Поддержка увидит пометку «закрыт клиентом», переписка сохранится на 7 дней.'
     +'</p><div class="tk-confirm-row"><button type="button" class="tk-confirm-no" id="tkCfNo">Отмена</button><button type="button" class="tk-confirm-yes" id="tkCfYes">Закрыть</button></div></div>');
   document.getElementById('tkCfNo').addEventListener('click',()=>document.getElementById('tkCloseConfirm').remove());
   document.getElementById('tkCfYes').addEventListener('click',()=>closeTicket(t));
@@ -7325,11 +7323,11 @@ async function closeTicket(t){
   try{
     const d = await ticketsCall({ action:'close', ticket_id:t.id });
     const lt = state.tickets.find(x=>x.id===t.id);
-    if(lt){ lt.status='closed'; lt.user_unread=false; lt.updated_at=new Date().toISOString(); if(d.purged) lt.last_message=null; }
+    if(lt){ lt.status='closed'; lt.user_unread=false; lt.updated_at=new Date().toISOString(); }
     tkHasOpen = state.tickets.some(x=>x.status==='open');
     setTicketBadges(state.tickets.filter(x=>x.user_unread).length);
     currentTicketId = null;
-    showToast(d.purged ? 'Тикет закрыт, сообщение удалено' : 'Тикет закрыт');
+    showToast('Тикет закрыт');
     goBack();
     renderTicketsList();
   }catch(e){
