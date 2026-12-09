@@ -6730,9 +6730,21 @@ async function refreshTicketsUnread(full){
     const onList = !!document.querySelector('.view.active[data-view="tickets"]');
     if(full === true || onList){
       const d = await ticketsCall({ action:'list' });
+      const prevSig = tkRenderSig;
       state.tickets = d.tickets || [];
       setTicketBadges(d.unread || 0);
-      if(onList) renderTicketsList();
+      if(onList && JSON.stringify(state.tickets) !== prevSig){
+        // Список уже показан. Если данные не изменились, перерисовывать нечего (раньше из-за этого
+        // карточки пересоздавались и анимация открытия проигрывалась второй раз).
+        const lb = document.getElementById('ticketsList');
+        if(prevSig === '[]'){
+          // раньше было пусто, карточки появляются впервые: анимируем один раз
+          lb.classList.add('tk-anim'); setTimeout(()=>lb.classList.remove('tk-anim'), 900);
+        }else{
+          lb.classList.remove('tk-anim'); // данные поменялись после показа: без повторной анимации
+        }
+        renderTicketsList();
+      }
     }else{
       // фоновый опрос: только счётчик для красного кружка, без списка и сообщений
       const d = await ticketsCall({ action:'unread' });
@@ -6757,8 +6769,10 @@ function startNewTicket(){
   if(act){ showToast('У вас уже есть открытый тикет. Новый можно создать после «Решено».'); openTicket(act.id); return; }
   pushView('ticket',{sub:true,title:'Новый тикет'});
 }
+let tkRenderSig = null; // снимок данных, которые сейчас показаны в списке
 function renderTicketsList(){
   const box = document.getElementById('ticketsList');
+  tkRenderSig = JSON.stringify(state.tickets);
   if(!state.tickets.length){
     box.innerHTML = '<div class="tk-empty"><div class="tile tone-gold" style="width:64px;height:64px"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></div><h4>Обращений пока нет</h4><p>Здесь появятся ваши тикеты и ответы поддержки.</p><button class="btn-primary" id="btnTkEmptyNew">Создать тикет</button></div>';
     document.getElementById('btnTkEmptyNew').addEventListener('click',startNewTicket);
