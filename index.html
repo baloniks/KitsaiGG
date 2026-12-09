@@ -7348,7 +7348,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Отправка тикета — реально шлёт тикет в Edge Function create-ticket,
   // которая пересылает его тем же ботом в тот же Telegram-чат, куда падают
   // уведомления о заказах (см. supabase/functions/create-ticket/index.ts).
+  let tkBusy = false;
   document.getElementById('btnTicketSubmit').addEventListener('click', async () => {
+    if (tkBusy) return;
+    tkBusy = true;
+    try { await submitTicket(); } finally { tkBusy = false; }
+  });
+  async function submitTicket() {
     const msg = document.getElementById('ticketMsg').value.trim();
     if (!msg) { showToast('Опишите проблему'); return; }
 
@@ -7405,7 +7411,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.textContent = prevText;
       btn.classList.remove('disabled');
     }
-  });
+  }
 
   // Промокод
   document.getElementById('btnPromoApply').addEventListener('click', () => applyPromoCode());
