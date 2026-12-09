@@ -6210,7 +6210,7 @@ async function confirmPurchase(){
     state.pendingKcoinToUse = 0;
     state.appliedPromo = null;
     state.orders.unshift({
-      id, cat:p.cat, glyph:p.glyph, title:p.title, recipient:p.recipient,
+      id, cat:p.cat, productId:p.product_id || null, glyph:p.glyph, title:p.title, recipient:p.recipient,
       recipient2:p.recipient2, field2Label:p.field2Label,
       price:p.priceAfterPromoFinal, kcoinUsed:kcoinUsedFinal, cashback:cashbackFinal,
       status:'processing', reviewDismissed:false, createdAt:new Date().toISOString(), date:fmtDate()
@@ -6263,23 +6263,35 @@ const ORDER_TILE = {
   guides:   { icon:'book',    tone:'green'  },
   invoice:  { icon:'card',    tone:'pink'   }
 };
-function orderCoverUrl(title){
-  const t = String(title || '');
+function orderCoverUrl(title, productId){
+  const norm = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const t = norm(title);
+  const all = [];
+  const add = c => { if(c && c.title && c.imageUrl) all.push(c); };
+  Object.values(RATE_CONFIG || {}).forEach(add);
+  Object.values(MORE_ITEM_CONFIG || {}).forEach(add);
+  Object.values(LIST_CONFIG || {}).forEach(g => (g.items || []).forEach(add));
+  [CATALOG_ITEMS, OFFERS, GUIDES].forEach(arr => (Array.isArray(arr) ? arr : []).forEach(add));
+  // 1) точное попадание по id товара (если он известен)
+  if(productId != null && productId !== ''){
+    const pid = String(productId);
+    const hit = all.find(c => [c.key, c.itemId, c.id].some(v => v != null && String(v) === pid));
+    if(hit) return hit.imageUrl;
+  }
+  // 2) по названию: «Название», «Название · 100 ⭐», «Название × 2» и т.п. — берём самое длинное совпадение
   let best = null;
-  const consider = (c) => {
-    if(!c || !c.title || !c.imageUrl) return;
-    if(t === c.title || t.startsWith(c.title + ' ·') || t.startsWith(c.title + ' ×')){
-      if(!best || c.title.length > best.title.length) best = c;
+  all.forEach(c => {
+    const ct = norm(c.title);
+    if(!ct) return;
+    if(t === ct || (t.startsWith(ct) && !/[a-zа-яё0-9]/i.test(t.charAt(ct.length) || ' '))){
+      if(!best || ct.length > norm(best.title).length) best = c;
     }
-  };
-  Object.values(RATE_CONFIG || {}).forEach(consider);
-  Object.values(MORE_ITEM_CONFIG || {}).forEach(consider);
-  Object.values(LIST_CONFIG || {}).forEach(g => (g.items || []).forEach(consider));
+  });
   return best ? best.imageUrl : '';
 }
 function orderTileHtml(o){
   const meta = ORDER_TILE[orderTab(o)] || { icon:'receipt', tone:'blue' };
-  return tileHtml('icon:' + meta.icon, orderCoverUrl(o.title), meta.tone, 44);
+  return tileHtml('icon:' + meta.icon, orderCoverUrl(o.title, o.productId), meta.tone, 44);
 }
 
 // Короткий "человеческий" номер чека, выведенный из настоящего id заказа в Supabase
@@ -6333,7 +6345,7 @@ function receiptMedalHTML(item, kind){
   const badge = kind && ICO[kind]
     ? `<span class="rbadge ${kind}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICO[kind]}</svg></span>`
     : '';
-  return `<div class="rmedal">${tileHtml('icon:' + meta.icon, orderCoverUrl(item && item.title), meta.tone, 72)}${badge}</div>`;
+  return `<div class="rmedal">${tileHtml('icon:' + meta.icon, orderCoverUrl(item && item.title, item && (item.productId || item.product_id)), meta.tone, 72)}${badge}</div>`;
 }
 
 // Время обработки по умолчанию (мин), если для заказа не задано ни у поставщика, ни у товара.
@@ -6385,6 +6397,7 @@ async function loadOrders(){
     state.orders = (data?.orders || []).map(row => ({
       id: row.id,
       cat: row.category,
+      productId: row.product_id || null,
       glyph: categoryGlyph(row.category),
       title: row.title,
       recipient: row.recipient,
