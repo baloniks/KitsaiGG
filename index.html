@@ -568,18 +568,41 @@
     padding:18px 16px 16px; font-family:var(--font-mono);
     box-shadow:var(--shadow-lift);
   }
-  .receipt .rhead{text-align:center; margin-bottom:14px;}
+  .receipt .rhead{text-align:center; margin-bottom:16px;}
   .receipt .rhead .k{font-family:var(--font-display); font-weight:700; letter-spacing:2px; font-size:13px;}
-  .receipt .rhead .id{font-size:10px; color:var(--text-faint); margin-top:4px;}
-  .receipt-row{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px; font-size:12px; margin-bottom:7px; color:var(--text-muted);}
-  .receipt-row .fill{flex:1 1 16px; min-width:16px; border-bottom:1px dotted var(--border); margin-bottom:3px;}
-  .receipt-row .value{color:var(--text); font-weight:500; white-space:normal; overflow-wrap:anywhere; text-align:right; max-width:100%; flex:0 1 auto;}
+  .receipt .rhead .id{font-size:11px; line-height:16px; color:var(--text-muted); margin-top:4px;}
+  .receipt-row{display:flex; align-items:baseline; gap:8px; font-size:12px; line-height:20px; margin-bottom:8px; color:var(--text-muted);}
+  .receipt-row > span:first-child{flex:none; white-space:nowrap;}
+  .receipt-row .fill{flex:1 1 8px; min-width:8px; border-bottom:1px dotted var(--border); margin-bottom:5px;}
+  .receipt-row .value{color:var(--text); font-weight:500; white-space:normal; overflow-wrap:anywhere; text-align:right; max-width:64%; flex:0 1 auto;}
+  .receipt-row .value.copy-id{max-width:none; font-family:var(--font-mono); font-size:10.5px; cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; border-radius:4px; transition:color .15s ease;}
+  @media (hover:hover){ .receipt-row .value.copy-id:hover{color:var(--accent-2);} }
+  .receipt-row .value.copy-id:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   .receipt .rtotal{
     display:flex; justify-content:space-between; align-items:baseline;
-    border-top:1px dashed var(--border); margin-top:10px; padding-top:10px;
+    border-top:1px dashed var(--border); margin-top:12px; padding-top:16px;
   }
   .receipt .rtotal .lbl{font-size:12px; color:var(--text-muted);}
-  .receipt .rtotal .val{font-size:18px; font-weight:700;}
+  .receipt .rtotal .val{font-size:20px; line-height:28px; font-weight:700; letter-spacing:-.01em;}
+  .receipt .rtotal.is-void .val{color:var(--text-faint); text-decoration:line-through; text-decoration-thickness:1.5px;}
+
+  /* ---------- Блок «Заказ отменён» + причина ---------- */
+  .cancel-box{
+    margin:0 0 16px; border:1px solid rgba(255,92,108,.35); border-radius:var(--radius-sm);
+    background:linear-gradient(180deg, rgba(255,92,108,.14), rgba(255,92,108,.06)); overflow:hidden;
+  }
+  .cancel-head{display:flex; align-items:center; gap:12px; padding:12px 16px;}
+  .cancel-ico{
+    flex:none; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--danger-soft); border:1px solid rgba(255,92,108,.45); color:var(--danger);
+  }
+  .cancel-ico svg{width:16px; height:16px;}
+  .cancel-title{font-family:var(--font-display); font-size:14px; line-height:20px; font-weight:700; color:var(--text);}
+  .cancel-sub{font-size:11px; line-height:16px; color:var(--danger); letter-spacing:.2px; margin-top:2px;}
+  .cancel-reason{padding:12px 16px; border-top:1px dashed rgba(255,92,108,.3); background:rgba(5,6,10,.25);}
+  .cancel-reason .lbl{display:block; font-size:10px; line-height:16px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted);}
+  .cancel-reason p{margin:4px 0 0; font-family:var(--font-body); font-size:13px; line-height:20px; color:var(--text); white-space:pre-line; overflow-wrap:anywhere;}
+  .cancel-reason p.empty{color:var(--text-muted);}
   .kcoin-box{
     background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
     padding:12px 14px; margin-top:10px;
@@ -653,13 +676,19 @@
   .order-item:active{ border-color:var(--accent); transform:scale(.99); }
   .order-item .glyph{width:36px; height:36px; border-radius:99px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;}
   .order-item .meta{flex:1; min-width:0;}
-  .order-item .meta h4{font-size:13px; font-weight:600;}
-  .order-item .meta span{font-size:10.5px; color:var(--text-faint); font-family:var(--font-mono);}
+  .order-item .meta h4{font-size:13.5px; line-height:20px; font-weight:600; color:var(--text);}
+  .order-item .meta span{display:block; margin-top:4px; font-size:10.5px; line-height:16px; color:var(--text-muted); font-family:var(--font-mono);}
+  .order-item .meta span.order-item-field2{margin-top:2px;}
+  .order-item .meta span.order-item-reason{margin-top:4px; font-family:var(--font-body); font-size:11px; color:var(--danger); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .order-item:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .order-item.is-cancelled .glyph{opacity:.55; filter:grayscale(.6);}
+  .order-item.is-cancelled .price{color:var(--text-faint); text-decoration:line-through;}
   .order-item-field2{display:block; margin-top:2px; font-size:10.5px; color:var(--text-muted); font-family:var(--font-body) !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .order-item .right{text-align:right;}
   .order-item .right .price{font-family:var(--font-mono); font-weight:600; font-size:13px;}
   .order-item .chevron{color:var(--text-faint); font-size:14px; flex-shrink:0;}
-  .badge{font-size:9.5px; padding:3px 7px; border-radius:999px; background:var(--green-soft); color:var(--green); font-weight:600; letter-spacing:.3px; display:inline-block; margin-top:3px;}
+  .badge{font-size:10px; line-height:16px; padding:2px 8px; border-radius:999px; background:var(--green-soft); color:var(--green); font-weight:600; letter-spacing:.3px; display:inline-flex; align-items:center; gap:6px; margin-top:4px;}
+  .badge::before{content:''; width:6px; height:6px; border-radius:50%; background:currentColor;}
   .badge.cancelled{ background:var(--danger-soft); color:var(--danger); }
   .badge.refunded{ background:var(--danger-soft); color:var(--danger); }
   .badge.processing{ background:var(--accent-soft); color:var(--accent-2); }
@@ -6225,6 +6254,8 @@ async function loadOrders(){
       promoCode: row.promo_code || null,
       promoDiscountPercent: row.promo_discount_percent != null ? Number(row.promo_discount_percent) : null,
       status: row.status || 'processing',
+      // Причина отмены — колонка purchases.cancel_reason (get-orders должен её отдавать)
+      cancelReason: String(row.cancel_reason ?? row.cancellation_reason ?? row.admin_note ?? '').trim() || null,
       isInvoice: !!(row.invoice_id || row.invoice_code || row.is_invoice || row.source === 'invoice'),
       reviewDismissed: !!row.review_dismissed,
       createdAt: row.created_at,
@@ -6275,10 +6306,11 @@ function renderOrders(filter='all'){
   }
   list.innerHTML = filtered.map(o => {
     const meta = orderStatusMeta(o.status);
+    const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
     return `
-    <div class="order-item" data-order-id="${o.id}">
+    <div class="order-item${isCancelled ? ' is-cancelled' : ''}" data-order-id="${o.id}" role="button" tabindex="0">
       <div class="glyph">${o.glyph}</div>
-      <div class="meta"><h4>${o.title}</h4><span>${orderNumber(o.id)} · ${o.date}</span>${o.recipient2 ? `<span class="order-item-field2">${extraFieldSummaryLine(o.recipient2, o.field2Label)}</span>` : ''}</div>
+      <div class="meta"><h4>${o.title}</h4><span>${orderNumber(o.id)} · ${o.date}</span>${o.recipient2 ? `<span class="order-item-field2">${extraFieldSummaryLine(o.recipient2, o.field2Label)}</span>` : ''}${isCancelled && o.cancelReason ? `<span class="order-item-reason">Причина: ${escapeHtml(o.cancelReason)}</span>` : ''}</div>
       <div class="right"><div class="price">${rub(Math.max(0, o.price - (o.kcoinUsed || 0)))}</div><div class="badge ${meta.badgeClass}">${meta.label}</div></div>
       <div class="chevron">›</div>
     </div>
@@ -6287,6 +6319,7 @@ function renderOrders(filter='all'){
 
   list.querySelectorAll('.order-item').forEach(el => {
     el.addEventListener('click', () => openOrderDetail(el.dataset.orderId));
+    el.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openOrderDetail(el.dataset.orderId); } });
   });
 }
 
@@ -6308,12 +6341,28 @@ function filterOrders(f){
 function orderReceiptHTML(o){
   const meta = orderStatusMeta(o.status);
   const rubDue = Math.max(0, o.price - (o.kcoinUsed || 0));
+  const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
+  // Штрих-код стабильный (из id заказа), а не случайный — не «прыгает» при каждом открытии чека
+  const seed = String(o.id || '').replace(/[^0-9a-f]/gi,'');
+  const barH = i => 8 + (parseInt(seed[i % (seed.length || 1)] || '0', 16) || 0) * 14 / 15;
+  const cancelBox = isCancelled ? `
+    <div class="cancel-box" role="status">
+      <div class="cancel-head">
+        <span class="cancel-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+        <div><div class="cancel-title">Заказ отменён</div><div class="cancel-sub">Средства возвращены</div></div>
+      </div>
+      <div class="cancel-reason">
+        <span class="lbl">Причина отмены</span>
+        ${o.cancelReason ? `<p>${escapeHtml(o.cancelReason)}</p>` : `<p class="empty">Причина не указана. Если остались вопросы — напишите в поддержку.</p>`}
+      </div>
+    </div>` : '';
   return `
     <div class="rhead">
       <div class="k">KitsaiGG</div>
       <div class="id">чек № ${orderNumber(o.id)} · ${o.date}</div>
     </div>
-    <div class="receipt-row"><span>ID заказа</span><span class="fill"></span><span class="value copy-id" data-copy="${o.id}" style="font-family:var(--font-mono); font-size:10.5px; cursor:pointer; text-decoration:underline dotted; text-underline-offset:2px;">${o.id}</span></div>
+    ${cancelBox}
+    <div class="receipt-row"><span>ID заказа</span><span class="fill"></span><span class="value copy-id" data-copy="${o.id}" title="Нажмите, чтобы скопировать">${o.id}</span></div>
     <div class="receipt-row"><span>Товар</span><span class="fill"></span><span class="value">${o.title}</span></div>
     ${o.recipient ? `<div class="receipt-row"><span>Получатель</span><span class="fill"></span><span class="value">${o.recipient}</span></div>` : ''}
     ${extraFieldRowsHtml(o.recipient2, o.field2Label)}
@@ -6321,9 +6370,9 @@ function orderReceiptHTML(o){
     ${o.promoCode ? `<div class="receipt-row"><span>Промокод ${o.promoCode}</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${o.promoDiscountPercent}%</span></div>` : ''}
     ${o.kcoinUsed>0 ? `<div class="receipt-row"><span>Оплачено KCoin</span><span class="fill"></span><span class="value" style="color:var(--gold)">− ${o.kcoinUsed.toLocaleString('ru-RU')} KC</span></div>` : ''}
     ${o.cashback>0 ? `<div class="receipt-row"><span>Начислен кэшбек</span><span class="fill"></span><span class="value" style="color:var(--green)">+ ${o.cashback.toLocaleString('ru-RU')} KC</span></div>` : ''}
-    <div class="rtotal"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
-    ${meta.stampText ? `<div class="stamp ${meta.stampClass}">${meta.stampText}</div>` : ''}
-    <div class="barcode">${Array.from({length:28}).map(()=>`<div style="height:${8+Math.random()*14}px;"></div>`).join('')}</div>
+    <div class="rtotal${isCancelled ? ' is-void' : ''}"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
+    ${meta.stampText && !isCancelled ? `<div class="stamp ${meta.stampClass}">${meta.stampText}</div>` : ''}
+    <div class="barcode">${Array.from({length:28}).map((_, i)=>`<div style="height:${barH(i)}px;"></div>`).join('')}</div>
   `;
 }
 
