@@ -1183,41 +1183,41 @@
 
   /* ---- Бейдж «Чем больше — тем выгоднее» v2 ---- */
   .rate-badge{
-    display:block; margin:0 0 14px; padding:14px; text-align:left;
-    border-radius:22px; border:1px solid rgba(96,146,250,.28);
+    display:block; margin:0 0 10px; padding:9px 10px 10px; text-align:left;
+    border-radius:16px; border:1px solid rgba(96,146,250,.28);
     background:
       radial-gradient(110% 90% at 100% 0%, rgba(96,146,250,.2), transparent 60%),
       linear-gradient(165deg, var(--surface-2), var(--surface));
   }
-  .rate-badge-head{display:flex; align-items:center; gap:8px; margin:0 2px 12px; position:relative;}
+  .rate-badge-head{display:flex; align-items:center; gap:7px; margin:0 2px 7px; position:relative;}
   .rate-badge-dot{
-    width:8px; height:8px; border-radius:50%; background:var(--green); flex:none;
+    width:6px; height:6px; border-radius:50%; background:var(--green); flex:none;
     box-shadow:0 0 0 3px rgba(56,217,155,.18), 0 0 10px rgba(56,217,155,.7);
     animation:rbPulse 2s ease-in-out infinite;
   }
   @keyframes rbPulse{50%{box-shadow:0 0 0 5px rgba(56,217,155,.08), 0 0 14px rgba(56,217,155,.9);}}
   .rate-badge-label{
-    font-family:var(--font-mono); font-size:10.5px; font-weight:600; letter-spacing:1.2px;
+    font-family:var(--font-mono); font-size:9.5px; font-weight:600; letter-spacing:1px;
     text-transform:uppercase; color:var(--text-muted);
   }
-  .rate-tiers{display:flex; gap:8px; flex-wrap:wrap; position:relative;}
+  .rate-tiers{display:flex; gap:6px; flex-wrap:wrap; position:relative;}
   .rate-tier{
-    flex:1 1 0; min-width:110px; padding:11px 12px; border-radius:16px;
+    flex:1 1 0; min-width:84px; padding:7px 9px; border-radius:12px;
     background:rgba(255,255,255,.035); border:1px solid var(--border);
-    display:flex; flex-direction:column; gap:6px;
+    display:flex; flex-direction:column; gap:2px;
   }
-  .rate-tier .rt-range{font-size:12px; font-weight:600; color:var(--text-muted); white-space:nowrap;}
-  .rate-tier .rt-price{font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:-.3px; color:var(--text); white-space:nowrap;}
-  .rate-tier .rt-foot{min-height:18px; display:flex; align-items:center;}
-  .rate-tier .rt-per{font-size:10.5px; color:var(--text-faint);}
+  .rate-tier .rt-range{font-size:10.5px; font-weight:600; color:var(--text-muted); white-space:nowrap;}
+  .rate-tier .rt-price{font-family:var(--font-display); font-size:14px; font-weight:700; letter-spacing:-.3px; color:var(--text); white-space:nowrap;}
+  .rate-tier .rt-foot{min-height:14px; display:flex; align-items:center;}
+  .rate-tier .rt-per{font-size:9.5px; color:var(--text-faint);}
   .rate-tier .rt-save{
-    font-family:var(--font-mono); font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:999px;
+    font-family:var(--font-mono); font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:999px;
     color:var(--green); background:var(--green-soft); border:1px solid rgba(56,217,155,.3);
   }
   .rate-tier.best{
     border-color:rgba(245,184,67,.5);
     background:radial-gradient(120% 120% at 0% 0%, rgba(245,184,67,.2), transparent 65%), rgba(245,184,67,.05);
-    box-shadow:0 8px 22px rgba(245,184,67,.14);
+    box-shadow:none;
   }
   .rate-tier.best .rt-price{color:var(--gold);}
   .rate-tier.best .rt-save{color:#1a1200; background:var(--grad-gold); border-color:transparent;}
