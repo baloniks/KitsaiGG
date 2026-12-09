@@ -895,6 +895,31 @@
   .empty-state h3{font-family:var(--font-display); font-size:15px; margin-bottom:5px;}
   .empty-state p{font-size:12px; color:var(--text-faint); max-width:220px; margin:0 auto;}
 
+  .empty-ico{display:flex; justify-content:center; margin-bottom:14px;}
+  .empty-ico .tile{--ts:60px;}
+
+  /* ---- Лоадер-песочные часы (вместо системного эмодзи ⏳) ---- */
+  .hg-wrap{display:flex; justify-content:center; margin-bottom:14px;}
+  .hg-wrap .tile{--ts:56px;}
+  .hg-wrap .tile svg{width:66%; height:66%; transform-origin:50% 50%; animation:hgFlip 2.6s infinite;}
+  .hg-wrap .hg-sand{fill:rgb(var(--t)); stroke:none; transform-box:fill-box; transform-origin:50% 100%;}
+  .hg-wrap .hg-top{animation:hgTop 2.6s linear infinite;}
+  .hg-wrap .hg-bot{animation:hgBot 2.6s linear infinite;}
+  .hg-wrap .hg-stream{stroke-width:1.4; stroke-dasharray:1.2 2.2; animation:hgStream 2.6s linear infinite;}
+  @keyframes hgFlip{
+    0%,80%{transform:rotate(0); animation-timing-function:cubic-bezier(.65,0,.3,1);}
+    100%{transform:rotate(180deg);}
+  }
+  @keyframes hgTop{0%{transform:scaleY(1);} 80%,100%{transform:scaleY(0);}}
+  @keyframes hgBot{0%{transform:scaleY(0);} 80%,100%{transform:scaleY(1);}}
+  @keyframes hgStream{
+    0%{stroke-dashoffset:0; opacity:1;} 78%{opacity:1;} 80%,100%{stroke-dashoffset:-14; opacity:0;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hg-wrap .tile svg, .hg-wrap .hg-sand, .hg-wrap .hg-stream{animation:none;}
+    .hg-wrap .hg-top{transform:scaleY(.5);} .hg-wrap .hg-bot{transform:scaleY(.5);}
+  }
+
   /* ---------- Tiles: иконки/фото разделов, инструкций и услуг ---------- */
   .tone-blue  {--t:96,146,250;}
   .tone-green {--t:56,217,155;}
@@ -1761,7 +1786,7 @@
       <div id="catalogList"></div>
 
       <div class="empty-state" id="catalogEmpty" style="display:none;">
-        <div class="glyph">🔎</div>
+        <div class="empty-ico"><div class="tile tone-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div></div>
         <h3>Ничего не найдено</h3>
         <p>Попробуйте изменить запрос или выбрать другую категорию</p>
       </div>
@@ -3510,10 +3535,22 @@ function catalogEntryOut(entry){
   }
   return false;
 }
+function emptyIcon(icon, tone){
+  return '<div class="empty-ico">' + tileHtml('icon:' + icon, '', tone || 'blue', 60) + '</div>';
+}
+function hourglassLoader(){
+  return '<div class="hg-wrap" role="img" aria-label="Загрузка"><div class="tile tone-blue">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M6 3h12M6 21h12M7 3v3.5c0 1.3.6 2.5 1.7 3.3L12 12l-3.3 2.2A4 4 0 0 0 7 17.5V21M17 3v3.5c0 1.3-.6 2.5-1.7 3.3L12 12l3.3 2.2A4 4 0 0 1 17 17.5V21"/>' +
+      '<path class="hg-sand hg-top" d="M9 6h6l-3 4.5z"/>' +
+      '<path class="hg-stream" d="M12 11.5v6"/>' +
+      '<path class="hg-sand hg-bot" d="M9 18h6l-3-4.5z"/>' +
+    '</svg></div></div>';
+}
 async function loadProducts(){
   const wrap = document.getElementById('catalogList');
   if(wrap){
-    wrap.innerHTML = '<div class="empty-state"><div class="glyph">⏳</div><h3>Загружаем каталог…</h3><p>Это займёт пару секунд</p></div>';
+    wrap.innerHTML = '<div class="empty-state">' + hourglassLoader() + '<h3>Загружаем каталог…</h3><p>Это займёт пару секунд</p></div>';
   }
 
   if(!supabaseClient){
@@ -3947,15 +3984,15 @@ function renderRefTop(){
   }
 
   if(refTopState.loading && !refTopState.items.length){
-    list.innerHTML = '<div class="empty-state" style="padding-top:30px;"><div class="glyph">⏳</div><h3>Загрузка...</h3></div>';
+    list.innerHTML = '<div class="empty-state" style="padding-top:30px;">' + hourglassLoader() + '<h3>Загрузка...</h3></div>';
     return;
   }
   if(refTopState.failed && !refTopState.items.length){
-    list.innerHTML = '<div class="empty-state" style="padding-top:30px;"><div class="glyph">⚠️</div><h3>Не удалось загрузить</h3><p>Попробуйте открыть экран ещё раз чуть позже.</p></div>';
+    list.innerHTML = '<div class="empty-state" style="padding-top:30px;">' + emptyIcon('alert','gold') + '<h3>Не удалось загрузить</h3><p>Попробуйте открыть экран ещё раз чуть позже.</p></div>';
     return;
   }
   if(!refTopState.items.length){
-    list.innerHTML = '<div class="empty-state" style="padding-top:30px;"><div class="glyph">🚀</div><h3>Пока пусто</h3><p>Пригласите друзей и станьте первым в рейтинге.</p></div>';
+    list.innerHTML = '<div class="empty-state" style="padding-top:30px;">' + emptyIcon('rocket') + '<h3>Пока пусто</h3><p>Пригласите друзей и станьте первым в рейтинге.</p></div>';
     return;
   }
 
@@ -4737,6 +4774,9 @@ const ICONS = {
   send:    '<path d="M21 3L3 11l7 2.5L12.5 21z"/><path d="M10 13.5L21 3"/>',
   shield:  '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  search:  '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  alert:   '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  rocket:  '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
 };
 const TONES = ['blue','green','gold','violet','pink','cyan'];
 // Палитра каталога (разделы, инструкции, услуги): холодная гамма бренда — синий → циан → фиолетовый.
@@ -6612,7 +6652,7 @@ function renderOrders(filter='all'){
 
   const filtered = state.orders.filter(o => filter==='all' ? true : orderTab(o)===filter);
   if(filtered.length === 0){
-    list.innerHTML = `<div class="empty-state"><div class="glyph">🧾</div><h3>Пока пусто</h3><p>${ordersEmptyText(filter)}</p></div>`;
+    list.innerHTML = `<div class="empty-state">${emptyIcon('receipt')}<h3>Пока пусто</h3><p>${ordersEmptyText(filter)}</p></div>`;
     return;
   }
   list.innerHTML = filtered.map(o => {
