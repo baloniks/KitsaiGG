@@ -1375,6 +1375,35 @@
   .btn-primary:focus-visible, .btn-secondary:focus-visible, .btn-ghost:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
   .btn-secondary{transition:background-color .15s ease, border-color .15s ease, transform .12s ease;}
   .btn-secondary:active{transform:scale(.98);}
+
+  /* ---------- Custom select v2 (тема тикета) ---------- */
+  .kg-select-trigger{transition:border-color .15s ease, background-color .15s ease, box-shadow .15s ease;}
+  @media (hover:hover){ .kg-select-trigger:hover{border-color:#3A4056; background:var(--surface-2);} }
+  .kg-select-trigger:focus-visible{outline:none; border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(96,146,250,.18);}
+  .kg-select.open .kg-select-trigger{border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(96,146,250,.18);}
+  .kg-select-lg .kg-select-trigger{gap:12px; padding:13px 14px; font-family:var(--font-body); font-size:14px; font-weight:600; border-radius:14px;}
+  .kg-select-lg .kg-select-value{flex:1; text-align:left; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .kg-select-chevron svg{width:18px; height:18px; display:block;}
+  .kg-select-lg .kg-opt-ico, .kg-select-lg .kg-select-option svg{
+    width:20px; height:20px; flex:none; fill:none; stroke:var(--accent-2); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+  }
+  .kg-select-lg .kg-select-list{
+    padding:6px; border-radius:16px; background:var(--surface-2); border:1px solid var(--border);
+    box-shadow:0 14px 36px rgba(0,0,0,.5); animation:kgSelIn .16s ease;
+  }
+  @keyframes kgSelIn{from{opacity:0; transform:translateY(-4px) scale(.98);} to{opacity:1; transform:none;}}
+  .kg-select-lg .kg-select-option{
+    display:flex; align-items:center; gap:12px; padding:12px; border-radius:11px;
+    font-size:13.5px; font-weight:500; transition:background-color .12s ease;
+  }
+  .kg-select-lg .kg-select-option + .kg-select-option{border-top:none; margin-top:2px;}
+  .kg-select-lg .kg-select-option span{flex:1; min-width:0;}
+  .kg-select-lg .kg-select-option .kg-check{font-style:normal; font-size:13px; font-weight:700; color:var(--accent-2); opacity:0; transform:scale(.6); transition:.15s;}
+  .kg-select-lg .kg-select-option.selected{background:var(--accent-soft);}
+  .kg-select-lg .kg-select-option.selected span{color:var(--text); font-weight:600;}
+  .kg-select-lg .kg-select-option.selected .kg-check{opacity:1; transform:none;}
+  @media (hover:hover){ .kg-select-lg .kg-select-option:not(.selected):hover{background:var(--surface-3);} }
+  @media (prefers-reduced-motion:reduce){ .kg-select-lg .kg-select-list{animation:none;} }
 </style>
 </head>
 <body>
@@ -1845,13 +1874,20 @@
     <section class="view" data-view="ticket">
       <div class="field" style="margin-top:0;">
         <label>Тема обращения</label>
-        <select id="ticketTopic" style="width:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 13px; color:var(--text); font-family:var(--font-mono); font-size:13px;">
-          <option>Пополнение баланса</option>
-          <option>Заказ не пришёл</option>
-          <option>Проблема с оплатой</option>
-          <option>Вопрос по промокоду</option>
-          <option>Другое</option>
-        </select>
+        <div class="kg-select kg-select-lg" id="ticketTopic" data-value="Пополнение баланса">
+          <button type="button" class="kg-select-trigger" aria-haspopup="listbox">
+            <svg class="kg-opt-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></svg>
+            <span class="kg-select-value">Пополнение баланса</span>
+            <span class="kg-select-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          </button>
+          <div class="kg-select-list" role="listbox" hidden>
+            <div class="kg-select-option selected" data-value="Пополнение баланса" role="option"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/></svg><span>Пополнение баланса</span><i class="kg-check">✓</i></div>
+            <div class="kg-select-option" data-value="Заказ не пришёл" role="option"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Заказ не пришёл</span><i class="kg-check">✓</i></div>
+            <div class="kg-select-option" data-value="Проблема с оплатой" role="option"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/></svg><span>Проблема с оплатой</span><i class="kg-check">✓</i></div>
+            <div class="kg-select-option" data-value="Вопрос по промокоду" role="option"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg><span>Вопрос по промокоду</span><i class="kg-check">✓</i></div>
+            <div class="kg-select-option" data-value="Другое" role="option"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg><span>Другое</span><i class="kg-check">✓</i></div>
+          </div>
+        </div>
       </div>
       <div class="field">
         <label>Номер заказа (если есть)</label>
@@ -7096,6 +7132,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     pushView('ticket', {sub:true, title:'Новый тикет'});
   });
 
+  // Кастомный выпадающий список «Тема обращения» (вместо нативного select)
+  (function initTicketTopic(){
+    const sel = document.getElementById('ticketTopic');
+    if(!sel) return;
+    const trigger = sel.querySelector('.kg-select-trigger');
+    const list = sel.querySelector('.kg-select-list');
+    const setOpen = (open) => {
+      if(open) closeAllKgSelects(sel);
+      sel.classList.toggle('open', open);
+      list.hidden = !open;
+    };
+    trigger.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!sel.classList.contains('open')); });
+    list.querySelectorAll('.kg-select-option').forEach(opt => {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sel.dataset.value = opt.dataset.value;
+        list.querySelectorAll('.kg-select-option').forEach(o => o.classList.toggle('selected', o === opt));
+        sel.querySelector('.kg-select-value').textContent = opt.dataset.value;
+        sel.querySelector('.kg-opt-ico').innerHTML = opt.querySelector('svg').innerHTML;
+        setOpen(false);
+      });
+    });
+    sel.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ setOpen(false); trigger.focus(); } });
+  })();
+
   // Отправка тикета — реально шлёт тикет в Edge Function create-ticket,
   // которая пересылает его тем же ботом в тот же Telegram-чат, куда падают
   // уведомления о заказах (см. supabase/functions/create-ticket/index.ts).
@@ -7113,7 +7174,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    const topic = document.getElementById('ticketTopic').value;
+    const topic = document.getElementById('ticketTopic').dataset.value;
     const orderNum = document.getElementById('ticketOrder').value.trim();
 
     const btn = document.getElementById('btnTicketSubmit');
