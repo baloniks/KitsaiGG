@@ -1036,6 +1036,150 @@
     display:block; width:100%; margin-top:6px; padding:12px; border:0; background:none;
     color:var(--text-faint); font-family:var(--font-body); font-size:13px; cursor:pointer;
   }
+
+  /* =====================================================================
+     REDESIGN v2: предупреждения, описание, блок «Итого», кнопка, согласие
+     ===================================================================== */
+
+  /* ---- Предупреждение (оранжевый баннер) ---- */
+  .warning-box{
+    position:relative; display:flex; align-items:flex-start; gap:12px;
+    padding:14px 14px 14px 16px; margin-bottom:16px; overflow:hidden;
+    border-radius:18px; border:1px solid rgba(245,184,67,.28);
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(245,184,67,.16), transparent 60%),
+      linear-gradient(165deg, rgba(245,184,67,.07), rgba(23,26,33,.9));
+    color:#F2D9A0; font-size:12.5px; line-height:1.6;
+    box-shadow:var(--shadow-card);
+  }
+  .warning-box::before{
+    content:'!'; flex:none; width:30px; height:30px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:700; font-size:16px; color:#1a1200;
+    background:var(--grad-gold); box-shadow:0 4px 14px rgba(245,184,67,.4);
+  }
+  .warning-box::after{
+    content:''; position:absolute; left:0; top:12px; bottom:12px; width:3px; border-radius:0 3px 3px 0;
+    background:var(--grad-gold);
+  }
+  .warning-box .ico{display:none;}
+  .warning-box > div:not(.ico){flex:1; min-width:0; padding-top:1px;}
+  .warning-box strong{color:var(--gold);}
+
+  /* ---- Заголовок-предупреждение над описанием ---- */
+  .product-description-title{
+    position:relative; display:block; margin-top:18px; margin-bottom:10px;
+    padding:13px 14px 13px 18px; overflow:hidden;
+    border-radius:16px; border:1px solid rgba(245,184,67,.28);
+    background:
+      radial-gradient(120% 160% at 0% 0%, rgba(245,184,67,.15), transparent 60%),
+      linear-gradient(165deg, rgba(245,184,67,.07), rgba(23,26,33,.9));
+    color:var(--gold); font-size:12.5px; font-weight:600; line-height:1.55; letter-spacing:.1px;
+  }
+  .product-description-title::before{
+    content:''; position:absolute; left:0; top:10px; bottom:10px; width:3px; border-radius:0 3px 3px 0;
+    background:var(--grad-gold);
+  }
+  .product-description-title + .product-description{margin-top:0;}
+
+  /* ---- Описание товара ---- */
+  .product-description{
+    position:relative; margin-top:14px; margin-bottom:2px; padding:16px 16px 16px 18px;
+    border-radius:18px; border:1px solid var(--border);
+    background:linear-gradient(165deg, var(--surface-2), var(--surface));
+    box-shadow:var(--shadow-card);
+    font-size:13px; line-height:1.7; color:#B4B9CB; white-space:pre-line;
+  }
+  .product-description::before{
+    content:''; position:absolute; left:0; top:14px; bottom:14px; width:3px; border-radius:0 3px 3px 0;
+    background:var(--grad-brand);
+  }
+  .product-description a{color:var(--accent-2); text-decoration:none; border-bottom:1px solid rgba(96,146,250,.4);}
+  .product-description strong{color:var(--text);}
+  .product-description-block{border-top:none; padding-top:0; margin-top:22px;}
+  .product-description-label{
+    display:flex; align-items:center; gap:10px; text-align:left; margin-bottom:12px;
+  }
+  .product-description-label::after{content:''; flex:1; height:1px; background:linear-gradient(90deg, var(--border), transparent);}
+
+  /* ---- Блок «Итого» ---- */
+  .order-bar{
+    position:relative; margin-top:22px; padding:6px 16px 16px; overflow:hidden;
+    border-radius:22px; border:1px solid var(--border);
+    background:
+      radial-gradient(110% 80% at 100% 0%, rgba(96,146,250,.14), transparent 60%),
+      linear-gradient(165deg, var(--surface-2), var(--surface));
+    box-shadow:var(--shadow-card);
+  }
+  .order-bar .row{
+    display:flex; justify-content:space-between; align-items:center; gap:14px;
+    padding:12px 0; margin:0; font-size:13px; color:var(--text-muted);
+    border-bottom:1px dashed var(--border);
+  }
+  .order-bar .row span:last-child{
+    color:var(--text); font-weight:600; text-align:right; max-width:62%;
+    font-family:var(--font-body);
+  }
+  .order-bar .total{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:0; padding-top:14px; border-top:none;
+  }
+  .order-bar .total .lbl{font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); font-family:var(--font-mono);}
+  .order-bar .total .val{
+    font-family:var(--font-display); font-weight:700; font-size:28px; letter-spacing:-.5px;
+    background:var(--grad-brand); -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .order-bar .total-sub-row{
+    display:flex; justify-content:space-between; align-items:center; margin-top:8px;
+    padding:8px 12px; border-radius:12px; background:rgba(255,255,255,.03);
+    font-size:11.5px; color:var(--text-faint);
+  }
+  .order-bar .total-sub-row .val{font-family:var(--font-mono); font-weight:600; color:var(--text-muted);}
+
+  /* ---- Чекбокс согласия ---- */
+  .consent-row{
+    display:flex; align-items:flex-start; gap:12px; margin-top:14px; padding:13px 14px;
+    border-radius:16px; border:1px solid var(--border); background:var(--surface);
+    font-size:12px; line-height:1.5; color:var(--text-muted); cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .consent-row:has(input:checked){border-color:rgba(56,217,155,.45); background:var(--green-soft);}
+  .consent-row input{
+    appearance:none; -webkit-appearance:none; flex:none; width:22px; height:22px; margin:0;
+    border-radius:7px; border:1.5px solid var(--text-faint); background:transparent;
+    display:grid; place-items:center; cursor:pointer; transition:.15s;
+  }
+  .consent-row input::after{content:'✓'; font-size:13px; font-weight:700; color:#fff; transform:scale(0); transition:transform .18s cubic-bezier(.3,1.6,.5,1);}
+  .consent-row input:checked{background:var(--grad-green); border-color:transparent;}
+  .consent-row input:checked::after{transform:scale(1); color:#06231a;}
+
+  /* ---- Кнопка покупки ---- */
+  .btn-primary{
+    position:relative; overflow:hidden; width:100%; margin-top:14px; padding:16px;
+    border:none; border-radius:18px; color:#fff;
+    background:var(--grad-brand); font-family:var(--font-display); font-weight:700; font-size:16px; letter-spacing:.2px;
+    box-shadow:0 10px 28px rgba(24,68,192,.45), 0 0 0 1px rgba(255,255,255,.12) inset;
+    transition:transform .12s, filter .12s, box-shadow .12s;
+  }
+  .btn-primary::after{
+    content:''; position:absolute; top:0; bottom:0; left:-60%; width:40%;
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
+    transform:skewX(-20deg); animation:btnShine 3.2s ease-in-out infinite;
+  }
+  @keyframes btnShine{0%,55%{left:-60%} 100%{left:130%}}
+  .btn-primary:active{transform:scale(.98); filter:brightness(.95);}
+  .btn-primary.disabled{
+    background:var(--surface-2); color:var(--text-faint); box-shadow:0 0 0 1px var(--border) inset;
+    pointer-events:none;
+  }
+  .btn-primary.disabled::after{display:none;}
+  .btn-secondary{border-radius:16px; padding:14px; font-family:var(--font-body);}
+
+  /* ---- FAQ ---- */
+  .faq-item{border-radius:16px; background:linear-gradient(165deg, var(--surface-2), var(--surface));}
+  .faq-item.open{border-color:rgba(96,146,250,.4);}
+  .faq-question{padding:14px; font-size:13px; font-weight:600;}
+  .faq-answer-inner{padding:0 14px 14px; line-height:1.65;}
 </style>
 </head>
 <body>
