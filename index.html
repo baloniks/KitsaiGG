@@ -1070,6 +1070,70 @@
   .ref-top-btn .t{flex:1;}
   .ref-top-btn .chev{color:var(--gold); font-size:15px;}
 
+  /* ---- Реферальная карточка: полировка ---- */
+  .ref-card{
+    position:relative; overflow:hidden; padding:14px;
+    border-color:rgba(96,146,250,.22); border-radius:var(--radius-md);
+    background:
+      radial-gradient(120% 90% at 0% 0%, rgba(96,146,250,.16), transparent 60%),
+      radial-gradient(90% 70% at 100% 100%, rgba(245,184,67,.07), transparent 60%),
+      var(--surface);
+    box-shadow:var(--shadow-card);
+  }
+  .ref-head{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+  .ref-head .ref-ic{
+    width:26px; height:26px; border-radius:8px; flex:none; display:grid; place-items:center;
+    color:var(--accent-2); background:rgba(96,146,250,.14);
+  }
+  .ref-head .ref-ic svg{width:15px; height:15px; display:block;}
+  .ref-card h4{font-size:14px; margin:0; letter-spacing:-.01em;}
+  .ref-card p{font-size:12px; line-height:1.5; margin-bottom:10px;}
+  .ref-card p b{color:var(--gold); font-weight:700;}
+  .ref-stats{gap:8px; margin-bottom:8px;}
+  .ref-stat{
+    padding:9px 8px 8px; border:1px solid var(--border); border-radius:var(--radius-sm);
+    background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)), var(--surface-2);
+  }
+  .ref-stat .n{font-size:17px; line-height:1.2; letter-spacing:-.02em; color:var(--accent-2);}
+  .ref-stat:last-child .n{color:var(--gold);}
+  .ref-stat .l{font-size:10.5px; margin-top:2px; color:var(--text-muted);}
+  .ref-link-row{
+    gap:8px; padding:6px 6px 6px 10px; border-radius:var(--radius-sm);
+    background:rgba(0,0,0,.22); border-style:dashed; border-color:rgba(96,146,250,.35);
+  }
+  .ref-link-row .lk{width:14px; height:14px; flex:none; color:var(--text-faint);}
+  .ref-link-row button{
+    display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:0 11px;
+    border-radius:8px; font-size:12px; font-family:var(--font-body);
+    background:var(--grad-brand); box-shadow:0 4px 14px rgba(24,68,192,.35);
+    transition:filter .15s ease, transform .12s ease, box-shadow .15s ease;
+  }
+  .ref-link-row button svg{width:13px; height:13px; display:block;}
+  .ref-link-row button:active{transform:scale(.96);}
+  .ref-link-row button:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+  .ref-top-btn{
+    margin-top:8px; padding:8px 12px 8px 8px; border-radius:var(--radius-sm);
+    border-color:rgba(245,184,67,.4);
+    background:linear-gradient(135deg, rgba(245,184,67,.18), var(--surface-2) 75%);
+    font-size:13px;
+    transition:border-color .15s ease, box-shadow .15s ease, transform .12s ease;
+  }
+  .ref-top-btn .ic{
+    width:26px; height:26px; border-radius:8px; flex:none; align-items:center; justify-content:center;
+    background:var(--gold-soft);
+  }
+  .ref-top-btn .chev{font-size:16px; line-height:1; transition:transform .18s ease;}
+  .ref-top-btn .ic svg{width:16px; height:16px;}
+  .ref-top-btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  @media (hover:hover){
+    .ref-link-row button:hover{filter:brightness(1.1); box-shadow:0 6px 18px rgba(24,68,192,.5);}
+    .ref-top-btn:hover{border-color:rgba(245,184,67,.7); box-shadow:0 8px 22px rgba(245,184,67,.12);}
+    .ref-top-btn:hover .chev{transform:translateX(3px);}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .ref-link-row button, .ref-top-btn, .ref-top-btn .chev{transition:none;}
+  }
+
   .reftop-hero{padding:20px 18px; margin:6px 0 14px;}
   .reftop-hero h1{font-size:21px; max-width:none;}
   .reftop-hero p{max-width:none;}
@@ -1995,15 +2059,19 @@
       </div>
 
       <div class="ref-card">
-        <h4>Реферальная программа</h4>
-        <p>Приглашайте друзей и получайте 35% от прибыли с каждой их покупки. Обрабатывается администратором в течение дня.</p>
+        <div class="ref-head">
+          <span class="ref-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
+          <h4>Реферальная программа</h4>
+        </div>
+        <p>Приглашайте друзей и получайте <b>35%</b> от прибыли с каждой их покупки. Обрабатывается администратором в течение дня.</p>
         <div class="ref-stats">
           <div class="ref-stat"><div class="n" id="refCount">0</div><div class="l">рефералов</div></div>
           <div class="ref-stat"><div class="n" id="refEarned">0 $</div><div class="l">заработано</div></div>
         </div>
         <div class="ref-link-row">
+          <svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
           <span id="refLinkText">Загрузка...</span>
-          <button id="btnCopyRef">Копировать</button>
+          <button id="btnCopyRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</button>
         </div>
         <button class="ref-top-btn" id="btnRefTop">
           <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 14.7V17c0 .6-.5 1-1.1 1.2C7.8 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.1 1.2 1.1.6 1.9 2 1.9 3.8M18 2H6v7a6 6 0 0 0 12 0z"/></svg></span><span class="t">Топ по рефералам</span><span class="chev">›</span>
