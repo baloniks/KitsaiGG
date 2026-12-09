@@ -1444,6 +1444,39 @@
   .btn-secondary{transition:background-color .15s ease, border-color .15s ease, transform .12s ease;}
   .btn-secondary:active{transform:scale(.98);}
 
+  /* ---- Кнопка «Написать в поддержку» в чеке ---- */
+  .btn-secondary.btn-support{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    min-height:52px; margin-top:16px; padding:14px 18px;
+    border:1px solid rgba(96,146,250,.30); border-radius:16px;
+    background:linear-gradient(180deg, rgba(96,146,250,.12), rgba(24,68,192,.05)), var(--surface);
+    box-shadow:var(--shadow-card);
+    color:var(--text); font-family:var(--font-body); font-weight:600; font-size:14.5px; letter-spacing:.1px;
+    transition:background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .12s ease;
+  }
+  .btn-support .bs-ic{
+    width:28px; height:28px; border-radius:9px; flex:none;
+    display:grid; place-items:center;
+    color:var(--accent-2); background:rgba(96,146,250,.14);
+  }
+  .btn-support .bs-ic svg{width:16px; height:16px; display:block;}
+  .btn-support .bs-arrow{
+    width:16px; height:16px; flex:none; color:var(--text-muted);
+    transition:transform .18s ease, color .18s ease;
+  }
+  @media (hover:hover){
+    .btn-secondary.btn-support:hover{
+      background:linear-gradient(180deg, rgba(96,146,250,.18), rgba(24,68,192,.09)), var(--surface-2);
+      border-color:rgba(96,146,250,.55);
+      box-shadow:var(--shadow-card), 0 8px 22px rgba(24,68,192,.22);
+    }
+    .btn-support:hover .bs-arrow{transform:translateX(3px); color:var(--accent-2);}
+  }
+  .btn-secondary.btn-support:active{transform:scale(.98); border-color:var(--accent-2);}
+  @media (prefers-reduced-motion:reduce){
+    .btn-secondary.btn-support, .btn-support .bs-arrow{transition:none;}
+  }
+
   /* ---------- Custom select v2 (тема тикета) ---------- */
   .kg-select-trigger{transition:border-color .15s ease, background-color .15s ease, box-shadow .15s ease;}
   @media (hover:hover){ .kg-select-trigger:hover{border-color:#3A4056; background:var(--surface-2);} }
@@ -1931,7 +1964,11 @@
       <div class="receipt-wrap">
         <div class="receipt" id="orderDetailReceipt"></div>
       </div>
-      <button class="btn-secondary" id="btnOrderSupport">Написать в поддержку</button>
+      <button class="btn-secondary btn-support" id="btnOrderSupport" type="button">
+        <span class="bs-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>
+        <span>Написать в поддержку</span>
+        <svg class="bs-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </section>
 
     <!-- ===================== PROFILE ===================== -->
