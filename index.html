@@ -1404,6 +1404,64 @@
   .kg-select-lg .kg-select-option.selected .kg-check{opacity:1; transform:none;}
   @media (hover:hover){ .kg-select-lg .kg-select-option:not(.selected):hover{background:var(--surface-3);} }
   @media (prefers-reduced-motion:reduce){ .kg-select-lg .kg-select-list{animation:none;} }
+
+/* ===== Ticket history ===== */
+.tab .ic{position:relative;}
+.notif-badge{
+  min-width:18px; height:18px; padding:0 5px; border-radius:9px;
+  background:var(--danger,#ef4444); color:#fff; font:700 11px/18px var(--font-body,inherit);
+  text-align:center; box-shadow:0 0 0 2px var(--bg); box-sizing:border-box;
+  animation:kgBadgePop .3s cubic-bezier(.2,1.4,.4,1);
+}
+.notif-badge[hidden]{display:none;}
+.tab .ic .notif-badge{position:absolute; top:-2px; right:6px;}
+.list-link .r .notif-badge{display:inline-block; margin-right:8px; vertical-align:middle; box-shadow:none;}
+@keyframes kgBadgePop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.tk-list{display:flex; flex-direction:column; gap:8px; padding:4px 0 16px;}
+.tk-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md,16px);
+  padding:12px 16px; cursor:pointer; position:relative;
+  transition:border-color .15s ease, transform .15s ease, background-color .15s ease;
+}
+.tk-card:hover{border-color:var(--accent); background:var(--surface-2);}
+.tk-card:active{transform:scale(.99);}
+.tk-card:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.tk-card.unread{border-color:var(--danger,#ef4444);}
+.tk-card-top{display:flex; align-items:center; gap:8px; margin-bottom:4px;}
+.tk-topic{font:700 15px/1.3 var(--font-display,inherit); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.tk-num{font:500 12px var(--font-mono,monospace); opacity:.6;}
+.tk-prev{font-size:13px; line-height:1.4; opacity:.75; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;}
+.tk-card-bot{display:flex; align-items:center; justify-content:space-between; margin-top:8px; font-size:12px; opacity:.9;}
+.tk-time{opacity:.55;}
+.tk-pill{padding:2px 8px; border-radius:10px; font-weight:600; font-size:11px; background:var(--surface-3); }
+.tk-pill.open{color:var(--gold,#f5b301);}
+.tk-pill.resolved{color:var(--green,#22c55e);}
+.tk-pill.closed{opacity:.6;}
+.tk-dot{width:10px; height:10px; border-radius:50%; background:var(--danger,#ef4444); flex:none;}
+.tk-empty{text-align:center; padding:48px 24px; display:flex; flex-direction:column; align-items:center; gap:12px;}
+.tk-empty p{opacity:.65; margin:0; font-size:14px; line-height:1.5;}
+.tk-head{display:flex; align-items:center; gap:8px; padding:4px 0 12px; flex-wrap:wrap;}
+.tk-head .tk-topic{white-space:normal; flex:1 1 100%;}
+.tk-thread{display:flex; flex-direction:column; gap:8px; padding-bottom:16px;}
+.tk-msg{max-width:84%; padding:8px 12px; border-radius:16px; font-size:14px; line-height:1.45; white-space:pre-wrap; word-break:break-word;}
+.tk-msg .tk-who{display:block; font-size:11px; font-weight:700; opacity:.7; margin-bottom:2px;}
+.tk-msg time{display:block; font-size:11px; opacity:.55; margin-top:4px; text-align:right;}
+.tk-msg.user{align-self:flex-end; background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent))); color:#fff; border-bottom-right-radius:4px;}
+.tk-msg.support{align-self:flex-start; background:var(--surface-2); border:1px solid var(--border); border-bottom-left-radius:4px;}
+.tk-compose{display:flex; gap:8px; align-items:flex-end; position:sticky; bottom:0; padding:8px 0 16px; background:var(--bg);}
+.tk-compose textarea{
+  flex:1; min-height:44px; max-height:120px; resize:none; padding:12px 16px; font:inherit; font-size:14px;
+  background:var(--surface); color:inherit; border:1px solid var(--border); border-radius:16px; box-sizing:border-box;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.tk-compose textarea:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent);}
+.tk-send{width:44px; height:44px; border-radius:50%; border:0; cursor:pointer; flex:none; color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent))); display:flex; align-items:center; justify-content:center;
+  transition:transform .15s ease, opacity .15s ease;}
+.tk-send:hover{transform:scale(1.06);} .tk-send:active{transform:scale(.94);} .tk-send:disabled{opacity:.5; cursor:default;}
+.tk-send:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+.tk-closed-note{text-align:center; font-size:13px; opacity:.6; padding:8px 0 16px;}
+@media (prefers-reduced-motion:reduce){ .notif-badge{animation:none;} .tk-card,.tk-send{transition:none;} }
 </style>
 </head>
 <body>
@@ -1796,6 +1854,7 @@
       <div class="list-link" id="linkInvoiceAdmin" style="display:none;"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Выставить счёт</div><div class="r">›</div></div>
       <div class="section-label" style="margin-top:6px;">Поддержка</div>
       <div class="list-link" id="linkSupport"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>Написать в поддержку</div><div class="r">›</div></div>
+      <div class="list-link" id="linkMyTickets"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M9 11l2 2 4-4"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8"/></svg></span>Мои тикеты</div><div class="r"><span class="notif-badge" data-tk-badge hidden></span>›</div></div>
       <div class="list-link" id="linkReviews"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>Посмотреть отзывы</div><div class="r">›</div></div>
       <div class="list-link" id="linkOurChannel"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Наш канал</div><div class="r">›</div></div>
 
@@ -1867,10 +1926,20 @@
         <button class="btn-secondary" id="btnGoTicket">Создать тикет</button>
       </div>
 
+      <button class="btn-secondary" id="btnSupportHistory" style="margin-bottom:8px">История обращений <span class="notif-badge" data-tk-badge hidden></span></button>
       <button class="btn-ghost" id="btnSupportBack">Назад</button>
     </section>
 
     <!-- ===================== TICKET ===================== -->
+    <section class="view" data-view="tickets">
+      <div id="ticketsListBox"><div class="tk-list" id="ticketsList"></div></div>
+      <button class="btn-ghost" id="btnTicketsBack">Назад</button>
+    </section>
+    <section class="view" data-view="ticket-detail">
+      <div class="tk-head" id="tkHead"></div>
+      <div class="tk-thread" id="tkThread"></div>
+      <div id="tkFooter"></div>
+    </section>
     <section class="view" data-view="ticket">
       <div class="field" style="margin-top:0;">
         <label>Тема обращения</label>
@@ -2291,7 +2360,7 @@
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><span>Заказы</span>
     </div>
     <div class="tab" data-tab="profile">
-      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><span>Профиль</span>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="notif-badge" data-tk-badge hidden></span></div><span>Профиль</span>
     </div>
   </nav>
 
@@ -3840,6 +3909,8 @@ function viewTitle(v){
     'invoice-admin': 'Выставить счёт',
     'checkout': 'Подтверждение заказа',
     'order-detail': 'Чек заказа',
+    'tickets': 'Мои тикеты',
+    'ticket-detail': 'Тикет',
     'topup': 'Пополнение баланса',
     'ton-pay': 'Пополнение USDT (TON)'
   };
@@ -6593,6 +6664,122 @@ function watchForBalanceUpdate(){
   }, 6000);
 }
 
+
+/* ---------------- TICKET HISTORY ---------------- */
+const TK_STATUS = { open:'Ожидает ответа', resolved:'Решено', closed:'Закрыт' };
+state.tickets = [];
+async function ticketsCall(payload){
+  const initData = await waitForTelegramInitData();
+  if(!initData || !supabaseClient) throw new Error('no_auth');
+  const { data, error } = await invokeRegion('tickets', { body: { init_data: initData, ...payload } });
+  if(error || data?.error) throw new Error(error?.message || data?.error || 'unknown_error');
+  return data;
+}
+function setTicketBadges(n){
+  document.querySelectorAll('[data-tk-badge]').forEach(b=>{
+    if(n>0){ b.textContent = n>9 ? '9+' : String(n); b.hidden = false; }
+    else b.hidden = true;
+  });
+}
+async function refreshTicketsUnread(){
+  try{
+    const d = await ticketsCall({ action:'list' });
+    state.tickets = d.tickets || [];
+    setTicketBadges(d.unread || 0);
+    if(document.querySelector('.view.active[data-view="tickets"]')) renderTicketsList();
+  }catch(e){ /* тихо: функция может быть ещё не задеплоена */ }
+}
+function tkTime(iso){
+  const d = new Date(iso), now = new Date();
+  const hm = d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===now.toDateString()) return hm;
+  return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}) + ', ' + hm;
+}
+function renderTicketsList(){
+  const box = document.getElementById('ticketsList');
+  if(!state.tickets.length){
+    box.innerHTML = '<div class="tk-empty"><div class="tile tone-gold" style="width:64px;height:64px"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></div><h4>Обращений пока нет</h4><p>Здесь появятся ваши тикеты и ответы поддержки.</p><button class="btn-primary" id="btnTkEmptyNew">Создать тикет</button></div>';
+    document.getElementById('btnTkEmptyNew').addEventListener('click',()=>pushView('ticket',{sub:true,title:'Новый тикет'}));
+    return;
+  }
+  box.innerHTML = state.tickets.map(t=>{
+    const lm = t.last_message;
+    const prev = lm ? (lm.sender==='support' ? 'Поддержка: ' : 'Вы: ') + lm.body : '';
+    return '<div class="tk-card'+(t.user_unread?' unread':'')+'" tabindex="0" role="button" data-id="'+escapeHtml(t.id)+'">'
+      +'<div class="tk-card-top"><span class="tk-topic">'+escapeHtml(t.topic)+'</span>'+(t.user_unread?'<span class="tk-dot" aria-label="Новый ответ"></span>':'')+(t.ticket_number?'<span class="tk-num">'+escapeHtml(t.ticket_number)+'</span>':'')+'</div>'
+      +'<div class="tk-prev">'+escapeHtml(prev)+'</div>'
+      +'<div class="tk-card-bot"><span class="tk-pill '+escapeHtml(t.status)+'">'+(TK_STATUS[t.status]||'')+'</span><span class="tk-time">'+tkTime(t.updated_at)+'</span></div></div>';
+  }).join('');
+  box.querySelectorAll('.tk-card').forEach(c=>{
+    const go=()=>openTicket(c.dataset.id);
+    c.addEventListener('click',go);
+    c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
+  });
+}
+function openTicketsList(){
+  pushView('tickets',{sub:true,title:'Мои тикеты'});
+  renderTicketsList();
+  refreshTicketsUnread();
+}
+let currentTicketId = null;
+async function openTicket(id){
+  currentTicketId = id;
+  pushView('ticket-detail',{sub:true,title:'Тикет'});
+  document.getElementById('tkHead').innerHTML = '';
+  document.getElementById('tkThread').innerHTML = '<div class="tk-closed-note">Загрузка…</div>';
+  document.getElementById('tkFooter').innerHTML = '';
+  try{
+    const d = await ticketsCall({ action:'get', ticket_id:id });
+    if(currentTicketId!==id) return;
+    renderTicketThread(d.ticket, d.messages);
+    const t = state.tickets.find(x=>x.id===id); if(t) t.user_unread=false;
+    setTicketBadges(state.tickets.filter(x=>x.user_unread).length);
+  }catch(e){
+    document.getElementById('tkThread').innerHTML = '<div class="tk-closed-note">Не удалось загрузить тикет</div>';
+  }
+}
+function tkBubble(m){
+  return '<div class="tk-msg '+(m.sender==='support'?'support':'user')+'"><span class="tk-who">'+(m.sender==='support'?'Поддержка':'Вы')+'</span>'+escapeHtml(m.body)+'<time>'+tkTime(m.created_at)+'</time></div>';
+}
+function renderTicketThread(t, msgs){
+  document.getElementById('tkHead').innerHTML =
+    '<span class="tk-topic">'+escapeHtml(t.topic)+'</span><span class="tk-pill '+escapeHtml(t.status)+'">'+(TK_STATUS[t.status]||'')+'</span>'
+    +(t.ticket_number?'<span class="tk-num">'+escapeHtml(t.ticket_number)+'</span>':'')
+    +(t.order_number?'<span class="tk-num">· заказ '+escapeHtml(t.order_number)+'</span>':'');
+  const th = document.getElementById('tkThread');
+  th.innerHTML = msgs.map(tkBubble).join('');
+  const f = document.getElementById('tkFooter');
+  if(t.status!=='open'){ f.innerHTML='<div class="tk-closed-note">'+(t.status==='resolved'?'Вопрос решён':'Тикет закрыт')+' — писать в него больше нельзя. Нужна помощь — создайте новый тикет. Решённые и закрытые тикеты удаляются через 7 дней.</div>'; return; }
+  f.innerHTML='<div class="tk-compose"><textarea id="tkReplyText" rows="1" maxlength="2000" placeholder="Ваше сообщение…" aria-label="Сообщение"></textarea><button class="tk-send" id="tkSendBtn" aria-label="Отправить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></div>';
+  const ta=document.getElementById('tkReplyText');
+  ta.addEventListener('input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px'; });
+  document.getElementById('tkSendBtn').addEventListener('click',()=>sendTicketReply(t.id));
+  setTimeout(()=>{ th.lastElementChild && th.lastElementChild.scrollIntoView({block:'end'}); },0);
+}
+async function sendTicketReply(id){
+  const ta=document.getElementById('tkReplyText'), btn=document.getElementById('tkSendBtn');
+  const text=ta.value.trim(); if(!text||btn.disabled) return;
+  btn.disabled=true;
+  try{
+    const d = await ticketsCall({ action:'reply', ticket_id:id, message:text });
+    ta.value=''; ta.style.height='auto';
+    const th=document.getElementById('tkThread');
+    th.insertAdjacentHTML('beforeend', tkBubble(d.message));
+    th.lastElementChild.scrollIntoView({block:'end',behavior:'smooth'});
+  }catch(e){
+    showToast(String(e.message).includes('too_many')?'Слишком часто, подождите минуту':'Не удалось отправить сообщение');
+  }finally{ btn.disabled=false; }
+}
+(function initTicketHistory(){
+  const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
+  on('linkMyTickets', openTicketsList);
+  on('btnSupportHistory', openTicketsList);
+  on('btnTicketsBack', ()=>goBack());
+  setTimeout(refreshTicketsUnread, 1500);
+  setInterval(()=>{ if(document.visibilityState==='visible') refreshTicketsUnread(); }, 60000);
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refreshTicketsUnread(); });
+})();
+
 let lastBalanceCheckAt = 0;
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState !== 'visible') return;
@@ -7177,6 +7364,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const topic = document.getElementById('ticketTopic').dataset.value;
     const orderNum = document.getElementById('ticketOrder').value.trim();
 
+    try{
+      const chk = await ticketsCall({ action:'can_create' });
+      if(chk && chk.ok === false){
+        showToast('У вас уже есть открытый тикет. Дождитесь ответа — новый можно создать после «Решено».');
+        if(chk.active?.id){ goBack(); setTimeout(()=>openTicket(chk.active.id), 50); }
+        return;
+      }
+    }catch(e){ /* функция недоступна — не блокируем */ }
+
     const btn = document.getElementById('btnTicketSubmit');
     const prevText = btn.textContent;
     btn.textContent = 'Отправляем...';
@@ -7199,6 +7395,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('ticketOrder').value = '';
       document.getElementById('ticketMsg').value = '';
       showToast('Тикет отправлен' + (data?.ticket_number ? ` · ${data.ticket_number}` : ''));
+      ticketsCall({ action:'register', ticket_number: data?.ticket_number || null, topic: topic, order_number: orderNum || null, message: msg }).catch(()=>{});
       goBack();
     } catch (e) {
       console.error('create-ticket error:', e);
