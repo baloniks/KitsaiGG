@@ -1419,26 +1419,59 @@
 .list-link .r .notif-badge[hidden]{display:none;}
 @keyframes kgBadgePop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .tk-list{display:flex; flex-direction:column; gap:8px; padding:4px 0 16px;}
+/* --- список тикетов --- */
+.tk-toolbar{display:flex; align-items:center; gap:8px; margin:2px 0 6px;}
+.tk-seg{display:flex; flex:1; gap:2px; padding:3px; background:var(--surface); border:1px solid var(--border); border-radius:13px;}
+.tk-seg button{flex:1; border:0; background:transparent; color:var(--text-muted); font:600 12.5px var(--font-body,inherit);
+  padding:8px 4px; border-radius:10px; cursor:pointer; transition:background-color .15s ease,color .15s ease; white-space:nowrap;}
+.tk-seg button .n{opacity:.55; margin-left:4px; font-weight:500;}
+.tk-seg button.on{background:var(--surface-3); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.25);}
+.tk-seg button:focus-visible,.tk-new:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+.tk-new{width:42px; height:42px; flex:none; border:0; border-radius:13px; cursor:pointer; color:#fff; background:var(--grad-brand);
+  display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(24,68,192,.35); transition:transform .15s ease;}
+.tk-new:active{transform:scale(.93);}
 .tk-card{
-  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md,16px);
-  padding:12px 16px; cursor:pointer; position:relative;
+  --tk-c:var(--border);
+  display:flex; align-items:center; gap:12px; position:relative; overflow:hidden;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg,18px);
+  padding:14px 12px 14px 16px; cursor:pointer; box-shadow:var(--shadow-card);
   transition:border-color .15s ease, transform .15s ease, background-color .15s ease;
 }
-.tk-card:hover{border-color:var(--accent); background:var(--surface-2);}
-.tk-card:active{transform:scale(.99);}
-.tk-card:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
-.tk-card.unread{border-color:var(--danger,#ef4444);}
-.tk-card-top{display:flex; align-items:center; gap:8px; margin-bottom:4px;}
+.tk-card::before{content:''; position:absolute; left:0; top:12px; bottom:12px; width:3px; border-radius:0 3px 3px 0; background:var(--tk-c);}
+.tk-card.open{--tk-c:var(--gold);}
+.tk-card.resolved{--tk-c:var(--green);}
+.tk-card.closed{--tk-c:var(--text-faint);}
+.tk-card:hover{border-color:color-mix(in srgb,var(--tk-c) 55%,var(--border)); background:var(--surface-2);}
+.tk-card:active{transform:scale(.985);}
+.tk-card:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+.tk-card.unread{border-color:color-mix(in srgb,var(--danger) 70%,var(--border)); background:color-mix(in srgb,var(--danger) 6%,var(--surface));}
+.tk-ic{width:42px; height:42px; border-radius:14px; flex:none; display:flex; align-items:center; justify-content:center; position:relative;
+  color:var(--tk-c); background:color-mix(in srgb,var(--tk-c) 15%,transparent);}
+.tk-ic .tk-dot{position:absolute; top:-3px; right:-3px; box-shadow:0 0 0 2px var(--surface);}
+.tk-body{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px;}
+.tk-card-top{display:flex; align-items:center; gap:8px;}
 .tk-topic{font:700 15px/1.3 var(--font-display,inherit); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.tk-num{font:500 12px var(--font-mono,monospace); opacity:.6;}
-.tk-prev{font-size:13px; line-height:1.4; opacity:.75; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;}
-.tk-card-bot{display:flex; align-items:center; justify-content:space-between; margin-top:8px; font-size:12px; opacity:.9;}
-.tk-time{opacity:.55;}
-.tk-pill{padding:2px 8px; border-radius:10px; font-weight:600; font-size:11px; background:var(--surface-3); }
+.tk-num{font:500 11px var(--font-mono,monospace); color:var(--text-muted); background:var(--surface-3); padding:2px 7px; border-radius:7px; flex:none;}
+.tk-prev{font-size:13px; line-height:1.4; color:var(--text-muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;}
+.tk-prev .who{font-weight:600; color:var(--text);}
+.tk-prev .who.support{color:var(--accent-2);}
+.tk-eyebrow{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:var(--text-faint);}
+.tk-eyebrow .tk-id{font-family:var(--font-mono,monospace); letter-spacing:.02em; color:var(--text-muted);}
+.tk-card-bot{display:flex; align-items:center; margin-top:5px; font-size:12px;}
+.tk-time{color:var(--text-faint);}
+.tk-chev{color:var(--text-faint); flex:none; transition:transform .15s ease,color .15s ease;}
+.tk-card:hover .tk-chev{transform:translateX(2px); color:var(--text-muted);}
+.tk-pill{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-weight:600; font-size:11px; color:var(--text-muted);
+  background:color-mix(in srgb,currentColor 14%,transparent);}
+.tk-pill::before{content:''; width:6px; height:6px; border-radius:50%; background:currentColor;}
 .tk-pill.open{color:var(--gold,#f5b301);}
 .tk-pill.resolved{color:var(--green,#22c55e);}
-.tk-pill.closed{opacity:.6;}
+.tk-pill.closed{color:var(--text-muted);}
 .tk-dot{width:10px; height:10px; border-radius:50%; background:var(--danger,#ef4444); flex:none;}
+.tk-foot{text-align:center; font-size:12px; color:var(--text-faint); padding:6px 12px 0;}
+.tk-none{text-align:center; font-size:13px; color:var(--text-muted); padding:36px 12px;}
+@keyframes tkIn{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+.tk-anim .tk-card{animation:tkIn .35s ease both; animation-delay:calc(var(--i,0) * 45ms);}
 .tk-empty{text-align:center; padding:48px 24px; display:flex; flex-direction:column; align-items:center; gap:12px;}
 .tk-empty p{opacity:.65; margin:0; font-size:14px; line-height:1.5;}
 .tk-head{display:flex; align-items:center; gap:8px; padding:4px 0 12px; flex-wrap:wrap;}
@@ -1462,7 +1495,7 @@
 .tk-send:hover{transform:scale(1.06);} .tk-send:active{transform:scale(.94);} .tk-send:disabled{opacity:.5; cursor:default;}
 .tk-send:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
 .tk-closed-note{text-align:center; font-size:13px; opacity:.6; padding:8px 0 16px;}
-@media (prefers-reduced-motion:reduce){ .notif-badge{animation:none;} .tk-card,.tk-send{transition:none;} }
+@media (prefers-reduced-motion:reduce){ .notif-badge{animation:none;} .tk-card,.tk-send,.tk-chev{transition:none;} .tk-anim .tk-card{animation:none;} }
 </style>
 </head>
 <body>
@@ -6704,21 +6737,52 @@ function tkTime(iso){
   if(d.toDateString()===now.toDateString()) return hm;
   return d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}) + ', ' + hm;
 }
+const TK_ICONS = {
+  open:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  resolved:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
+  closed:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+};
+state.tkFilter = 'all';
+function startNewTicket(){
+  const act = state.tickets.find(x=>x.status==='open');
+  if(act){ showToast('У вас уже есть открытый тикет. Новый можно создать после «Решено».'); openTicket(act.id); return; }
+  pushView('ticket',{sub:true,title:'Новый тикет'});
+}
 function renderTicketsList(){
   const box = document.getElementById('ticketsList');
   if(!state.tickets.length){
     box.innerHTML = '<div class="tk-empty"><div class="tile tone-gold" style="width:64px;height:64px"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></div><h4>Обращений пока нет</h4><p>Здесь появятся ваши тикеты и ответы поддержки.</p><button class="btn-primary" id="btnTkEmptyNew">Создать тикет</button></div>';
-    document.getElementById('btnTkEmptyNew').addEventListener('click',()=>pushView('ticket',{sub:true,title:'Новый тикет'}));
+    document.getElementById('btnTkEmptyNew').addEventListener('click',startNewTicket);
     return;
   }
-  box.innerHTML = state.tickets.map(t=>{
+  const all = state.tickets;
+  const active = all.filter(t=>t.status==='open');
+  const done = all.filter(t=>t.status!=='open');
+  const f = state.tkFilter;
+  const list = f==='active' ? active : f==='done' ? done : all;
+  const seg = (id,label,n)=>'<button type="button" data-f="'+id+'" class="'+(f===id?'on':'')+'">'+label+'<span class="n">'+n+'</span></button>';
+  const chev = '<svg class="tk-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  const cards = list.map((t,i)=>{
     const lm = t.last_message;
-    const prev = lm ? (lm.sender==='support' ? 'Поддержка: ' : 'Вы: ') + lm.body : '';
-    return '<div class="tk-card'+(t.user_unread?' unread':'')+'" tabindex="0" role="button" data-id="'+escapeHtml(t.id)+'">'
-      +'<div class="tk-card-top"><span class="tk-topic">'+escapeHtml(t.topic)+'</span>'+(t.user_unread?'<span class="tk-dot" aria-label="Новый ответ"></span>':'')+(t.ticket_number?'<span class="tk-num">'+escapeHtml(t.ticket_number)+'</span>':'')+'</div>'
-      +'<div class="tk-prev">'+escapeHtml(prev)+'</div>'
-      +'<div class="tk-card-bot"><span class="tk-pill '+escapeHtml(t.status)+'">'+(TK_STATUS[t.status]||'')+'</span><span class="tk-time">'+tkTime(t.updated_at)+'</span></div></div>';
+    const prev = lm ? '<span class="who '+(lm.sender==='support'?'support':'')+'">'+(lm.sender==='support'?'Поддержка':'Вы')+':</span> '+escapeHtml(lm.body) : '';
+    const st = TK_ICONS[t.status] ? t.status : 'open';
+    return '<div class="tk-card '+st+(t.user_unread?' unread':'')+'" style="--i:'+i+'" tabindex="0" role="button" data-id="'+escapeHtml(t.id)+'">'
+      +'<div class="tk-ic">'+TK_ICONS[st]+(t.user_unread?'<span class="tk-dot" aria-label="Новый ответ"></span>':'')+'</div>'
+      +'<div class="tk-body">'
+        +'<div class="tk-eyebrow"><span class="tk-id">'+escapeHtml(t.ticket_number||'')+'</span><span class="tk-time">'+tkTime(t.updated_at)+'</span></div>'
+        +'<div class="tk-card-top"><span class="tk-topic">'+escapeHtml(t.topic)+'</span></div>'
+        +'<div class="tk-prev">'+prev+'</div>'
+        +'<div class="tk-card-bot"><span class="tk-pill '+escapeHtml(st)+'">'+(TK_STATUS[st]||'')+'</span></div>'
+      +'</div>'+chev+'</div>';
   }).join('');
+  box.innerHTML =
+    '<div class="tk-toolbar"><div class="tk-seg" role="tablist">'
+      +seg('all','Все',all.length)+seg('active','Активные',active.length)+seg('done','Завершённые',done.length)
+    +'</div><button type="button" class="tk-new" id="btnTkNew" aria-label="Новый тикет"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>'
+    +(cards || '<div class="tk-none">В этом разделе пока ничего нет</div>')
+    +(done.length ? '<div class="tk-foot">Решённые и закрытые тикеты удаляются через 7 дней</div>' : '');
+  box.querySelectorAll('.tk-seg button').forEach(b=>b.addEventListener('click',()=>{ state.tkFilter=b.dataset.f; renderTicketsList(); }));
+  document.getElementById('btnTkNew').addEventListener('click',startNewTicket);
   box.querySelectorAll('.tk-card').forEach(c=>{
     const go=()=>openTicket(c.dataset.id);
     c.addEventListener('click',go);
@@ -6727,6 +6791,8 @@ function renderTicketsList(){
 }
 function openTicketsList(){
   pushView('tickets',{sub:true,title:'Мои тикеты'});
+  const lb = document.getElementById('ticketsList');
+  lb.classList.add('tk-anim'); setTimeout(()=>lb.classList.remove('tk-anim'), 900);
   renderTicketsList();
   refreshTicketsUnread();
 }
