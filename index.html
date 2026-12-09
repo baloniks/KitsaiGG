@@ -900,6 +900,7 @@
   .tone-green {--t:56,217,155;}
   .tone-gold  {--t:245,184,67;}
   .tone-violet{--t:167,139,250;}
+  .tone-cyan  {--t:34,211,238;}
   .tone-pink  {--t:244,114,182;}
   .tile{
     --ts:44px;
@@ -4737,7 +4738,11 @@ const ICONS = {
   shield:  '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
 };
-const TONES = ['blue','green','gold','violet','pink'];
+const TONES = ['blue','green','gold','violet','pink','cyan'];
+// Палитра каталога (разделы, инструкции, услуги): холодная гамма бренда — синий → циан → фиолетовый.
+// Старые значения accent из базы (green/gold) подменяются здесь, тон-классы green/gold в других местах не затронуты.
+const CATALOG_TONE_MAP = { green:'cyan', gold:'violet' };
+function catTone(t){ return CATALOG_TONE_MAP[t] || t; }
 function toneOf(t){ return TONES.includes(t) ? t : 'blue'; }
 
 // Содержимое плитки: фото (image_url) → иконка 'icon:имя' → эмодзи → иконка по умолчанию.
@@ -4923,9 +4928,9 @@ function renderCatalogView(){
     hub.innerHTML = '';
     CATALOG_SECTIONS.forEach(sec => {
       const card = document.createElement('div');
-      card.className = 'hub-card tone-' + toneOf(sec.accent);
+      card.className = 'hub-card tone-' + toneOf(catTone(sec.accent));
       const n = sectionCount(sec.id);
-      card.innerHTML = tileHtml(sec.glyph, sec.imageUrl, sec.accent, 62) +
+      card.innerHTML = tileHtml(sec.glyph, sec.imageUrl, catTone(sec.accent), 62) +
         `<div class="hub-txt"><h3>${escapeHtml(sec.title)}</h3>${sec.sub ? `<p>${escapeHtml(sec.sub)}</p>` : ''}</div>` +
         `<div class="hub-meta">${n > 0 ? `<span class="hub-count">${n}</span>` : ''}<span class="hub-go">›</span></div>`;
       card.addEventListener('click', () => selectCatalogSection(sec.id));
@@ -5084,7 +5089,7 @@ function catTagHtml(e){
   const sec = CATALOG_SECTIONS.find(c => c.id === secId) || {};
   const g = String(sec.glyph || '');
   const icon = g.startsWith('icon:') && ICONS[g.slice(5)] ? ICONS[g.slice(5)] : '<circle cx="12" cy="12" r="4"/>';
-  return `<div class="cat-tag tone-${toneOf(sec.accent)}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><i>${escapeHtml(e.tag)}</i></div>`;
+  return `<div class="cat-tag tone-${toneOf(catTone(sec.accent))}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><i>${escapeHtml(e.tag)}</i></div>`;
 }
 
 function renderCatalogList(){
@@ -5128,7 +5133,7 @@ function renderCatalogList(){
     } else {
       const x = e.kind === 'guide' ? e.guide : e.offer;
       row.innerHTML = `
-        ${tileHtml(x.glyph, x.imageUrl, x.accent)}
+        ${tileHtml(x.glyph, x.imageUrl, catTone(x.accent))}
         <div class="info">${tag}<h4>${escapeHtml(x.title)}</h4><span>${escapeHtml(x.sub)}</span></div>
         ${entryPriceHtml(x)}
         <div class="go">›</div>`;
@@ -5150,7 +5155,7 @@ function fillList(boxId, title, items, withDot){
 
 function openOffer(o){
   state.currentOffer = o;
-  document.getElementById('offerGlyph').innerHTML = tileHtml(o.glyph, o.imageUrl, o.accent, 68);
+  document.getElementById('offerGlyph').innerHTML = tileHtml(o.glyph, o.imageUrl, catTone(o.accent), 68);
   document.getElementById('offerTitle').textContent = o.title;
   document.getElementById('offerPrice').textContent = entryPriceText(o);
   setPriceSub('offerPriceSub', entryRubText(o));
@@ -5188,7 +5193,7 @@ function openOffer(o){
 
 function openGuide(g){
   state.currentGuide = g;
-  document.getElementById('guideGlyph').innerHTML = tileHtml(g.glyph, g.imageUrl, g.accent, 68);
+  document.getElementById('guideGlyph').innerHTML = tileHtml(g.glyph, g.imageUrl, catTone(g.accent), 68);
   document.getElementById('guideTitle').textContent = g.title;
   document.getElementById('guidePrice').textContent = entryPriceText(g);
   setPriceSub('guidePriceSub', entryRubText(g));
