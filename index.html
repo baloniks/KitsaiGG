@@ -6213,6 +6213,19 @@ function fmtDateFrom(iso){
 // возвращены (без отдельного статуса "возврат оформлен").
 // Любое другое/пустое значение (например 'processing') считаем ещё не завершённым
 // заказом и показываем "Обрабатывается".
+// Время обработки по умолчанию (мин), если для заказа не задано ни у поставщика, ни у товара.
+const ORDER_ETA_DEFAULT_MIN = 30;
+
+// 15 -> «15 мин», 60 -> «1 ч», 90 -> «1 ч 30 мин», 1440 -> «1 дня», 2880 -> «2 дней»
+function fmtEtaMinutes(m){
+  m = Math.round(Number(m) || 0);
+  if(m < 60) return m + ' мин';
+  if(m < 1440){ const h = Math.floor(m / 60), r = m % 60; return h + ' ч' + (r ? ' ' + r + ' мин' : ''); }
+  const d = Math.round(m / 1440);
+  const w = (d % 10 === 1 && d % 100 !== 11) ? 'дня' : 'дней';
+  return d + ' ' + w;
+}
+
 function orderStatusMeta(status){
   const map = {
     completed: { label:'Выполнен', badgeClass:'', stampClass:'', stampText:'✓ ОПЛАЧЕНО · ВЫПОЛНЕНО' },
@@ -6262,6 +6275,8 @@ async function loadOrders(){
       status: row.status || 'processing',
       // Причина отмены — колонка purchases.cancel_reason (get-orders должен её отдавать)
       cancelReason: String(row.cancel_reason ?? row.cancellation_reason ?? row.admin_note ?? '').trim() || null,
+      // Время обработки в минутах: purchases.processing_minutes (в БД заполняется из поставщика/товара, см. processing_time.sql)
+      processingMinutes: (row.processing_minutes != null && Number(row.processing_minutes) > 0) ? Number(row.processing_minutes) : null,
       isInvoice: !!(row.invoice_id || row.invoice_code || row.is_invoice || row.source === 'invoice'),
       reviewDismissed: !!row.review_dismissed,
       createdAt: row.created_at,
@@ -6352,6 +6367,10 @@ function orderReceiptHTML(o){
   const seed = String(o.id || '').replace(/[^0-9a-f]/gi,'');
   const barH = i => 8 + (parseInt(seed[i % (seed.length || 1)] || '0', 16) || 0) * 14 / 15;
   const kind = isCancelled ? 'cancelled' : (o.status === 'completed' ? 'ok' : 'processing');
+  // Время обработки: у заказа своё (поставщик > товар), иначе общее по умолчанию
+  const etaMin = o.processingMinutes || ORDER_ETA_DEFAULT_MIN;
+  const overdue = o.createdAt && (Date.now() - new Date(o.createdAt).getTime()) > etaMin * 60000;
+  const etaSub = overdue ? 'Дольше обычного · напишите в поддержку' : 'Обычно до ' + fmtEtaMinutes(etaMin);
   const ICONS = {
     ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     cancelled: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -6360,7 +6379,7 @@ function orderReceiptHTML(o){
   const TEXT = {
     ok:         ['Заказ выполнен',      'Оплачено'],
     cancelled:  ['Заказ отменён',       'Средства возвращены'],
-    processing: ['Заказ обрабатывается', 'Обычно до 30 минут']
+    processing: ['Заказ обрабатывается', etaSub]
   }[kind];
   const statusBox = `
     <div class="status-box is-${kind === 'ok' ? 'ok' : kind}" role="status">
