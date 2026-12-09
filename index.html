@@ -1784,6 +1784,25 @@
   .as-foot button{background:none; border:0; color:var(--accent-2); font:600 12px var(--font-body); cursor:pointer; padding:6px 0;}
   .as-foot button:disabled{opacity:.5; cursor:default;}
   .as-hero.err .as-big{color:var(--text-faint);}
+  .as-sub{font-size:12.5px; color:var(--text-muted); margin-top:10px;}
+  .as-sub b{color:var(--text); font-weight:600;}
+  .as-hero .as-big{color:var(--gold);}
+  .as-hero.err .as-big{color:var(--text-faint);}
+  .as-card.bad .n{color:var(--danger);}
+  .as-chart{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:12px 12px 8px; margin-bottom:6px;}
+  .as-chart-title{font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); font-family:var(--font-mono); margin-bottom:10px;}
+  .as-bars{display:flex; align-items:flex-end; gap:3px; height:84px;}
+  .as-bar{flex:1; min-width:2px; border-radius:3px 3px 0 0; background:var(--grad-brand); min-height:2px;}
+  .as-bar.zero{background:var(--surface-3);}
+  .as-bar-lbls{display:flex; justify-content:space-between; font-size:10px; color:var(--text-faint); margin-top:6px; font-family:var(--font-mono);}
+  .as-top{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); overflow:hidden;}
+  .as-top-row{display:flex; align-items:center; gap:10px; padding:11px 13px; font-size:13px;}
+  .as-top-row + .as-top-row{border-top:1px solid var(--border);}
+  .as-top-row .rk{flex:none; width:20px; font-family:var(--font-mono); color:var(--text-faint); font-size:12px;}
+  .as-top-row .nm{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .as-top-row .ct{flex:none; color:var(--text-muted); font-size:11.5px;}
+  .as-top-row .sm{flex:none; font-family:var(--font-mono); font-weight:600; color:var(--gold); font-size:12.5px;}
+  .as-empty{padding:14px; text-align:center; font-size:12px; color:var(--text-faint);}
 </style>
 </head>
 <body>
@@ -2286,16 +2305,34 @@
         <button type="button" class="as-pill" data-p="week" role="tab" aria-selected="false">Неделя</button>
         <button type="button" class="as-pill" data-p="month" role="tab" aria-selected="false">Месяц</button>
       </div>
-      <div class="as-hero">
+      <div class="as-hero" id="asHero">
         <div class="as-eyebrow" id="asPeriodLbl">Сегодня</div>
-        <div class="as-big" id="asUsers">—</div>
-        <div class="as-cap">пользователей зашло в приложение</div>
+        <div class="as-big" id="asRevenue">—</div>
+        <div class="as-cap">сумма продаж</div>
+        <div class="as-sub"><b id="asOrders">—</b> продаж · средний чек <b id="asAvg">—</b></div>
       </div>
+      <div class="as-chart" id="asChartBox" style="display:none;">
+        <div class="as-chart-title">Продажи по времени</div>
+        <div class="as-bars" id="asBars"></div>
+      </div>
+      <div class="section-label">Аудитория</div>
       <div class="as-grid">
+        <div class="as-card"><div class="n" id="asUsers">—</div><div class="l">зашли</div></div>
         <div class="as-card"><div class="n" id="asNew">—</div><div class="l">новых</div></div>
-        <div class="as-card"><div class="n" id="asOrders">—</div><div class="l">заказов</div></div>
-        <div class="as-card gold"><div class="n" id="asRevenue">—</div><div class="l">заработок</div></div>
+        <div class="as-card"><div class="n" id="asBuyers">—</div><div class="l">покупателей</div></div>
       </div>
+      <div class="section-label">Деньги</div>
+      <div class="as-grid">
+        <div class="as-card"><div class="n" id="asConv">—</div><div class="l">конверсия</div></div>
+        <div class="as-card gold"><div class="n" id="asTopups">—</div><div class="l">пополнения</div></div>
+        <div class="as-card"><div class="n" id="asPending">—</div><div class="l">в обработке</div></div>
+      </div>
+      <div class="as-grid" style="margin-top:8px; grid-template-columns:1fr 1fr;">
+        <div class="as-card bad"><div class="n" id="asRefundN">—</div><div class="l">возвраты / отмены</div></div>
+        <div class="as-card bad"><div class="n" id="asRefundSum">—</div><div class="l">сумма возвратов</div></div>
+      </div>
+      <div class="section-label">Топ товаров</div>
+      <div class="as-top" id="asTop"><div class="as-empty">Нет данных</div></div>
       <div class="as-foot"><span id="asUpdated">Загрузка...</span><button type="button" id="asRefresh">Обновить</button></div>
       <button class="btn-ghost" id="asBackBtn">Назад</button>
     </section>
@@ -5516,31 +5553,81 @@ async function payInvoice(){
 
 // ===================== АДМИН-ПАНЕЛЬ: СТАТИСТИКА =====================
 // Бэкенд: Edge Function 'invoice', action 'admin_analytics', body { period: 'day'|'week'|'month' }.
-// Ответ: { users, new_users, orders, revenue_usd }. Админ-права проверяются на сервере.
+// Ответ (все поля необязательны, нет поля — на экране прочерк):
+// { users, new_users, buyers, orders, revenue_usd, avg_check_usd, topups_usd,
+//   pending, refunds_count, refunds_usd,
+//   top_products:[{title,count,revenue_usd}], series:[{label,revenue_usd}] }
 const AS_LABELS = { day:'Сегодня', week:'За 7 дней', month:'За 30 дней' };
 state.asPeriod = 'day'; state.asReq = 0;
-function asNum(v){ return (v==null || isNaN(Number(v))) ? '—' : fmtNum(Number(v)); }
+function asNum(v){ return (v==null || v==='' || isNaN(Number(v))) ? '—' : fmtNum(Number(v)); }
+function asMoney(v){ return (v==null || v==='' || isNaN(Number(v))) ? '—' : fmtNum(Math.round(Number(v)*100)/100) + ' $'; }
+function asSet(id, v){ document.getElementById(id).textContent = v; }
+function asRenderTop(list){
+  const box = document.getElementById('asTop'); box.textContent = '';
+  if(!Array.isArray(list) || !list.length){
+    const e = document.createElement('div'); e.className = 'as-empty'; e.textContent = 'Нет данных'; box.appendChild(e); return;
+  }
+  list.slice(0,5).forEach((p,i) => {
+    const row = document.createElement('div'); row.className = 'as-top-row';
+    [['rk', String(i+1)], ['nm', p.title || p.name || '—'], ['ct', '× ' + asNum(p.count ?? p.orders)], ['sm', asMoney(p.revenue_usd ?? p.revenue)]]
+      .forEach(([c,txt]) => { const s = document.createElement('span'); s.className = c; s.textContent = txt; row.appendChild(s); });
+    box.appendChild(row);
+  });
+}
+function asRenderChart(series){
+  const box = document.getElementById('asChartBox'), bars = document.getElementById('asBars');
+  bars.textContent = '';
+  box.querySelectorAll('.as-bar-lbls').forEach(n => n.remove());
+  if(!Array.isArray(series) || series.length < 2){ box.style.display = 'none'; return; }
+  const vals = series.map(s => Number(s.revenue_usd ?? s.revenue ?? 0) || 0);
+  const max = Math.max(...vals, 0);
+  vals.forEach((v,i) => {
+    const d = document.createElement('div'); d.className = 'as-bar' + (v > 0 ? '' : ' zero');
+    d.style.height = (max > 0 ? Math.max(3, Math.round(v / max * 100)) : 3) + '%';
+    d.title = (series[i].label || '') + ': ' + asMoney(v);
+    bars.appendChild(d);
+  });
+  const l = document.createElement('div'); l.className = 'as-bar-lbls';
+  const f = document.createElement('span'); f.textContent = series[0].label || '';
+  const e = document.createElement('span'); e.textContent = series[series.length-1].label || '';
+  l.appendChild(f); l.appendChild(e); box.appendChild(l);
+  box.style.display = '';
+}
 async function asLoad(){
   const period = state.asPeriod, req = ++state.asReq;
-  const hero = document.querySelector('.as-hero'), btn = document.getElementById('asRefresh');
-  document.getElementById('asPeriodLbl').textContent = AS_LABELS[period];
-  btn.disabled = true; document.getElementById('asUpdated').textContent = 'Загрузка...';
+  const hero = document.getElementById('asHero'), btn = document.getElementById('asRefresh');
+  asSet('asPeriodLbl', AS_LABELS[period]);
+  btn.disabled = true; asSet('asUpdated', 'Загрузка...');
   const res = await invoiceCall({ action:'admin_analytics', period });
   if(req !== state.asReq) return; // уже выбран другой период
   btn.disabled = false;
   if(res.error){
     hero.classList.add('err');
-    ['asUsers','asNew','asOrders','asRevenue'].forEach(id => document.getElementById(id).textContent = '—');
-    document.getElementById('asUpdated').textContent = res.error === 'forbidden' ? 'Нет доступа' : 'Не удалось загрузить данные';
+    ['asRevenue','asOrders','asAvg','asUsers','asNew','asBuyers','asConv','asTopups','asPending','asRefundN','asRefundSum'].forEach(id => asSet(id, '—'));
+    asRenderTop(null); asRenderChart(null);
+    asSet('asUpdated', res.error === 'forbidden' ? 'Нет доступа' : 'Не удалось загрузить данные');
     return;
   }
   hero.classList.remove('err');
-  document.getElementById('asUsers').textContent = asNum(res.users ?? res.visitors ?? res.active_users);
-  document.getElementById('asNew').textContent = asNum(res.new_users);
-  document.getElementById('asOrders').textContent = asNum(res.orders);
-  const rev = res.revenue_usd ?? res.revenue ?? res.earned;
-  document.getElementById('asRevenue').textContent = rev == null ? '—' : asNum(rev) + ' $';
-  document.getElementById('asUpdated').textContent = 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const orders = res.orders ?? res.sales_count;
+  const revenue = res.revenue_usd ?? res.revenue ?? res.earned;
+  const users = res.users ?? res.visitors ?? res.active_users;
+  const avg = res.avg_check_usd ?? ((orders > 0 && revenue != null) ? Number(revenue) / Number(orders) : null);
+  const conv = (users > 0 && res.buyers != null) ? Math.round(Number(res.buyers) / Number(users) * 1000) / 10 + '%' : '—';
+  asSet('asRevenue', asMoney(revenue));
+  asSet('asOrders', asNum(orders));
+  asSet('asAvg', asMoney(avg));
+  asSet('asUsers', asNum(users));
+  asSet('asNew', asNum(res.new_users));
+  asSet('asBuyers', asNum(res.buyers));
+  asSet('asConv', conv);
+  asSet('asTopups', asMoney(res.topups_usd));
+  asSet('asPending', asNum(res.pending));
+  asSet('asRefundN', asNum(res.refunds_count));
+  asSet('asRefundSum', asMoney(res.refunds_usd));
+  asRenderTop(res.top_products);
+  asRenderChart(res.series);
+  asSet('asUpdated', 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
 }
 function asSetPeriod(p){
   state.asPeriod = p;
