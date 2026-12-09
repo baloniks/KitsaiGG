@@ -6723,12 +6723,21 @@ function setTicketBadges(n){
     else b.hidden = true;
   });
 }
-async function refreshTicketsUnread(){
+let tkLastRefresh = 0;
+async function refreshTicketsUnread(full){
+  tkLastRefresh = Date.now();
   try{
-    const d = await ticketsCall({ action:'list' });
-    state.tickets = d.tickets || [];
-    setTicketBadges(d.unread || 0);
-    if(document.querySelector('.view.active[data-view="tickets"]')) renderTicketsList();
+    const onList = !!document.querySelector('.view.active[data-view="tickets"]');
+    if(full === true || onList){
+      const d = await ticketsCall({ action:'list' });
+      state.tickets = d.tickets || [];
+      setTicketBadges(d.unread || 0);
+      if(onList) renderTicketsList();
+    }else{
+      // фоновый опрос: только счётчик для красного кружка, без списка и сообщений
+      const d = await ticketsCall({ action:'unread' });
+      setTicketBadges(d.unread || 0);
+    }
   }catch(e){ /* тихо: функция может быть ещё не задеплоена */ }
 }
 function tkTime(iso){
@@ -6794,7 +6803,7 @@ function openTicketsList(){
   const lb = document.getElementById('ticketsList');
   lb.classList.add('tk-anim'); setTimeout(()=>lb.classList.remove('tk-anim'), 900);
   renderTicketsList();
-  refreshTicketsUnread();
+  refreshTicketsUnread(true);
 }
 let currentTicketId = null;
 async function openTicket(id){
@@ -6853,7 +6862,7 @@ async function sendTicketReply(t){
       th.insertAdjacentHTML('beforeend', tkBubble(d.message));
       th.lastElementChild.scrollIntoView({block:'end',behavior:'smooth'});
     }
-    refreshTicketsUnread();
+    refreshTicketsUnread(true);
   }catch(e){
     const m=String(e.message);
     if(m.includes('wait_for_support')){ lock(); showToast('Дождитесь ответа оператора или напишите ему в личные сообщения'); return; }
@@ -6869,9 +6878,11 @@ async function sendTicketReply(t){
   on('linkMyTickets', openTicketsList);
   on('btnSupportHistory', openTicketsList);
   on('btnTicketsBack', ()=>goBack());
-  setTimeout(refreshTicketsUnread, 1500);
-  setInterval(()=>{ if(document.visibilityState==='visible') refreshTicketsUnread(); }, 60000);
-  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refreshTicketsUnread(); });
+  setTimeout(()=>refreshTicketsUnread(true), 1500);
+  setInterval(()=>{ if(document.visibilityState==='visible') refreshTicketsUnread(); }, 120000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible' && Date.now()-tkLastRefresh > 30000) refreshTicketsUnread();
+  });
 })();
 
 let lastBalanceCheckAt = 0;
@@ -7464,15 +7475,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const topic = document.getElementById('ticketTopic').dataset.value;
     const orderNum = document.getElementById('ticketOrder').value.trim();
 
-    try{
-      const chk = await ticketsCall({ action:'can_create' });
-      if(chk && chk.ok === false){
-        showToast('У вас уже есть открытый тикет. Дождитесь ответа — новый можно создать после «Решено».');
-        if(chk.active?.id){ goBack(); setTimeout(()=>openTicket(chk.active.id), 50); }
-        return;
-      }
-    }catch(e){ /* функция недоступна — не блокируем */ }
-
     const btn = document.getElementById('btnTicketSubmit');
     const prevText = btn.textContent;
     btn.textContent = 'Отправляем...';
@@ -7506,7 +7508,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('ticketOrder').value = '';
       document.getElementById('ticketMsg').value = '';
       showToast('Тикет отправлен' + (data?.ticket_number ? ` · ${data.ticket_number}` : ''));
-      ticketsCall({ action:'register', ticket_number: data?.ticket_number || null, topic: topic, order_number: orderNum || null, message: msg }).catch(()=>{});
+      refreshTicketsUnread(true);
       goBack();
     } catch (e) {
       console.error('create-ticket error:', e);
