@@ -1063,7 +1063,7 @@
     background:var(--grad-gold);
   }
   .warning-box .ico{display:none;}
-  .warning-box > div:not(.ico){flex:1; min-width:0; padding-top:1px;}
+  .warning-box > div:not(.ico){flex:1; min-width:0; padding-top:5px;} /* 5px = (30px иконка − 20px строка) / 2: первая строка по центру «!» */
   .warning-box strong{color:var(--gold);}
 
   /* ---- Заголовок-предупреждение над описанием ---- */
@@ -3854,9 +3854,14 @@ function renderRateProduct(cat){
         const range = next
           ? `${t.minQty.toLocaleString('ru-RU')}–${(next.minQty - 1).toLocaleString('ru-RU')}`
           : `от ${t.minQty.toLocaleString('ru-RU')}`;
-        const save = base > 0 ? Math.round((1 - t.rate / base) * 100) : 0;
+        // Точный процент (без округления до целого): 0,016 → 0,0158 это −1,3%, а не −1%
+        const savePct = base > 0 ? (1 - t.rate / base) * 100 : 0;
+        const saveTxt = savePct <= 0 ? '' : (() => {
+          const r = savePct >= 10 ? Math.round(savePct) : Math.round(savePct * 10) / 10;
+          return r <= 0 ? '<0,1' : String(r).replace('.', ',');
+        })();
         const isBest = i === cfg.tiers.length - 1 && cfg.tiers.length > 1;
-        const badge = i > 0 && save > 0 ? `<span class="rt-save">−${save}%</span>` : `<span class="rt-save base">база</span>`;
+        const badge = i > 0 && saveTxt ? `<span class="rt-save">−${saveTxt}%</span>` : `<span class="rt-save base">база</span>`;
         return `<div class="rate-tier${isBest ? ' best' : ''}" data-min="${t.minQty}" data-max="${next ? next.minQty - 1 : ''}">
           <span class="rt-mark"></span>
           <span class="rt-range">${range} ${escapeHtml(unit)}</span>
