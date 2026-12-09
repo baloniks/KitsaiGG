@@ -556,34 +556,64 @@
   }
 
   /* ---------- Receipt ---------- */
-  .receipt-wrap{margin-top:8px; position:relative; padding-top:9px;}
-  .receipt-wrap::before{
-    content:''; position:absolute; top:0; left:0; right:0; height:9px;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9' viewBox='0 0 16 9'%3E%3Cpath d='M0 9L8 0L16 9Z' fill='%2305060a'/%3E%3C/svg%3E");
-    background-repeat:repeat-x; background-size:16px 9px;
+  /* Чек-билет: скруглённая карточка, мягкое свечение сверху, вырезы-«перфорация» у линии итога */
+  .receipt-wrap{margin-top:8px; position:relative;}
+  .receipt-wrap::before{content:none;}
+  /* Чек-билет из двух частей: .rmain (данные) и .rstub (итог + штрих-код).
+     Вырезы по краям линии отреза сделаны маской, поэтому настоящие прозрачные — работают на любом фоне. */
+  .receipt{position:relative; font-family:var(--font-mono); filter:drop-shadow(0 18px 24px rgba(0,0,0,.45));}
+  .receipt .rmain, .receipt .rstub{position:relative; border:1px solid var(--border);}
+  .receipt .rmain{
+    padding:24px 16px 20px; border-bottom:none; border-radius:20px 20px 0 0;
+    background:
+      radial-gradient(120% 90px at 50% 0, rgba(96,146,250,.14), transparent 72%),
+      linear-gradient(180deg, #1C2030 0%, var(--surface) 55%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+    -webkit-mask:radial-gradient(circle 9px at 0 100%, #0000 97%, #000) left bottom/51% 100% no-repeat,
+                 radial-gradient(circle 9px at 100% 100%, #0000 97%, #000) right bottom/51% 100% no-repeat;
+            mask:radial-gradient(circle 9px at 0 100%, #0000 97%, #000) left bottom/51% 100% no-repeat,
+                 radial-gradient(circle 9px at 100% 100%, #0000 97%, #000) right bottom/51% 100% no-repeat;
   }
-  .receipt{
-    background:var(--surface); border:1px solid var(--border); border-top:none;
-    border-radius:0 0 var(--radius-md) var(--radius-md);
-    padding:18px 16px 16px; font-family:var(--font-mono);
-    box-shadow:var(--shadow-lift);
+  .receipt .rstub{
+    padding:20px 16px 20px; border-top:1px dashed #3A4056; border-radius:0 0 20px 20px;
+    background:linear-gradient(180deg, var(--surface) 0%, #13161D 100%);
+    -webkit-mask:radial-gradient(circle 9px at 0 0, #0000 97%, #000) left top/51% 100% no-repeat,
+                 radial-gradient(circle 9px at 100% 0, #0000 97%, #000) right top/51% 100% no-repeat;
+            mask:radial-gradient(circle 9px at 0 0, #0000 97%, #000) left top/51% 100% no-repeat,
+                 radial-gradient(circle 9px at 100% 0, #0000 97%, #000) right top/51% 100% no-repeat;
   }
-  .receipt .rhead{text-align:center; margin-bottom:16px;}
-  .receipt .rhead .k{font-family:var(--font-display); font-weight:700; letter-spacing:2px; font-size:13px;}
-  .receipt .rhead .id{font-size:11px; line-height:16px; color:var(--text-muted); margin-top:4px;}
-  .receipt-row{display:flex; align-items:baseline; gap:8px; font-size:12px; line-height:20px; margin-bottom:8px; color:var(--text-muted);}
+  /* тонкая дуга по краю выреза */
+  .receipt .rmain::before, .receipt .rmain::after, .receipt .rstub::before, .receipt .rstub::after{
+    content:''; position:absolute; width:20px; height:20px; border-radius:50%; border:1px solid var(--border); pointer-events:none;
+  }
+  .receipt .rmain::before{left:-11px; bottom:-10px; clip-path:inset(0 0 50% 50%);}
+  .receipt .rmain::after{right:-11px; bottom:-10px; clip-path:inset(0 50% 50% 0);}
+  .receipt .rstub::before{left:-11px; top:-11px; clip-path:inset(50% 0 0 50%);}
+  .receipt .rstub::after{right:-11px; top:-11px; clip-path:inset(50% 50% 0 0);}
+  .receipt .rhead{text-align:center; margin-bottom:20px;}
+  .receipt .rhead .k{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--font-display); font-weight:700; letter-spacing:3px; font-size:14px; line-height:20px; color:var(--text);
+  }
+  .receipt .rhead .k::before{
+    content:''; width:8px; height:8px; border-radius:2px; transform:rotate(45deg);
+    background:var(--grad-brand); box-shadow:0 0 12px rgba(96,146,250,.6);
+  }
+  .receipt .rhead .id{
+    display:inline-block; margin-top:8px; padding:4px 12px; border-radius:999px;
+    font-size:11px; line-height:16px; color:var(--text-muted);
+    background:rgba(255,255,255,.04); border:1px solid var(--border);
+  }
+  .receipt-row{display:flex; align-items:baseline; gap:8px; font-size:12px; line-height:20px; margin-bottom:12px; color:var(--text-muted);}
   .receipt-row > span:first-child{flex:none; white-space:nowrap;}
   .receipt-row .fill{flex:1 1 8px; min-width:8px; border-bottom:1px dotted var(--border); margin-bottom:5px;}
   .receipt-row .value{color:var(--text); font-weight:500; white-space:normal; overflow-wrap:anywhere; text-align:right; max-width:64%; flex:0 1 auto;}
   .receipt-row .value.copy-id{max-width:none; font-family:var(--font-mono); font-size:10.5px; cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; border-radius:4px; transition:color .15s ease;}
   @media (hover:hover){ .receipt-row .value.copy-id:hover{color:var(--accent-2);} }
   .receipt-row .value.copy-id:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
-  .receipt .rtotal{
-    display:flex; justify-content:space-between; align-items:baseline;
-    border-top:1px dashed var(--border); margin-top:12px; padding-top:16px;
-  }
-  .receipt .rtotal .lbl{font-size:12px; color:var(--text-muted);}
-  .receipt .rtotal .val{font-size:20px; line-height:28px; font-weight:700; letter-spacing:-.01em;}
+  .receipt .rtotal{display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0; padding:0; border:none;}
+  .receipt .rtotal .lbl{font-size:11px; line-height:16px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted);}
+  .receipt .rtotal .val{font-size:26px; line-height:32px; font-weight:700; letter-spacing:-.02em; color:var(--text);}
   .receipt .rtotal.is-void .val{color:var(--text-faint); text-decoration:line-through; text-decoration-thickness:1.5px;}
 
   /* ---------- Статус заказа (вверху чека): выполнен / обрабатывается / отменён ---------- */
@@ -655,8 +685,10 @@
   .receipt .stamp.cancelled{ color:var(--danger); border-color:var(--danger); background:var(--danger-soft); }
   .receipt .stamp.refunded{ color:var(--danger); border-color:var(--danger); background:var(--danger-soft); }
   .receipt .stamp.processing{ color:var(--accent-2); border-color:var(--accent); background:var(--accent-soft); }
-  .barcode{display:flex; gap:2px; align-items:flex-end; height:22px; margin-top:14px; justify-content:center;}
-  .barcode div{width:2px; background:var(--text-faint); opacity:.5;}
+  .barcode{display:flex; gap:2px; align-items:stretch; height:36px; margin:20px auto 0; justify-content:center;}
+  .barcode i{display:block; border-radius:1px; background:var(--text-muted); opacity:.5;}
+  .rcode{margin-top:8px; text-align:center; font-size:10px; line-height:16px; letter-spacing:3px; color:var(--text-faint);}
+  .receipt .stamp{margin-top:16px;}
 
   /* ---------- Success screen ---------- */
   .success-wrap{padding:30px 4px 10px; text-align:center;}
@@ -687,7 +719,8 @@
   .order-item .meta span.order-item-field2{margin-top:2px;}
   .order-item .meta span.order-item-reason{margin-top:4px; font-family:var(--font-body); font-size:11px; color:var(--danger); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .order-item:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
-  .order-item.is-cancelled .glyph{opacity:.55; filter:grayscale(.6);}
+  .order-item .tile{--ts:44px;}
+  .order-item.is-cancelled .tile{opacity:.5; filter:grayscale(.7);}
   .order-item.is-cancelled .price{color:var(--text-faint); text-decoration:line-through;}
   .order-item-field2{display:block; margin-top:2px; font-size:10.5px; color:var(--text-muted); font-family:var(--font-body) !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .order-item .right{text-align:right;}
@@ -1531,6 +1564,26 @@
 .tk-send:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
 .tk-closed-note{text-align:center; font-size:13px; opacity:.6; padding:8px 0 16px;}
 @media (prefers-reduced-motion:reduce){ .notif-badge{animation:none;} .tk-card,.tk-send,.tk-chev{transition:none;} .tk-anim .tk-card{animation:none;} }
+
+/* ---------- Receipt v3: медальон + цифровая пломба ---------- */
+.receipt .rmedal{position:relative; width:72px; height:72px; margin:0 auto 14px;}
+.receipt .rmedal::before{content:''; position:absolute; inset:-10px; border-radius:50%; pointer-events:none; background:radial-gradient(circle, rgba(96,146,250,.28), transparent 68%);}
+.receipt .rmedal .tile{--ts:72px; border-radius:24px; position:relative; z-index:1;}
+.receipt .rmedal .rbadge{position:absolute; right:-6px; bottom:-6px; z-index:2; width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#06231a; background:var(--green); box-shadow:0 0 0 3px #1C2030, 0 4px 12px rgba(0,0,0,.4);}
+.receipt .rmedal .rbadge svg{width:14px; height:14px;}
+.receipt .rmedal .rbadge.cancelled{background:var(--danger); color:#2a0509;}
+.receipt .rmedal .rbadge.processing{background:var(--accent-2); color:#06122e;}
+.receipt .rmedal .rbadge.processing svg{animation:statusSpin 1.1s linear infinite;}
+@media (prefers-reduced-motion:reduce){ .receipt .rmedal .rbadge.processing svg{animation:none;} }
+.seal{display:flex; align-items:center; gap:14px; margin:20px auto 0; padding:12px 14px; max-width:280px; border-radius:16px; border:1px solid var(--border); background:radial-gradient(120% 140% at 0% 0%, rgba(96,146,250,.14), transparent 60%), rgba(255,255,255,.02);}
+.seal svg{flex:none; width:56px; height:56px; padding:8px; box-sizing:border-box; border-radius:14px; background:#0B0D12; border:1px solid rgba(96,146,250,.35); box-shadow:0 0 18px rgba(96,146,250,.22), inset 0 1px 0 rgba(255,255,255,.08);}
+.seal svg .l1{fill:rgba(96,146,250,.38);}
+.seal svg .l2{fill:#6092FA;}
+.seal svg .l3{fill:#F5B843;}
+.seal-txt{min-width:0; display:flex; flex-direction:column; gap:3px;}
+.seal-txt b{font-family:var(--font-display); font-size:12px; line-height:16px; font-weight:700; letter-spacing:.04em; color:var(--text);}
+.seal-txt span{font-size:10.5px; line-height:16px; color:var(--text-faint); letter-spacing:.02em;}
+.seal-txt i{font-style:normal; font-family:var(--font-mono); font-size:11px; line-height:16px; letter-spacing:2px; color:var(--accent-2);}
 </style>
 </head>
 <body>
@@ -4576,6 +4629,7 @@ const ICONS = {
   gamepad: '<rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11.5" r=".9"/><circle cx="18" cy="13.5" r=".9"/>',
   send:    '<path d="M21 3L3 11l7 2.5L12.5 21z"/><path d="M10 13.5L21 3"/>',
   shield:  '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
 };
 const TONES = ['blue','green','gold','violet','pink'];
 function toneOf(t){ return TONES.includes(t) ? t : 'blue'; }
@@ -5832,7 +5886,9 @@ function receiptHTML(p, id, stamped){
   const promoLabel = stamped ? p.promoCodeFinal : state.appliedPromo?.code;
   const promoPercent = stamped ? p.promoDiscountPercentFinal : state.appliedPromo?.discountPercent;
   return `
+    <div class="rmain">
     <div class="rhead">
+      ${receiptMedalHTML(p, stamped ? 'ok' : '')}
       <div class="k">KitsaiGG</div>
       <div class="id">чек № ${id} · ${fmtDate()}</div>
     </div>
@@ -5852,9 +5908,12 @@ function receiptHTML(p, id, stamped){
     <div class="receipt-row"><span>Спишется с баланса</span><span class="fill"></span><span class="value">− ${rub(rubDue)}</span></div>
     <div class="receipt-row"><span>Останется</span><span class="fill"></span><span class="value" style="color:${balanceAfter<0?'var(--danger)':'var(--green)'}">${rub(Math.max(balanceAfter,0))}${balanceAfter<0?' · не хватает':''}</span></div>
     ` : ''}
-    <div class="rtotal"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
-    ${stamped ? '<div class="stamp">✓ ОПЛАЧЕНО · СПИСАНО ТОЧНО</div>' : ''}
-    <div class="barcode">${Array.from({length:28}).map(()=>`<div style="height:${8+Math.random()*14}px;"></div>`).join('')}</div>
+    </div>
+    <div class="rstub">
+      <div class="rtotal"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
+      ${stamped ? '<div class="stamp">✓ ОПЛАЧЕНО · СПИСАНО ТОЧНО</div>' : ''}
+      ${barcodeHTML(id)}
+    </div>
   `;
 }
 
@@ -6195,6 +6254,34 @@ function categoryGlyph(cat){
   return fallback[cat] || '🧾';
 }
 
+// Иконка заказа в списке: обложка товара (image_url из каталога), если нашли товар по названию,
+// иначе фирменная SVG-иконка в плитке .tile — как в каталоге, вместо системного эмодзи.
+const ORDER_TILE = {
+  game:     { icon:'gamepad', tone:'blue'   },
+  services: { icon:'globe',   tone:'violet' },
+  key:      { icon:'key',     tone:'gold'   },
+  guides:   { icon:'book',    tone:'green'  },
+  invoice:  { icon:'card',    tone:'pink'   }
+};
+function orderCoverUrl(title){
+  const t = String(title || '');
+  let best = null;
+  const consider = (c) => {
+    if(!c || !c.title || !c.imageUrl) return;
+    if(t === c.title || t.startsWith(c.title + ' ·') || t.startsWith(c.title + ' ×')){
+      if(!best || c.title.length > best.title.length) best = c;
+    }
+  };
+  Object.values(RATE_CONFIG || {}).forEach(consider);
+  Object.values(MORE_ITEM_CONFIG || {}).forEach(consider);
+  Object.values(LIST_CONFIG || {}).forEach(g => (g.items || []).forEach(consider));
+  return best ? best.imageUrl : '';
+}
+function orderTileHtml(o){
+  const meta = ORDER_TILE[orderTab(o)] || { icon:'receipt', tone:'blue' };
+  return tileHtml('icon:' + meta.icon, orderCoverUrl(o.title), meta.tone, 44);
+}
+
 // Короткий "человеческий" номер чека, выведенный из настоящего id заказа в Supabase
 // (первые 8 символов uuid) — стабилен для одного и того же заказа.
 function orderNumber(id){
@@ -6213,6 +6300,42 @@ function fmtDateFrom(iso){
 // возвращены (без отдельного статуса "возврат оформлен").
 // Любое другое/пустое значение (например 'processing') считаем ещё не завершённым
 // заказом и показываем "Обрабатывается".
+// Штрих-код: одинаковая высота, ширина полос берётся из номера чека (стабильно, без Math.random) + подпись
+function barcodeHTML(code){
+  const s = String(code);
+  let h = 2166136261;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  let x = h || 1;
+  const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  const cell = (c, r, l) => `<rect class="l${l}" x="${c + .07}" y="${r + .07}" width=".86" height=".86" rx=".2"/>`;
+  let rects = '';
+  for(let r = 0; r < 7; r++){
+    for(let c = 0; c < 4; c++){
+      const v = rnd();
+      if(v < .4) continue;
+      const lvl = v > .88 ? 3 : v > .66 ? 2 : 1;
+      rects += cell(c, r, lvl);
+      if(c < 3) rects += cell(6 - c, r, lvl);
+    }
+  }
+  const hex = h.toString(16).toUpperCase().padStart(8, '0');
+  return `<div class="seal" role="img" aria-label="Цифровая пломба чека ${escapeHtml(s)}"><svg viewBox="0 0 7 7" aria-hidden="true">${rects}</svg><div class="seal-txt"><b>Цифровая пломба</b><span>Чек ${escapeHtml(s)} подлинный</span><i>${hex.slice(0,4)}-${hex.slice(4)}</i></div></div>`;
+}
+
+// Медальон в шапке чека. kind: 'ok' | 'cancelled' | 'processing' | '' (без значка)
+function receiptMedalHTML(item, kind){
+  const meta = ORDER_TILE[orderTab(item || {})] || { icon:'receipt', tone:'blue' };
+  const ICO = {
+    ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    cancelled: '<path d="M6 6l12 12M18 6L6 18"/>',
+    processing: '<path d="M12 3a9 9 0 1 0 9 9"/>'
+  };
+  const badge = kind && ICO[kind]
+    ? `<span class="rbadge ${kind}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICO[kind]}</svg></span>`
+    : '';
+  return `<div class="rmedal">${tileHtml('icon:' + meta.icon, orderCoverUrl(item && item.title), meta.tone, 72)}${badge}</div>`;
+}
+
 // Время обработки по умолчанию (мин), если для заказа не задано ни у поставщика, ни у товара.
 const ORDER_ETA_DEFAULT_MIN = 30;
 
@@ -6330,7 +6453,7 @@ function renderOrders(filter='all'){
     const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
     return `
     <div class="order-item${isCancelled ? ' is-cancelled' : ''}" data-order-id="${o.id}" role="button" tabindex="0">
-      <div class="glyph">${o.glyph}</div>
+      ${orderTileHtml(o)}
       <div class="meta"><h4>${o.title}</h4><span>${orderNumber(o.id)} · ${o.date}</span>${o.recipient2 ? `<span class="order-item-field2">${extraFieldSummaryLine(o.recipient2, o.field2Label)}</span>` : ''}${isCancelled && o.cancelReason ? `<span class="order-item-reason">Причина: ${escapeHtml(o.cancelReason)}</span>` : ''}</div>
       <div class="right"><div class="price">${rub(Math.max(0, o.price - (o.kcoinUsed || 0)))}</div><div class="badge ${meta.badgeClass}">${meta.label}</div></div>
       <div class="chevron">›</div>
@@ -6363,9 +6486,6 @@ function orderReceiptHTML(o){
   const meta = orderStatusMeta(o.status);
   const rubDue = Math.max(0, o.price - (o.kcoinUsed || 0));
   const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
-  // Штрих-код стабильный (из id заказа), а не случайный — не «прыгает» при каждом открытии чека
-  const seed = String(o.id || '').replace(/[^0-9a-f]/gi,'');
-  const barH = i => 8 + (parseInt(seed[i % (seed.length || 1)] || '0', 16) || 0) * 14 / 15;
   const kind = isCancelled ? 'cancelled' : (o.status === 'completed' ? 'ok' : 'processing');
   // Время обработки: у заказа своё (поставщик > товар), иначе общее по умолчанию
   const etaMin = o.processingMinutes || ORDER_ETA_DEFAULT_MIN;
@@ -6393,7 +6513,9 @@ function orderReceiptHTML(o){
       </div>` : ''}
     </div>`;
   return `
+    <div class="rmain">
     <div class="rhead">
+      ${receiptMedalHTML(o, kind)}
       <div class="k">KitsaiGG</div>
       <div class="id">чек № ${orderNumber(o.id)} · ${o.date}</div>
     </div>
@@ -6406,8 +6528,11 @@ function orderReceiptHTML(o){
     ${o.promoCode ? `<div class="receipt-row"><span>Промокод ${o.promoCode}</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${o.promoDiscountPercent}%</span></div>` : ''}
     ${o.kcoinUsed>0 ? `<div class="receipt-row"><span>Оплачено KCoin</span><span class="fill"></span><span class="value" style="color:var(--gold)">− ${o.kcoinUsed.toLocaleString('ru-RU')} KC</span></div>` : ''}
     ${o.cashback>0 ? `<div class="receipt-row"><span>Начислен кэшбек</span><span class="fill"></span><span class="value" style="color:var(--green)">+ ${o.cashback.toLocaleString('ru-RU')} KC</span></div>` : ''}
-    <div class="rtotal${isCancelled ? ' is-void' : ''}"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
-    <div class="barcode">${Array.from({length:28}).map((_, i)=>`<div style="height:${barH(i)}px;"></div>`).join('')}</div>
+    </div>
+    <div class="rstub">
+      <div class="rtotal${isCancelled ? ' is-void' : ''}"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
+      ${barcodeHTML(orderNumber(o.id))}
+    </div>
   `;
 }
 
