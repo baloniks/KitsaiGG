@@ -38,6 +38,7 @@
     --danger:#FF5C6C;
     --danger-soft:rgba(255,92,108,.14);
 
+    --app-max:420px;   /* ширина контента приложения */
     --radius-lg:20px;
     --radius-md:14px;
     --radius-sm:10px;
@@ -50,17 +51,17 @@
   *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%;}
   body{
-    background:#05060a;
+    background:var(--bg);
     font-family:var(--font-body);
     color:var(--text);
     display:flex;
     justify-content:center;
-    min-height:100vh;
+    min-height:100vh; min-height:100dvh;
   }
   .phone{
     width:100%;
-    max-width:420px;
-    min-height:100vh;
+    max-width:var(--app-max);
+    min-height:100vh; min-height:100dvh;
     background:var(--bg);
     position:relative;
     display:flex;
@@ -1056,11 +1057,12 @@
 
   /* ---------- Bottom tabs ---------- */
   .tabbar{
-    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
-    width:100%; max-width:420px; z-index:30;
+    position:fixed; bottom:0; left:0; right:0;
+    width:100%; z-index:30;
     background:rgba(23,26,33,.92); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
     border-top:1px solid var(--border);
-    display:flex; gap:4px; padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    display:flex; gap:4px;
+    padding:8px max(12px, calc((100% - var(--app-max)) / 2 + 12px)) calc(8px + env(safe-area-inset-bottom));
   }
   .tab{
     flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
@@ -6801,6 +6803,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
+      // Красим «рамку» окна Telegram в цвет приложения — чтобы по бокам на ПК не было чёрных полос.
+      try { window.Telegram.WebApp.setBackgroundColor('#0F1116'); } catch(e){}
+      try { window.Telegram.WebApp.setHeaderColor('#0F1116'); } catch(e){}
+      try { window.Telegram.WebApp.setBottomBarColor('#171A21'); } catch(e){}
 
       // На Windows (WebView2) initDataUnsafe обычно уже готов к этому моменту,
       // но на macOS (WKWebView) и особенно на Linux (WebKitGTK) заполнение
