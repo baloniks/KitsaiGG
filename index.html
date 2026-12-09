@@ -7488,6 +7488,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       });
 
+      // Ожидаемые отказы сервера (статус 200 с полем error)
+      if (data?.error === 'active_ticket_exists') {
+        showToast('У вас уже есть открытый тикет. Дождитесь ответа — новый можно создать после «Решено».');
+        if (data.active?.id) { goBack(); setTimeout(() => openTicket(data.active.id), 50); }
+        return;
+      }
+      if (data?.error === 'daily_limit_reached') {
+        showToast('Лимит: не более ' + (data.limit || 2) + ' тикетов в сутки. Попробуйте позже.');
+        return;
+      }
+
       if (error || data?.error) {
         throw new Error(error?.message || data?.error || 'unknown_error');
       }
