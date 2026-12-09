@@ -1200,28 +1200,29 @@
     font-family:var(--font-mono); font-size:9.5px; font-weight:600; letter-spacing:1px;
     text-transform:uppercase; color:var(--text-muted);
   }
-  .rate-tiers{display:flex; gap:6px; flex-wrap:wrap; position:relative;}
+  /* Шкала цен: плоский список, без карточек и рамок вокруг строк, чтобы не выглядело кнопками */
+  .rate-tiers{display:flex; flex-direction:column; position:relative; padding:0 2px;}
   .rate-tier{
-    flex:1 1 0; min-width:84px; padding:7px 9px; border-radius:12px;
-    background:rgba(255,255,255,.035); border:1px solid var(--border);
-    display:flex; flex-direction:column; gap:2px;
+    display:flex; align-items:center; gap:10px; padding:7px 0; min-height:32px;
+    border:0; border-top:1px dashed rgba(255,255,255,.09); background:none; border-radius:0;
+    pointer-events:none; user-select:none; -webkit-user-select:none; cursor:default;
   }
-  .rate-tier .rt-range{font-size:10.5px; font-weight:600; color:var(--text-muted); white-space:nowrap;}
-  .rate-tier .rt-price{font-family:var(--font-display); font-size:14px; font-weight:700; letter-spacing:-.3px; color:var(--text); white-space:nowrap;}
-  .rate-tier .rt-foot{min-height:14px; display:flex; align-items:center;}
-  .rate-tier .rt-per{font-size:9.5px; color:var(--text-faint);}
+  .rate-tier:first-child{border-top:0;}
+  .rate-tier .rt-mark{width:6px; height:6px; border-radius:50%; flex:none; background:rgba(255,255,255,.16); transition:background .2s, box-shadow .2s;}
+  .rate-tier .rt-range{flex:1 1 auto; font-size:12px; font-weight:500; color:var(--text-muted); white-space:nowrap; transition:color .2s;}
+  .rate-tier .rt-price{font-family:var(--font-display); font-size:13.5px; font-weight:700; letter-spacing:-.2px; color:var(--text); white-space:nowrap; text-align:right;}
+  .rate-tier .rt-price i{font-style:normal; font-family:inherit; font-size:10px; font-weight:500; color:var(--text-faint); margin-left:3px; letter-spacing:0;}
   .rate-tier .rt-save{
-    font-family:var(--font-mono); font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:999px;
-    color:var(--green); background:var(--green-soft); border:1px solid rgba(56,217,155,.3);
+    flex:none; min-width:42px; text-align:center;
+    font-family:var(--font-mono); font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:6px;
+    color:var(--green); background:var(--green-soft);
   }
-  .rate-tier.best{
-    border-color:rgba(245,184,67,.5);
-    background:radial-gradient(120% 120% at 0% 0%, rgba(245,184,67,.2), transparent 65%), rgba(245,184,67,.05);
-    box-shadow:none;
-  }
+  .rate-tier .rt-save.base{color:var(--text-faint); background:none; font-weight:500;}
   .rate-tier.best .rt-price{color:var(--gold);}
-  .rate-tier.best .rt-save{color:#1a1200; background:var(--grad-gold); border-color:transparent;}
-  .rate-tier.single{flex:1 1 100%; align-items:center; flex-direction:row; justify-content:space-between;}
+  .rate-tier.best .rt-save{color:var(--gold); background:rgba(245,184,67,.14);}
+  .rate-tier.active .rt-mark{background:var(--green); box-shadow:0 0 0 3px rgba(56,217,155,.18);}
+  .rate-tier.active .rt-range{color:var(--text); font-weight:600;}
+  .rate-tier.single .rt-range{font-size:12.5px;}
 </style>
 </head>
 <body>
@@ -3843,7 +3844,7 @@ function renderRateProduct(cat){
   stockEl.className = 'rate-stock' + (rateOut ? ' out' : '');
   stockEl.style.display = stockText ? '' : 'none';
   {
-    // Бейдж цен: каждая ступень — отдельная карточка с диапазоном, ценой за 1 единицу и выгодой
+    // Шкала цен: информационный список (не кнопки). Активная строка подсвечивается по выбранному количеству.
     const tiersBox = document.getElementById('rateRateVal');
     const unit = cfg.unit || '';
     if(cfg.tiers && cfg.tiers.length){
@@ -3855,16 +3856,19 @@ function renderRateProduct(cat){
           : `от ${t.minQty.toLocaleString('ru-RU')}`;
         const save = base > 0 ? Math.round((1 - t.rate / base) * 100) : 0;
         const isBest = i === cfg.tiers.length - 1 && cfg.tiers.length > 1;
-        return `<div class="rate-tier${isBest ? ' best' : ''}">
-          <div class="rt-range">${range} ${escapeHtml(unit)}</div>
-          <div class="rt-price">${rub(t.rate)}</div>
-          <div class="rt-foot">${i > 0 && save > 0 ? `<span class="rt-save">−${save}%</span>` : `<span class="rt-per">за 1 ${escapeHtml(unit)}</span>`}</div>
+        const badge = i > 0 && save > 0 ? `<span class="rt-save">−${save}%</span>` : `<span class="rt-save base">база</span>`;
+        return `<div class="rate-tier${isBest ? ' best' : ''}" data-min="${t.minQty}" data-max="${next ? next.minQty - 1 : ''}">
+          <span class="rt-mark"></span>
+          <span class="rt-range">${range} ${escapeHtml(unit)}</span>
+          <span class="rt-price">${rub(t.rate)}<i>/ 1 ${escapeHtml(unit)}</i></span>
+          ${badge}
         </div>`;
       }).join('');
     } else {
       tiersBox.innerHTML = `<div class="rate-tier single">
-        <div class="rt-range">1 ${escapeHtml(unit)}</div>
-        <div class="rt-price">${rub(cfg.rate)}</div>
+        <span class="rt-mark"></span>
+        <span class="rt-range">Цена за 1 ${escapeHtml(unit)}</span>
+        <span class="rt-price">${rub(cfg.rate)}</span>
       </div>`;
     }
   }
@@ -3963,7 +3967,16 @@ function applyCustomRateInput(cfg){
   updateRateSummary();
 }
 
+function markActiveRateTier(){
+  const q = state.rateSelected;
+  document.querySelectorAll('#rateRateVal .rate-tier[data-min]').forEach(el => {
+    const min = Number(el.dataset.min);
+    const max = el.dataset.max === '' ? Infinity : Number(el.dataset.max);
+    el.classList.toggle('active', q != null && q >= min && q <= max);
+  });
+}
 function updateRateSummary(){
+  markActiveRateTier();
   const cfg = RATE_CONFIG[state.currentCategory];
   const btn = document.getElementById('rateBuyBtn');
   const totalSubEl = document.getElementById('rateTotalSub');
