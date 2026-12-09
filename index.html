@@ -2154,8 +2154,8 @@ const state = {
   catalogSubcategory: null,
   rateSelected: null,
   premiumSelected: null,
-  premiumOfferMap: {},   // variant_index -> предложения g-engine для товара more-item
-  premiumOfferId: null,  // 'gameau' или listing_id выбранного предложения
+  premiumOfferMap: {},   // variant_index -> альтернативные предложения для товара more-item
+  premiumOfferId: null,  // 'std' или listing_id выбранного предложения
   currentListItem: null,
   // Стек товаров, открытых на экране item-detail (первый показ + переходы
   // по related-links внутри самой карточки). Нужен, чтобы кнопка "назад"
@@ -2172,8 +2172,8 @@ const state = {
   categoryStack: [],
   itemQty: 1,
   itemVariantSelected: null,
-  itemOfferMap: {},      // variant_index -> предложения g-engine
-  itemOfferId: null,     // 'gameau' или listing_id выбранного предложения
+  itemOfferMap: {},      // variant_index -> альтернативные предложения
+  itemOfferId: null,     // 'std' или listing_id выбранного предложения
   topupAmount: null,
   // Выбранный способ автоматического пополнения — 'cryptobot' или 'lavepay'.
   // Определяет и наценку (см. PAYMENT_METHODS), и то, какую Edge Function
@@ -2686,7 +2686,7 @@ function buildProductConfigs(rows){
         // колонка rate строки как есть, БЕЗ приоритета rate_usd/price_usd.
         rateRub: baseOverride ? (Number(baseOverride.rate) || 0) : (Number(row.rate) || 0),
         unit: row.unit || '',
-        // Остаток у поставщика (products.stock_info, пишут stock-sync / holdboost-stock-sync)
+        // Остаток у поставщика (products.stock_info)
         stockInfo: row.stock_info || null,
         glyph: row.glyph || '',
         // Категория товара из Supabase ('games' | 'services') — источник
@@ -2921,7 +2921,7 @@ function randomizeWithPinnedOrder(items){
 // Загружает товары из таблицы products в Supabase и перестраивает каталог.
 // Вызывается один раз при старте приложения; при ошибке/отсутствии сети
 // каталог просто останется пустым и покажет empty-state с подсказкой.
-// Подпись остатка у поставщика для i-го варианта (products.stock_info, пишет stock-sync).
+// Подпись остатка у поставщика для i-го варианта (products.stock_info).
 // Пусто, если данных нет, они старше 3 часов или у варианта нет привязки (null).
 function isOutOfStock(info, i){ return stockLabelFor(info, i) === 'Нет в наличии'; }
 function stockLabelFor(info, i){
@@ -2949,20 +2949,20 @@ function rateMaxQty(cfg){
   if(n != null && n > 0) m = Math.min(m, n);
   return m;
 }
-// «Нет в наличии» в ленте: у всех номиналов нет остатка GAMEAU и нет предложений g-engine.
-// g-engine проверяем (через gengine_offers_public) только у товаров, где остаток GAMEAU уже нулевой.
-let GENGINE_OFFERS = {};   // product_id -> { variant_index: [предложения] }
-function listItemAllGameauOut(item){
+// «Нет в наличии» в ленте: у всех номиналов нет стандартного остатка и нет альтернативных предложений.
+// Альтернативные предложения проверяем (через market_offers_public) только у товаров, где стандартный остаток уже нулевой.
+let ALT_OFFERS = {};   // product_id -> { variant_index: [предложения] }
+function listItemAllStdOut(item){
   if(!item) return false;
   if(item.variants && item.variants.length) return item.variants.every((v, i) => isOutOfStock(item.stockInfo, i));
   return isOutOfStock(item.stockInfo, 0);
 }
-async function loadGengineAvail(){
-  GENGINE_OFFERS = {};
+async function loadAltAvail(){
+  ALT_OFFERS = {};
   if(!supabaseClient) return;
   await prefetchAllOffers();   // все предложения грузятся один раз при запуске, карточки потом открываются мгновенно
   Object.keys(LIST_CONFIG).forEach(k => (LIST_CONFIG[k].items || []).forEach(it => {
-    if(it.id && listItemAllGameauOut(it)){ const m = peekOfferMap(it.id); if(m) GENGINE_OFFERS[it.id] = m; }
+    if(it.id && listItemAllStdOut(it)){ const m = peekOfferMap(it.id); if(m) ALT_OFFERS[it.id] = m; }
   }));
 }
 function catalogEntryOut(entry){
@@ -2973,9 +2973,9 @@ function catalogEntryOut(entry){
   }
   if(entry.type === 'list-item'){
     const item = LIST_CONFIG[entry.listKey]?.items.find(i => i.id === entry.itemId);
-    if(!item || !listItemAllGameauOut(item)) return false;
-    const offers = GENGINE_OFFERS[item.id];
-    if(!offers) return false;   // не знаем про g-engine — не затемняем
+    if(!item || !listItemAllStdOut(item)) return false;
+    const offers = ALT_OFFERS[item.id];
+    if(!offers) return false;   // не знаем про альтернативные предложения — не затемняем
     const n = (item.variants && item.variants.length) || 1;
     for(let i = 0; i < n; i++){ if((offers[i] || []).length) return false; }
     return true;
@@ -3013,7 +3013,7 @@ async function loadProducts(){
     buildProductConfigs([]);
   }
   await extrasPromise;
-  await loadGengineAvail();
+  await loadAltAvail();
   renderCatalogView();
 }
 
@@ -4029,7 +4029,7 @@ function renderPremiumProduct(id){
   document.getElementById('premiumDescription2Text').innerHTML = renderDescriptionHtml(cfg.description2);
   premiumDesc2.style.display = cfg.description2 ? '' : 'none';
   setupConsent('premium', cfg.title, !!cfg.description, updatePremiumSummary, cfg.consentText);
-  // Предложения g-engine: рисуем сразу из кэша (если он есть), свежие данные подтягиваем в фоне
+  // Альтернативные предложения: рисуем сразу из кэша (если он есть), свежие данные подтягиваем в фоне
   const premCached = cfg.plans.length ? peekOfferMap(id) : null;
   if(premCached) state.premiumOfferMap = premCached;
   const premGrid = document.getElementById('premiumChips');
@@ -4053,19 +4053,19 @@ function renderPremiumProduct(id){
   updatePremiumSummary();
 }
 
-// Предложения выбранного номинала more-item: g-engine + стандартное (GAMEAU), если оно в наличии
+// Предложения выбранного номинала more-item: альтернативные + стандартное, если оно в наличии
 function premiumOffersFor(cfg, i){
   const list = ((state.premiumOfferMap || {})[i] || []).map(o => ({
     id: o.listing_id != null ? String(o.listing_id) : 'ge' + i,
     listingId: o.listing_id != null ? Number(o.listing_id) : null,
-    provider: 'gengine', price: Number(o.price_usd),
+    provider: 'alt', price: Number(o.price_usd),
     stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
     note: o.note == null ? null : String(o.note),
   }));
-  if(!list.length) return [];   // g-engine нет: покупка как раньше
+  if(!list.length) return [];   // альтернативных нет: покупка как раньше
   const v = cfg.plans[i];
   if(v && variantPrice(v) > 0 && !isOutOfStock(cfg.stockInfo, i)){
-    list.push({ id: 'gameau', listingId: null, provider: 'gameau', price: variantPrice(v), stab: null, sec: null });
+    list.push({ id: 'std', listingId: null, provider: 'std', price: variantPrice(v), stab: null, sec: null });
   }
   return list.sort((a, b) => a.price - b.price);
 }
@@ -4093,8 +4093,8 @@ function renderPremiumOffers(cfg){
   }));
 }
 
-// Чипы тарифов/номиналов. Если у номинала есть предложения g-engine, пишем «от X $ · предложений: N»
-// и не блокируем чип, даже когда у GAMEAU нет остатка.
+// Чипы тарифов/номиналов. Если у номинала есть альтернативные предложения, пишем «от X $ · предложений: N»
+// и не блокируем чип, даже когда нет стандартного остатка.
 function renderPremiumChips(cfg){
   const grid = document.getElementById('premiumChips');
   grid.innerHTML = '';
@@ -4153,7 +4153,7 @@ function updatePremiumSummary(){
   // долларовую сумму под видом рублей.
   const priceRub = Number(plan.price) || 0;
   if(totalSubEl){
-    // У предложения (g-engine и др.) рублёвой цены в базе нет: считаем по курсу Antilopay от суммы в $.
+    // У предложения (альтернативное и др.) рублёвой цены в базе нет: считаем по курсу Antilopay от суммы в $.
     if(offerSel && !ANTILOPAY_USD_RUB_RATE && !state._premiumRubRateAsked){
       state._premiumRubRateAsked = true;
       loadAntilopayRate().then(() => { try { updatePremiumSummary(); } catch(e){} }).catch(() => {});
@@ -4981,10 +4981,10 @@ function renderRelatedLinks(containerId, relatedLinks, selfLink){
   });
 }
 
-// Кэш предложений g-engine (stale-while-revalidate).
+// Кэш предложений (stale-while-revalidate).
 // Карточка ВСЕГДА рисуется сразу из кэша (даже если он устарел), а свежие данные подтягиваются
 // в фоне и перерисовывают карточку только если что-то изменилось. Кэш хранится и между запусками.
-const OFFER_LS_KEY = 'ge_offers_v1';
+const OFFER_LS_KEY = 'mo_v1';
 const OFFER_TTL_MS = 60_000;
 const OFFER_CACHE = (() => {   // product_id -> { t, map }
   try { return JSON.parse(localStorage.getItem(OFFER_LS_KEY) || '{}') || {}; } catch(e){ return {}; }
@@ -5005,14 +5005,14 @@ function fetchOfferMap(productId){
     const stale = peekOfferMap(productId);
     if(!supabaseClient) return stale || {};
     try {
-      const { data, error } = await supabaseClient.rpc('gengine_offers_public', { p_product_id: productId, p_variant_index: null });
+      const { data, error } = await supabaseClient.rpc('market_offers_public', { p_product_id: productId, p_variant_index: null });
       if(error) throw error;
       const map = {};
       (data || []).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
       OFFER_CACHE[productId] = { t: Date.now(), map };   // кэшируем только успешный ответ
       saveOfferCache();
       return map;
-    } catch(e){ console.warn('gengine_offers_public', e); return stale || {}; }
+    } catch(e){ console.warn('market_offers_public', e); return stale || {}; }
   })().finally(() => { delete OFFER_INFLIGHT[productId]; });
   OFFER_INFLIGHT[productId] = pr;
   return pr;
@@ -5041,17 +5041,17 @@ async function prefetchAllOffers(){
   if(missing.length) await Promise.race([bg, new Promise(r => setTimeout(r, 3000))]);  // первый запуск: ждём не дольше 3 с
 }
 
-// Все предложения выбранного номинала по возрастанию цены: g-engine + стандартное (GAMEAU), если оно доступно
+// Все предложения выбранного номинала по возрастанию цены: альтернативные + стандартное, если оно доступно
 function offersForVariant(item, i){
   const list = ((state.itemOfferMap || {})[i] || []).map(o => ({
-    id: String(o.listing_id), provider: 'gengine', price: Number(o.price_usd),
+    id: String(o.listing_id), provider: 'alt', price: Number(o.price_usd),
     stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
     note: o.note == null ? null : String(o.note),
   }));
-  if(!list.length) return [];   // g-engine нет: выбирать нечего, покупка как раньше
+  if(!list.length) return [];   // альтернативных нет: выбирать нечего, покупка как раньше
   const v = item.variants[i];
   if(v && variantPrice(v) > 0 && !isOutOfStock(item.stockInfo, i)){
-    list.push({ id: 'gameau', provider: 'gameau', price: variantPrice(v), stab: null, sec: null });
+    list.push({ id: 'std', provider: 'std', price: variantPrice(v), stab: null, sec: null });
   }
   return list.sort((a, b) => a.price - b.price);
 }
@@ -5059,11 +5059,11 @@ function selectedOffer(item){
   if(!item || !item.variants || state.itemVariantSelected == null) return null;
   return offersForVariant(item, state.itemVariantSelected).find(o => o.id === String(state.itemOfferId)) || null;
 }
-// Подпись справа в строке предложения. Берётся из gengine_offers.offer_note:
+// Подпись справа в строке предложения. Берётся из market_offers.offer_note:
 // NULL -> стандартный текст, '' (пустая строка) -> ничего не показывать, иначе свой текст.
 // В тексте можно писать {sec} (скорость) и {stab} (процент успешных выдач).
 function offerMetaText(o){
-  if(o.provider === 'gameau') return '';
+  if(o.provider === 'std') return '';
   if(o.note != null){
     return escapeHtml(String(o.note)
       .split('{sec}').join(fmtOfferSec(o.sec) || '—')
@@ -5095,8 +5095,8 @@ function renderItemOffers(item){
   }));
 }
 
-// Чипы номиналов. Если у номинала есть предложения g-engine, пишем «от X $ · предложений: N» и не блокируем чип,
-// даже когда у GAMEAU нет остатка.
+// Чипы номиналов. Если у номинала есть альтернативные предложения, пишем «от X $ · предложений: N» и не блокируем чип,
+// даже когда нет стандартного остатка.
 function renderItemChips(item){
   const grid = document.getElementById('itemVariants');
   grid.innerHTML = '';
@@ -5274,7 +5274,7 @@ function updateItemSummary(){
   const totalSubEl = document.getElementById('itemTotalSub');
   const totalSubRow = totalSubEl ? totalSubEl.closest('.total-sub-row') : null;
   const hasDistinctRub = unitPriceRub != null && unitPrice != null && Math.abs(unitPriceRub - unitPrice) > 1e-9;
-  // Предложение (g-engine и др.): рублёвой цены в базе нет, поэтому считаем её по тому же курсу,
+  // Предложение (альтернативное и др.): рублёвой цены в базе нет, поэтому считаем её по тому же курсу,
   // что и в Antilopay (usdToRub) от итоговой суммы в $.
   if(offerSel && !ANTILOPAY_USD_RUB_RATE && !state._itemRubRateAsked){
     state._itemRubRateAsked = true;
@@ -5380,7 +5380,7 @@ function attemptBuy(type){
       plan_index: state.premiumSelected,
       variant_index: state.premiumSelected,
       offer_provider: offerSel ? offerSel.provider : null,
-      listing_id: offerSel && offerSel.provider === 'gengine' ? offerSel.listingId : null,
+      listing_id: offerSel && offerSel.provider === 'alt' ? offerSel.listingId : null,
       quoted_price: offerSel ? offerSel.price : null
     };
   } else if(type === 'item'){
@@ -5410,7 +5410,7 @@ function attemptBuy(type){
       qty: state.itemQty,
       variant_index: item.variants ? state.itemVariantSelected : null,
       offer_provider: offerSel ? offerSel.provider : null,
-      listing_id: offerSel && offerSel.provider === 'gengine' ? Number(offerSel.id) : null,
+      listing_id: offerSel && offerSel.provider === 'alt' ? Number(offerSel.id) : null,
       quoted_price: offerSel ? offerSel.price : null
     };
   }
