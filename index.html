@@ -6724,14 +6724,18 @@ function setTicketBadges(n){
   });
 }
 let tkLastRefresh = 0;
+let tkHasOpen = true; // пока не знаем: первый запрос после запуска выполняется всегда
 async function refreshTicketsUnread(full){
+  const onList = !!document.querySelector('.view.active[data-view="tickets"]');
+  // Нет открытого тикета, ответа ждать не от кого: фоновый опрос вообще не вызывает функцию
+  if(full !== true && !onList && !tkHasOpen) return;
   tkLastRefresh = Date.now();
   try{
-    const onList = !!document.querySelector('.view.active[data-view="tickets"]');
     if(full === true || onList){
       const d = await ticketsCall({ action:'list' });
       const prevSig = tkRenderSig;
       state.tickets = d.tickets || [];
+      tkHasOpen = state.tickets.some(x=>x.status==='open');
       setTicketBadges(d.unread || 0);
       if(onList && JSON.stringify(state.tickets) !== prevSig){
         // Список уже показан. Если данные не изменились, перерисовывать нечего (раньше из-за этого
@@ -6749,6 +6753,7 @@ async function refreshTicketsUnread(full){
       // фоновый опрос: только счётчик для красного кружка, без списка и сообщений
       const d = await ticketsCall({ action:'unread' });
       setTicketBadges(d.unread || 0);
+      tkHasOpen = (d.open || 0) > 0;
     }
   }catch(e){ /* тихо: функция может быть ещё не задеплоена */ }
 }
@@ -6871,12 +6876,20 @@ async function sendTicketReply(t){
       // перерисовываем тикет: обновится статус (решён → открыт) и лимит сообщений
       const g = await ticketsCall({ action:'get', ticket_id:t.id });
       renderTicketThread(g.ticket, g.messages);
+      // список «Мои тикеты» обновляем на месте: ещё один запрос list не нужен
+      const lt = state.tickets.find(x=>x.id===t.id);
+      if(lt){
+        lt.status = g.ticket.status; lt.user_unread = false; lt.updated_at = new Date().toISOString();
+        lt.last_message = { sender:'user', body:text, created_at: lt.updated_at };
+        tkHasOpen = state.tickets.some(x=>x.status==='open');
+        setTicketBadges(state.tickets.filter(x=>x.user_unread).length);
+      }else if(g.ticket.status==='open'){ tkHasOpen = true; }
     }catch(_){
       const th=document.getElementById('tkThread');
       th.insertAdjacentHTML('beforeend', tkBubble(d.message));
       th.lastElementChild.scrollIntoView({block:'end',behavior:'smooth'});
+      refreshTicketsUnread(true);
     }
-    refreshTicketsUnread(true);
   }catch(e){
     const m=String(e.message);
     if(m.includes('wait_for_support')){ lock(); showToast('Дождитесь ответа оператора или напишите ему в личные сообщения'); return; }
@@ -6892,7 +6905,7 @@ async function sendTicketReply(t){
   on('linkMyTickets', openTicketsList);
   on('btnSupportHistory', openTicketsList);
   on('btnTicketsBack', ()=>goBack());
-  setTimeout(()=>refreshTicketsUnread(true), 1500);
+  setTimeout(()=>refreshTicketsUnread(), 1500);
   setInterval(()=>{ if(document.visibilityState==='visible') refreshTicketsUnread(); }, 120000);
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='visible' && Date.now()-tkLastRefresh > 30000) refreshTicketsUnread();
@@ -7522,7 +7535,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('ticketOrder').value = '';
       document.getElementById('ticketMsg').value = '';
       showToast('Тикет отправлен' + (data?.ticket_number ? ` · ${data.ticket_number}` : ''));
-      refreshTicketsUnread(true);
+      tkHasOpen = true; // тикет создан, включаем опрос ответа; сам список загрузится при открытии «Мои тикеты»
       goBack();
     } catch (e) {
       console.error('create-ticket error:', e);
