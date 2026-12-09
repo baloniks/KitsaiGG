@@ -1180,6 +1180,48 @@
   .faq-item.open{border-color:rgba(96,146,250,.4);}
   .faq-question{padding:14px; font-size:13px; font-weight:600;}
   .faq-answer-inner{padding:0 14px 14px; line-height:1.65;}
+
+  /* ---- Бейдж «Чем больше — тем выгоднее» v2 ---- */
+  .rate-badge{
+    display:block; margin:0 0 14px; padding:14px; text-align:left;
+    border-radius:22px; border:1px solid rgba(96,146,250,.28);
+    background:
+      radial-gradient(110% 90% at 100% 0%, rgba(96,146,250,.2), transparent 60%),
+      linear-gradient(165deg, var(--surface-2), var(--surface));
+  }
+  .rate-badge-head{display:flex; align-items:center; gap:8px; margin:0 2px 12px; position:relative;}
+  .rate-badge-dot{
+    width:8px; height:8px; border-radius:50%; background:var(--green); flex:none;
+    box-shadow:0 0 0 3px rgba(56,217,155,.18), 0 0 10px rgba(56,217,155,.7);
+    animation:rbPulse 2s ease-in-out infinite;
+  }
+  @keyframes rbPulse{50%{box-shadow:0 0 0 5px rgba(56,217,155,.08), 0 0 14px rgba(56,217,155,.9);}}
+  .rate-badge-label{
+    font-family:var(--font-mono); font-size:10.5px; font-weight:600; letter-spacing:1.2px;
+    text-transform:uppercase; color:var(--text-muted);
+  }
+  .rate-tiers{display:flex; gap:8px; flex-wrap:wrap; position:relative;}
+  .rate-tier{
+    flex:1 1 0; min-width:110px; padding:11px 12px; border-radius:16px;
+    background:rgba(255,255,255,.035); border:1px solid var(--border);
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .rate-tier .rt-range{font-size:12px; font-weight:600; color:var(--text-muted); white-space:nowrap;}
+  .rate-tier .rt-price{font-family:var(--font-display); font-size:18px; font-weight:700; letter-spacing:-.3px; color:var(--text); white-space:nowrap;}
+  .rate-tier .rt-foot{min-height:18px; display:flex; align-items:center;}
+  .rate-tier .rt-per{font-size:10.5px; color:var(--text-faint);}
+  .rate-tier .rt-save{
+    font-family:var(--font-mono); font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:999px;
+    color:var(--green); background:var(--green-soft); border:1px solid rgba(56,217,155,.3);
+  }
+  .rate-tier.best{
+    border-color:rgba(245,184,67,.5);
+    background:radial-gradient(120% 120% at 0% 0%, rgba(245,184,67,.2), transparent 65%), rgba(245,184,67,.05);
+    box-shadow:0 8px 22px rgba(245,184,67,.14);
+  }
+  .rate-tier.best .rt-price{color:var(--gold);}
+  .rate-tier.best .rt-save{color:#1a1200; background:var(--grad-gold); border-color:transparent;}
+  .rate-tier.single{flex:1 1 100%; align-items:center; flex-direction:row; justify-content:space-between;}
 </style>
 </head>
 <body>
@@ -1328,10 +1370,8 @@
     <!-- ===================== STARS / ROBUX ===================== -->
     <section class="view" data-view="rate-product">
       <div class="rate-badge" id="rateBadgeBox">
-        <span class="rate-badge-text">
-          <span class="rate-badge-label">ЧЕМ БОЛЬШЕ - ТЕМ ВЫГОДНЕЕ</span>
-          <span class="rate-badge-val" id="rateRateVal">—</span>
-        </span>
+        <div class="rate-badge-head"><span class="rate-badge-dot"></span><span class="rate-badge-label">Чем больше — тем выгоднее</span></div>
+        <div class="rate-tiers" id="rateRateVal"></div>
       </div>
       <div class="rate-stock" id="rateStock" style="display:none;"></div>
       <div class="related-links" id="rateRelatedLinks" style="display:none;"></div>
@@ -3802,15 +3842,32 @@ function renderRateProduct(cat){
   stockEl.textContent = stockText;
   stockEl.className = 'rate-stock' + (rateOut ? ' out' : '');
   stockEl.style.display = stockText ? '' : 'none';
-  document.getElementById('rateRateVal').textContent = cfg.tiers && cfg.tiers.length
-    // Есть ступенчатые тарифы — показываем все пороги вместо одной цены,
-    // например: "2-9 шт: 32.50 $ · от 10 шт: 29.00 $".
-    ? cfg.tiers.map((t, i) => {
+  {
+    // Бейдж цен: каждая ступень — отдельная карточка с диапазоном, ценой за 1 единицу и выгодой
+    const tiersBox = document.getElementById('rateRateVal');
+    const unit = cfg.unit || '';
+    if(cfg.tiers && cfg.tiers.length){
+      const base = cfg.tiers[0].rate;
+      tiersBox.innerHTML = cfg.tiers.map((t, i) => {
         const next = cfg.tiers[i + 1];
-        const range = next ? (t.minQty + '-' + (next.minQty - 1) + ' ' + cfg.unit) : ('от ' + t.minQty + ' ' + cfg.unit);
-        return range + ': ' + rub(t.rate);
-      }).join(' · ')
-    : '1 ' + cfg.unit + ' ≈ ' + rub(cfg.rate);
+        const range = next
+          ? `${t.minQty.toLocaleString('ru-RU')}–${(next.minQty - 1).toLocaleString('ru-RU')}`
+          : `от ${t.minQty.toLocaleString('ru-RU')}`;
+        const save = base > 0 ? Math.round((1 - t.rate / base) * 100) : 0;
+        const isBest = i === cfg.tiers.length - 1 && cfg.tiers.length > 1;
+        return `<div class="rate-tier${isBest ? ' best' : ''}">
+          <div class="rt-range">${range} ${escapeHtml(unit)}</div>
+          <div class="rt-price">${rub(t.rate)}</div>
+          <div class="rt-foot">${i > 0 && save > 0 ? `<span class="rt-save">−${save}%</span>` : `<span class="rt-per">за 1 ${escapeHtml(unit)}</span>`}</div>
+        </div>`;
+      }).join('');
+    } else {
+      tiersBox.innerHTML = `<div class="rate-tier single">
+        <div class="rt-range">1 ${escapeHtml(unit)}</div>
+        <div class="rt-price">${rub(cfg.rate)}</div>
+      </div>`;
+    }
+  }
 
   const grid = document.getElementById('rateChips');
   grid.innerHTML = '';
