@@ -6668,6 +6668,14 @@ function watchForBalanceUpdate(){
 
 /* ---------------- TICKET HISTORY ---------------- */
 const TK_STATUS = { open:'Ожидает ответа', resolved:'Решено', closed:'Закрыт' };
+const TK_MAX_PENDING = 2; // сколько сообщений клиент может отправить подряд до ответа поддержки (включая первое)
+const TK_MANAGER_URL = 'https://t.me/Manager_KitsaiGG';
+function tkPendingCount(t, msgs){
+  let boundary = 0;
+  (msgs||[]).forEach(m=>{ if(m.sender==='support'){ const x=new Date(m.created_at).getTime(); if(x>boundary) boundary=x; } });
+  if(t.status==='resolved' && t.finished_at){ const x=new Date(t.finished_at).getTime(); if(x>boundary) boundary=x; }
+  return (msgs||[]).filter(m=>m.sender==='user' && new Date(m.created_at).getTime()>boundary).length;
+}
 state.tickets = [];
 async function ticketsCall(payload){
   const initData = await waitForTelegramInitData();
@@ -6750,26 +6758,45 @@ function renderTicketThread(t, msgs){
   const th = document.getElementById('tkThread');
   th.innerHTML = msgs.map(tkBubble).join('');
   const f = document.getElementById('tkFooter');
-  if(t.status!=='open'){ f.innerHTML='<div class="tk-closed-note">'+(t.status==='resolved'?'Вопрос решён':'Тикет закрыт')+' — писать в него больше нельзя. Нужна помощь — создайте новый тикет. Решённые и закрытые тикеты удаляются через 7 дней.</div>'; return; }
-  f.innerHTML='<div class="tk-compose"><textarea id="tkReplyText" rows="1" maxlength="2000" placeholder="Ваше сообщение…" aria-label="Сообщение"></textarea><button class="tk-send" id="tkSendBtn" aria-label="Отправить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></div>';
+  if(t.status==='closed'){ f.innerHTML='<div class="tk-closed-note">Тикет закрыт — писать в него больше нельзя. Нужна помощь — создайте новый тикет. Закрытые тикеты удаляются через 7 дней.</div>'; return; }
+  const limited = tkPendingCount(t, msgs) >= TK_MAX_PENDING;
+  const resolvedNote = t.status==='resolved' ? '<div class="tk-closed-note">Вопрос отмечен решённым. Остались вопросы? Напишите — тикет откроется снова.</div>' : '';
+  const waitNote = '<div class="tk-closed-note" id="tkWaitNote"'+(limited?'':' hidden')+'>Вы уже отправили '+TK_MAX_PENDING+' сообщения. Дождитесь ответа оператора или <a href="#" id="tkPmLink">напишите ему в личные сообщения</a>.</div>';
+  const dis = limited ? ' disabled' : '';
+  f.innerHTML = resolvedNote + waitNote + '<div class="tk-compose"><textarea id="tkReplyText" rows="1" maxlength="2000" placeholder="Ваше сообщение…" aria-label="Сообщение"'+dis+'></textarea><button class="tk-send" id="tkSendBtn" aria-label="Отправить"'+dis+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></div>';
   const ta=document.getElementById('tkReplyText');
   ta.addEventListener('input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,120)+'px'; });
-  document.getElementById('tkSendBtn').addEventListener('click',()=>sendTicketReply(t.id));
+  document.getElementById('tkSendBtn').addEventListener('click',()=>sendTicketReply(t));
+  document.getElementById('tkPmLink').addEventListener('click',(e)=>{ e.preventDefault(); openExternalLink(TK_MANAGER_URL); });
   setTimeout(()=>{ th.lastElementChild && th.lastElementChild.scrollIntoView({block:'end'}); },0);
 }
-async function sendTicketReply(id){
+async function sendTicketReply(t){
   const ta=document.getElementById('tkReplyText'), btn=document.getElementById('tkSendBtn');
   const text=ta.value.trim(); if(!text||btn.disabled) return;
   btn.disabled=true;
+  const lock=()=>{ const n=document.getElementById('tkWaitNote'); if(n) n.hidden=false; ta.disabled=true; btn.disabled=true; };
   try{
-    const d = await ticketsCall({ action:'reply', ticket_id:id, message:text });
+    const d = await ticketsCall({ action:'reply', ticket_id:t.id, message:text });
     ta.value=''; ta.style.height='auto';
-    const th=document.getElementById('tkThread');
-    th.insertAdjacentHTML('beforeend', tkBubble(d.message));
-    th.lastElementChild.scrollIntoView({block:'end',behavior:'smooth'});
+    try{
+      // перерисовываем тикет: обновится статус (решён → открыт) и лимит сообщений
+      const g = await ticketsCall({ action:'get', ticket_id:t.id });
+      renderTicketThread(g.ticket, g.messages);
+    }catch(_){
+      const th=document.getElementById('tkThread');
+      th.insertAdjacentHTML('beforeend', tkBubble(d.message));
+      th.lastElementChild.scrollIntoView({block:'end',behavior:'smooth'});
+    }
+    refreshTicketsUnread();
   }catch(e){
-    showToast(String(e.message).includes('too_many')?'Слишком часто, подождите минуту':'Не удалось отправить сообщение');
-  }finally{ btn.disabled=false; }
+    const m=String(e.message);
+    if(m.includes('wait_for_support')){ lock(); showToast('Дождитесь ответа оператора или напишите ему в личные сообщения'); return; }
+    if(m.includes('other_open_ticket')) showToast('У вас уже есть другой открытый тикет. Сначала дождитесь ответа по нему');
+    else if(m.includes('ticket_closed')){ showToast('Тикет закрыт — писать в него нельзя'); openTicket(t.id); }
+    else if(m.includes('too_many')) showToast('Слишком часто, подождите минуту');
+    else showToast('Не удалось отправить сообщение');
+    btn.disabled=false;
+  }
 }
 (function initTicketHistory(){
   const on=(id,fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',fn); };
