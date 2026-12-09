@@ -4697,7 +4697,7 @@ function renderCatalogList(){
         <div class="glyph">${glyphHtml(entry.glyph, entry.imageUrl)}</div>
         <div class="info">${tag}<h4>${entry.title}</h4><span>${entry.sub}</span></div>
         ${out ? '<div class="price txt">Нет в наличии</div>'
-              : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><button class="buy-mini">Купить</button>`}`;
+              : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><div class="go">›</div>`}`;
       row.addEventListener('click', () => openCatalogItem(entry));
     } else {
       const x = e.kind === 'guide' ? e.guide : e.offer;
@@ -5008,7 +5008,7 @@ function renderListProduct(cat){
       <div class="glyph">${glyphHtml(item.glyph, item.imageUrl)}</div>
       <div class="info"><h4>${item.title}</h4><span>${item.sub}</span></div>
       <div class="price">${renderPriceCell(listItemPriceLabel(item), listItemSale(item))}</div>
-      <button class="buy-mini">Купить</button>`;
+      <div class="go">›</div>`;
     
     row.addEventListener('click', () => openItemDetail(item));
     wrap.appendChild(row);
