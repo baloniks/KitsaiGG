@@ -173,37 +173,111 @@
   .cat-card p{font-size:11.5px; color:var(--text-muted); margin-top:3px; line-height:1.35;}
   .cat-arrow{color:var(--text-faint); font-size:14px;}
 
-  /* ---------- Chips ---------- */
-  .chip-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:2px;}
+  /* ---------- Chips (выбор суммы / номинала) — v2 ---------- */
+  .chip-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:4px;
+  }
+  /* Если в сетке есть длинные названия — переходим на 2 колонки, чтобы текст не ломался в столбик */
+  .chip-grid:has(.chip .amt.long){grid-template-columns:repeat(2,1fr);}
+  #itemVariants, #premiumChips{grid-template-columns:repeat(3,1fr) !important;}
+  #itemVariants:has(.chip .amt.long), #premiumChips:has(.chip .amt.long){grid-template-columns:repeat(2,1fr) !important;}
+
   .chip{
-    border:1px solid var(--border); background:var(--surface);
-    border-radius:var(--radius-sm); padding:12px 6px;
-    text-align:center; cursor:pointer; transition:all .12s;
+    --c:var(--accent-2);
+    position:relative; overflow:hidden; isolation:isolate;
+    border:1px solid var(--border);
+    background:
+      radial-gradient(120% 90% at 0% 0%, rgba(96,146,250,.14), transparent 60%),
+      linear-gradient(165deg, var(--surface-2), var(--surface));
+    border-radius:18px; padding:14px 10px 12px;
+    text-align:center; cursor:pointer;
+    transition:transform .14s ease, border-color .18s, box-shadow .18s, background .18s;
     box-shadow:var(--shadow-card);
     display:flex; flex-direction:column; justify-content:center; align-items:center;
-    min-height:56px; gap:2px;
+    min-height:76px; gap:8px;
+  }
+  .chip::before{ /* блик сверху */
+    content:''; position:absolute; left:0; right:0; top:0; height:1px; z-index:-1;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+  }
+  .chip::after{ /* галочка выбора */
+    content:'✓'; position:absolute; top:7px; right:7px;
+    width:18px; height:18px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:700; color:#fff;
+    background:var(--grad-brand);
+    transform:scale(0); opacity:0; transition:transform .2s cubic-bezier(.3,1.6,.5,1), opacity .15s;
+    box-shadow:0 2px 8px rgba(24,68,192,.6);
   }
   .chip * { pointer-events: none; }
-  .chip:active{transform:scale(.95);}
-  .chip .amt{font-family:var(--font-mono); font-weight:600; font-size:14px; line-height:1.25;}
-  .chip .amt.long{font-size:11.5px; line-height:1.3;}
-  .chip .sub{font-size:10px; color:var(--text-faint); margin-top:2px;}
-  .chip .sub.stock{font-size:9.5px; opacity:.8;}
-  .chip .sub.stock.out{color:#e5484d; opacity:1;}
+  .chip:active{transform:scale(.96);}
+  .chip .amt{
+    font-family:var(--font-display); font-weight:700; font-size:17px; line-height:1.2; letter-spacing:-.2px;
+    color:var(--text);
+  }
+  .chip .amt.long{font-size:13px; line-height:1.3; font-weight:600; padding:0 12px;}
+  .chip .sub{
+    font-family:var(--font-mono); font-size:11.5px; font-weight:600; line-height:1;
+    color:var(--accent-2); background:rgba(96,146,250,.12);
+    border:1px solid rgba(96,146,250,.22);
+    padding:5px 9px; border-radius:999px; margin:0; white-space:nowrap;
+  }
+  .chip .sub.stock{
+    font-family:var(--font-body); font-size:10px; font-weight:500;
+    color:var(--text-faint); background:none; border:none; padding:0; margin-top:-3px; opacity:.9;
+  }
+  .chip .sub.stock.out{color:#e5484d; opacity:1; font-weight:600;}
+  .chip .price-old{font-size:10px; margin-left:4px;}
+  .chip .sub .price-current.sale{color:var(--danger);}
   .rate-stock{font-size:12px; color:var(--text-muted); margin:8px 0 2px; text-align:center;}
   .rate-stock.out{color:#e5484d; font-weight:600;}
-  .chip.disabled{opacity:.45; filter:grayscale(1); cursor:not-allowed;}
-  .offer-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px; margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer;}
-  .offer-row.selected{border-color:var(--accent-2); background:var(--accent-soft);}
-  .offer-row .op{font-weight:600;}
-  .offer-row .om{font-size:11.5px; color:var(--text-muted); text-align:right;}
-  .offer-title{font-size:13px; color:var(--text-muted); margin-bottom:8px;}
+  .chip.disabled{opacity:.4; filter:grayscale(1); cursor:not-allowed;}
   .chip.disabled:active{transform:none;}
   .chip.selected{
-    border-color:var(--accent); background:var(--accent-soft);
-    box-shadow:0 0 0 1px var(--accent) inset;
+    border-color:transparent;
+    background:
+      radial-gradient(120% 100% at 0% 0%, rgba(96,146,250,.34), transparent 62%),
+      linear-gradient(165deg, rgba(24,68,192,.34), rgba(23,26,33,.9)) padding-box,
+      var(--grad-brand) border-box;
+    box-shadow:0 0 0 1.5px var(--accent-2) inset, 0 10px 26px rgba(24,68,192,.35);
+    transform:translateY(-1px);
   }
-  .chip.selected .amt{color:var(--accent-2);}
+  .chip.selected::after{transform:scale(1); opacity:1;}
+  .chip.selected .amt{color:#fff;}
+  .chip.selected .sub{color:#fff; background:var(--grad-brand); border-color:transparent;}
+  .chip.selected .sub.stock{background:none; color:var(--text-muted);}
+
+  /* ---------- Предложения (выбор продавца) ---------- */
+  .offer-title{
+    font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint);
+    font-family:var(--font-mono); margin:0 2px 10px;
+  }
+  .offer-row{
+    position:relative; display:flex; align-items:center; gap:12px;
+    padding:13px 14px 13px 44px; margin-bottom:9px;
+    background:linear-gradient(165deg, var(--surface-2), var(--surface));
+    border:1px solid var(--border); border-radius:16px; cursor:pointer;
+    box-shadow:var(--shadow-card); transition:transform .12s, border-color .15s, background .15s, box-shadow .15s;
+  }
+  .offer-row:active{transform:scale(.985);}
+  .offer-row::before{ /* радио-точка */
+    content:''; position:absolute; left:14px; top:50%; width:18px; height:18px; margin-top:-9px;
+    border-radius:50%; border:1.5px solid var(--text-faint); transition:.15s;
+  }
+  .offer-row .op{font-family:var(--font-display); font-weight:700; font-size:16px; flex:1; white-space:nowrap;}
+  .offer-row .om{
+    font-size:11px; color:var(--text-muted); text-align:right; line-height:1.4; max-width:55%;
+  }
+  .offer-row.selected{
+    border-color:var(--accent-2);
+    background:radial-gradient(120% 140% at 0% 50%, rgba(96,146,250,.22), transparent 65%), var(--accent-soft);
+    box-shadow:0 0 0 1px var(--accent-2) inset, 0 8px 22px rgba(24,68,192,.25);
+  }
+  .offer-row.selected::before{
+    border-color:var(--accent-2);
+    background:radial-gradient(circle, var(--accent-2) 0 4.5px, transparent 5.5px);
+  }
+  .offer-row:first-of-type{} 
 
   /* ---------- Способ оплаты (пополнение) ---------- */
   .method-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:2px;}
@@ -1155,7 +1229,7 @@
     <section class="view" data-view="premium-product">
       <div class="related-links" id="premiumRelatedLinks" style="display:none;"></div>
       <div class="warning-box" id="premiumWarning" style="display:none;"><div class="ico">⚠️</div><div id="premiumWarningText"></div></div>
-      <div class="chip-grid" id="premiumChips" style="grid-template-columns:1fr 1fr;"></div>
+      <div class="chip-grid" id="premiumChips"></div>
       <div id="premiumOffers" style="display:none; margin-top:12px;"></div>
       <div class="field" id="premiumFieldWrap">
         <label id="premiumFieldLabel">Юзернейм получателя</label>
@@ -1206,7 +1280,7 @@
         <input type="text" id="itemUsername" placeholder="@username или ник в игре">
       </div>
       <div id="itemFieldWrap2"></div>
-      <div class="chip-grid" id="itemVariants" style="display:none; grid-template-columns:1fr 1fr 1fr; margin-top:12px;"></div>
+      <div class="chip-grid" id="itemVariants" style="display:none; margin-top:12px;"></div>
       <div id="itemOffers" style="display:none; margin-top:12px;"></div>
       <div class="stepper-row" id="itemQtyWrap">
         <span style="font-size:13px; color:var(--text-muted);">Количество</span>
@@ -4837,7 +4911,7 @@ function renderItemChips(item){
       ? `<span>от ${rub(offers[0].price)}</span>`
       : `<span class="${hasSale ? 'price-current sale' : ''}">${rub(variantPrice(v))}</span>${hasSale ? ` <span class="price-old">${rub(Number(v.old_price))}</span>` : ''}`;
     chip.innerHTML = `
-      <div class="amt">${v.label}</div>
+      <div class="amt${String(v.label || '').length > 14 ? ' long' : ''}">${v.label}</div>
       <div class="sub">${priceHtml}</div>${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
     if(!offers.length && isOutOfStock(item.stockInfo, i)) chip.classList.add('disabled');
     else chip.addEventListener('click', () => selectItemVariant(i, chip));
