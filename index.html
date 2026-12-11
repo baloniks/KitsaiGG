@@ -3712,6 +3712,21 @@ function randomizeWithPinnedOrder(items){
 // Подпись остатка у поставщика для i-го варианта (products.stock_info).
 // Пусто, если данных нет, они старше 3 часов или у варианта нет привязки (null).
 function isOutOfStock(info, i){ return stockLabelFor(info, i) === 'Нет в наличии'; }
+// Можно ли показывать СТАНДАРТНОЕ предложение (своя автовыдача через GAMEAU) рядом с
+// альтернативными (GEngine и др.). Раньше оно показывалось всегда, кроме случая
+// «точно 0 в наличии», поэтому появлялось и тогда, когда остаток неизвестен:
+// у варианта нет привязки к поставщику (null), stock-sync давно не обновлялся
+// (данные старше 3 часов) или stock_info пустой. Теперь, если у товара вообще
+// ведётся учёт остатка (stock_info заполнен), стандартное предложение
+// показывается только при свежем и положительном остатке у поставщика.
+// Товары без stock_info (ручная выдача) работают как раньше.
+function stdOfferAvailable(info, i){
+  if(!info) return true;
+  if(!info.updated_at) return false;
+  if(Date.now() - new Date(info.updated_at).getTime() > 3*60*60*1000) return false;
+  const n = Number((info.variants || [])[i]);
+  return Number.isFinite(n) && n > 0;
+}
 function stockLabelFor(info, i){
   if(!info || !info.updated_at) return '';
   if(Date.now() - new Date(info.updated_at).getTime() > 3*60*60*1000) return '';
@@ -4887,7 +4902,7 @@ function premiumOffersFor(cfg, i){
   }));
   if(!list.length) return [];   // альтернативных нет: покупка как раньше
   const v = cfg.plans[i];
-  if(v && variantPrice(v) > 0 && !isOutOfStock(cfg.stockInfo, i)){
+  if(v && variantPrice(v) > 0 && stdOfferAvailable(cfg.stockInfo, i)){
     list.push({ id: 'std', listingId: null, provider: 'std', price: variantPrice(v), stab: null, sec: null });
   }
   return list.sort((a, b) => a.price - b.price);
@@ -6173,7 +6188,7 @@ function offersForVariant(item, i){
   }));
   if(!list.length) return [];   // альтернативных нет: выбирать нечего, покупка как раньше
   const v = item.variants[i];
-  if(v && variantPrice(v) > 0 && !isOutOfStock(item.stockInfo, i)){
+  if(v && variantPrice(v) > 0 && stdOfferAvailable(item.stockInfo, i)){
     list.push({ id: 'std', provider: 'std', price: variantPrice(v), stab: null, sec: null });
   }
   return list.sort((a, b) => a.price - b.price);
