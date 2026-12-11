@@ -3869,6 +3869,19 @@ function rateForQtyRub(cfg, qty){
   return result;
 }
 
+// Минимальная цена по номиналам. Если в variants цены нет, берём самое дешёвое
+// предложение поставщика для этого номинала (из кэша market_offers_public).
+function minVariantPrice(productId, variants){
+  const offers = peekOfferMap(productId) || {};
+  const prices = variants.map((v, i) => {
+    const own = variantPrice(v);
+    if(own > 0) return own;
+    const alt = (offers[i] || []).map(o => Number(o.price_usd)).filter(p => p > 0);
+    return alt.length ? Math.min(...alt) : 0;
+  }).filter(p => p > 0);
+  return prices.length ? Math.min(...prices) : 0;
+}
+
 // Считаем отображаемую цену услуги независимо от её типа.
 function catalogItemPrice(entry){
   if(entry.type === 'rate'){
@@ -3889,7 +3902,7 @@ function catalogItemPrice(entry){
   }
   if(entry.type === 'more-item'){
     const cfg = MORE_ITEM_CONFIG[entry.key];
-    return cfg && cfg.plans.length ? Math.min(...cfg.plans.map(p => variantPrice(p))) : 0;
+    return cfg && cfg.plans.length ? minVariantPrice(entry.key, cfg.plans) : 0;
   }
   if(entry.type === 'list-item'){
     const item = LIST_CONFIG[entry.listKey]?.items.find(i => i.id === entry.itemId);
@@ -3897,7 +3910,7 @@ function catalogItemPrice(entry){
     // Если у товара несколько номиналов (variants), собственного price у него
     // может не быть (price=null в базе) — тогда берём минимальную цену из вариантов.
     if(item.variants && item.variants.length){
-      return Math.min(...item.variants.map(v => variantPrice(v)));
+      return minVariantPrice(item.id, item.variants);
     }
     return item.price;
   }
@@ -3915,7 +3928,8 @@ function catalogItemPriceLabel(entry){
   const sale = catalogItemSale(entry);
   if(sale && sale.price != null) return rub(sale.price);
   const price = catalogItemPrice(entry);
-  return catalogItemHasRange(entry) ? 'от ' + rub(price) : rub(price);
+  if(catalogItemHasRange(entry)) return price > 0 ? 'от ' + rub(price) : '—';
+  return rub(price);
 }
 
 // Возвращает { oldPrice, price } если у товара включена акция (зачёркнутая старая цена +
@@ -3931,8 +3945,8 @@ function listItemPriceLabel(item){
   const sale = listItemSale(item);
   if(sale) return rub(sale.price);
   if(item.variants && item.variants.length){
-    const minPrice = Math.min(...item.variants.map(v => variantPrice(v)));
-    return 'от ' + rub(minPrice);
+    const minPrice = minVariantPrice(item.id, item.variants);
+    return minPrice > 0 ? 'от ' + rub(minPrice) : '—';
   }
   return rub(item.price);
 }
@@ -6176,6 +6190,8 @@ async function prefetchAllOffers(){
     }));
   };
   const bg = run(all);                                   // обновляем всё в фоне
+  // если предложения пришли позже, перерисовываем список, чтобы появились цены
+  if(missing.length) bg.then(() => renderCatalogView());
   if(missing.length) await Promise.race([bg, new Promise(r => setTimeout(r, 3000))]);  // первый запуск: ждём не дольше 3 с
 }
 
