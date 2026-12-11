@@ -1803,6 +1803,90 @@
   .as-top-row .ct{flex:none; color:var(--text-muted); font-size:11.5px;}
   .as-top-row .sm{flex:none; font-family:var(--font-mono); font-weight:600; color:var(--gold); font-size:12.5px;}
   .as-empty{padding:14px; text-align:center; font-size:12px; color:var(--text-faint);}
+
+  /* ---------- Переключатель связанных товаров (регион): строка-селект + шторка ---------- */
+  .related-links{display:block; overflow:visible; margin-bottom:16px; padding:0;}
+  .rl-label{display:block; margin:0 0 8px; font-size:13px; font-weight:600; color:var(--text-muted);}
+  .rl-trigger{
+    width:100%; display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 12px 8px 8px;
+    border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface);
+    color:var(--text); font:inherit; text-align:left; cursor:pointer; box-shadow:var(--shadow-card);
+    -webkit-tap-highlight-color:transparent;
+    transition:border-color .15s ease, background-color .15s ease, box-shadow .15s ease, transform .1s ease;
+  }
+  .rl-trigger:active{transform:scale(.985);}
+  @media (hover:hover){ .rl-trigger:hover{border-color:#3A4056; background:var(--surface-2);} }
+  .rl-trigger:focus-visible{outline:none; border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(96,146,250,.18);}
+  .rl-trigger[aria-expanded="true"]{border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(96,146,250,.18);}
+  .rl-ico{
+    flex:none; width:40px; height:40px; border-radius:10px; display:grid; place-items:center;
+    background:var(--surface-2); font-size:20px; line-height:1;
+  }
+  .rl-name{flex:1; min-width:0; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .rl-price{flex:none; font-size:13px; color:var(--text-muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .rl-chev{flex:none; width:20px; height:20px; color:var(--text-muted); transition:transform .2s ease;}
+  .rl-trigger[aria-expanded="true"] .rl-chev{transform:rotate(180deg);}
+
+  .rl-sheet{
+    position:fixed; inset:0; z-index:220; display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(5,6,10,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    opacity:0; visibility:hidden; transition:opacity .2s ease, visibility 0s linear .2s;
+  }
+  .rl-sheet.show{opacity:1; visibility:visible; transition:opacity .2s ease;}
+  .rl-panel{
+    width:100%; max-width:var(--app-max, 480px); max-height:min(80vh, 640px); display:flex; flex-direction:column;
+    background:var(--surface); border:1px solid var(--border); border-bottom:none;
+    border-radius:20px 20px 0 0; box-shadow:var(--shadow-lift);
+    padding:8px 16px calc(16px + env(safe-area-inset-bottom));
+    transform:translateY(24px); transition:transform .24s cubic-bezier(.2,.8,.2,1);
+  }
+  .rl-sheet.show .rl-panel{transform:none;}
+  .rl-grab{width:36px; height:4px; border-radius:2px; background:var(--surface-3); margin:0 auto 8px;}
+  .rl-head{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 0 12px;}
+  .rl-title{font-family:var(--font-display); font-size:18px; font-weight:700; color:var(--text);}
+  .rl-close{
+    width:36px; height:36px; flex:none; display:grid; place-items:center; border-radius:10px;
+    border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted); cursor:pointer;
+    transition:color .15s ease, background-color .15s ease;
+  }
+  .rl-close svg{width:18px; height:18px;}
+  @media (hover:hover){ .rl-close:hover{color:var(--text); background:var(--surface-3);} }
+  .rl-close:focus-visible{outline:none; box-shadow:0 0 0 3px rgba(96,146,250,.25);}
+  .rl-search{
+    display:flex; align-items:center; gap:8px; height:48px; padding:0 12px; margin-bottom:12px;
+    border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface-2);
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .rl-search:focus-within{border-color:var(--accent-2); box-shadow:0 0 0 3px rgba(96,146,250,.18);}
+  .rl-search svg{width:18px; height:18px; flex:none; color:var(--text-muted);}
+  .rl-search input{flex:1; min-width:0; height:100%; border:none; outline:none; background:none; color:var(--text); font:inherit; font-size:15px; padding:0;}
+  .rl-search input::placeholder{color:var(--text-faint);}
+  .rl-list{
+    overflow-y:auto; overscroll-behavior:contain; margin:0 -4px; padding:0 4px;
+    border-radius:var(--radius-md);
+  }
+  .rl-opt{
+    width:100%; display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 12px 8px 8px;
+    border:none; border-radius:12px; background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer;
+    -webkit-tap-highlight-color:transparent; transition:background-color .12s ease;
+  }
+  .rl-opt + .rl-opt{margin-top:4px;}
+  @media (hover:hover){ .rl-opt:not(.selected):hover{background:var(--surface-2);} }
+  .rl-opt:focus-visible{outline:none; background:var(--surface-2); box-shadow:0 0 0 2px var(--accent-2) inset;}
+  .rl-opt:active{background:var(--surface-3);}
+  .rl-opt.selected{background:var(--accent-soft); cursor:default;}
+  .rl-opt.selected .rl-ico{background:rgba(24,68,192,.28);}
+  .rl-check{flex:none; width:18px; height:18px; color:var(--accent-2); opacity:0;}
+  .rl-opt.selected .rl-check{opacity:1;}
+  .rl-empty{padding:24px 8px; text-align:center; font-size:14px; color:var(--text-muted);}
+  @media (min-width:600px){
+    .rl-sheet{align-items:center; padding:24px;}
+    .rl-panel{max-width:440px; border-radius:20px; border-bottom:1px solid var(--border); padding-bottom:16px; transform:translateY(8px) scale(.98);}
+    .rl-grab{display:none;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .rl-sheet, .rl-panel, .rl-chev, .rl-trigger{transition:none;}
+  }
 </style>
 </head>
 <body>
@@ -4533,7 +4617,7 @@ function extraFieldSummaryLine(recipient2, field2Label){
 function renderRateProduct(cat){
   const cfg = RATE_CONFIG[cat];
   state.rateSelected = null;
-  renderRelatedLinks('rateRelatedLinks', cfg.relatedLinks, {icon: cfg.selfLinkIcon, label: cfg.selfLinkLabel});
+  renderRelatedLinks('rateRelatedLinks', cfg.relatedLinks, {icon: cfg.selfLinkIcon, label: cfg.selfLinkLabel, productId: cat});
   renderWarningBox('rateWarning', 'rateWarningText', cfg.warningText);
   document.getElementById('rateFieldWrap').style.display = cfg.needsField ? '' : 'none';
   document.getElementById('rateFieldLabel').textContent = cfg.fieldLabel;
@@ -4747,7 +4831,7 @@ function renderPremiumProduct(id){
   state.premiumOfferMap = {}; state.premiumOfferId = null;
   { const ob = document.getElementById('premiumOffers'); if(ob){ ob.style.display = 'none'; ob.innerHTML = ''; } }
   const cfg = MORE_ITEM_CONFIG[id];
-  renderRelatedLinks('premiumRelatedLinks', cfg.relatedLinks, {icon: cfg.selfLinkIcon, label: cfg.selfLinkLabel});
+  renderRelatedLinks('premiumRelatedLinks', cfg.relatedLinks, {icon: cfg.selfLinkIcon, label: cfg.selfLinkLabel, productId: id});
   renderWarningBox('premiumWarning', 'premiumWarningText', cfg.warningText);
   document.getElementById('premiumFieldWrap').style.display = cfg.needsField ? '' : 'none';
   document.getElementById('premiumFieldLabel').textContent = cfg.fieldLabel;
@@ -5852,6 +5936,22 @@ function parseRelatedLinks(rawLinks){
 // товаре есть хотя бы одна related-ссылка, текущая карточка добавляется
 // первой (слева) и подсвечивается синим (класс .selected), чтобы было
 // видно "вы сейчас здесь". Она не кликабельна — клик по ней ничего не делает.
+// Подпись над переключателем и заголовок шторки — поменяйте при необходимости.
+const RELATED_PICKER_LABEL = 'Регион';
+const RELATED_PICKER_TITLE = 'Регион аккаунта';
+const RL_CHEV = '<svg class="rl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const RL_CHECK = '<svg class="rl-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function relatedPriceLabel(entry){
+  try { return entry ? catalogItemPriceLabel(entry) : ''; } catch(e){ return ''; }
+}
+
+// Рисует вверху карточки товара строку-селект со связанными товарами (например,
+// версии для разных регионов). По нажатию открывается шторка со списком и поиском.
+// Логика прежняя: панель видна, только если у товара есть related-ссылки на
+// существующие товары; текущая карточка отмечена галочкой и не кликабельна,
+// выбор другой строки открывает тот товар (openCatalogItem).
+// selfLink — {icon, label, productId} текущей карточки; productId нужен для цены.
 function renderRelatedLinks(containerId, relatedLinks, selfLink){
   const wrap = document.getElementById(containerId);
   wrap.innerHTML = '';
@@ -5864,20 +5964,130 @@ function renderRelatedLinks(containerId, relatedLinks, selfLink){
   }
   wrap.style.display = '';
 
-  if(selfLink && (selfLink.icon || selfLink.label)){
-    const selfEl = document.createElement('div');
-    selfEl.className = 'related-link selected';
-    selfEl.innerHTML = `<div class="ico">${selfLink.icon || '🔗'}</div><div class="lbl">${selfLink.label || ''}</div>`;
-    wrap.appendChild(selfEl);
+  const items = [];
+  const self = selfLink || {};
+  if(self.icon || self.label){
+    items.push({
+      icon: self.icon || '🔗', label: self.label || '',
+      price: relatedPriceLabel(self.productId ? PRODUCTS_BY_ID[self.productId] : null),
+      selected: true, target: null
+    });
   }
-
   links.forEach(({link, target}) => {
-    const el = document.createElement('div');
-    el.className = 'related-link';
-    el.innerHTML = `<div class="ico">${link.icon}</div><div class="lbl">${link.label}</div>`;
-    el.addEventListener('click', () => openCatalogItem(target));
-    wrap.appendChild(el);
+    items.push({ icon: link.icon, label: link.label, price: relatedPriceLabel(target), selected: false, target });
   });
+  const current = items.find(i => i.selected) || null;
+
+  const labelId = containerId + 'Label';
+  wrap.innerHTML =
+    `<span class="rl-label" id="${labelId}">${escapeHtml(RELATED_PICKER_LABEL)}</span>` +
+    `<button type="button" class="rl-trigger" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="${labelId} ${containerId}Value">` +
+      `<span class="rl-ico" aria-hidden="true">${current ? current.icon : '🌐'}</span>` +
+      `<span class="rl-name" id="${containerId}Value">${escapeHtml(current ? current.label : 'Выберите вариант')}</span>` +
+      (current && current.price ? `<span class="rl-price">${escapeHtml(current.price)}</span>` : '') +
+      RL_CHEV +
+    `</button>`;
+  const trigger = wrap.querySelector('.rl-trigger');
+  trigger.addEventListener('click', () => openRelatedSheet(items, trigger));
+}
+
+let RL_SHEET = null;
+function ensureRelatedSheet(){
+  if(RL_SHEET) return RL_SHEET;
+  const el = document.createElement('div');
+  el.className = 'rl-sheet';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-labelledby', 'rlTitle');
+  el.innerHTML =
+    `<div class="rl-panel">
+      <div class="rl-grab" aria-hidden="true"></div>
+      <div class="rl-head">
+        <div class="rl-title" id="rlTitle"></div>
+        <button type="button" class="rl-close" aria-label="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <label class="rl-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" placeholder="Страна или регион" autocomplete="off" enterkeyhint="search" aria-label="Поиск">
+      </label>
+      <div class="rl-list" role="listbox"></div>
+    </div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click', e => { if(e.target === el) closeRelatedSheet(); });
+  el.querySelector('.rl-close').addEventListener('click', closeRelatedSheet);
+  el.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ e.preventDefault(); closeRelatedSheet(); return; }
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      const opts = [...el.querySelectorAll('.rl-opt')];
+      if(!opts.length) return;
+      e.preventDefault();
+      let i = opts.indexOf(document.activeElement);
+      i = e.key === 'ArrowDown' ? Math.min(opts.length - 1, i + 1) : Math.max(0, i - 1);
+      opts[i].focus();
+    }
+  });
+  RL_SHEET = { el, list: el.querySelector('.rl-list'), search: el.querySelector('.rl-search'),
+               input: el.querySelector('.rl-search input'), title: el.querySelector('#rlTitle'),
+               items: [], trigger: null };
+  RL_SHEET.input.addEventListener('input', () => renderRelatedOptions(RL_SHEET.input.value));
+  return RL_SHEET;
+}
+
+function renderRelatedOptions(query){
+  const sh = RL_SHEET;
+  const q = String(query || '').trim().toLowerCase();
+  const shown = sh.items.filter(i => !q || String(i.label).toLowerCase().includes(q));
+  if(!shown.length){
+    sh.list.innerHTML = `<div class="rl-empty">Ничего не найдено. Попробуйте другое название.</div>`;
+    return;
+  }
+  sh.list.innerHTML = '';
+  shown.forEach(it => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rl-opt' + (it.selected ? ' selected' : '');
+    b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', it.selected ? 'true' : 'false');
+    b.innerHTML =
+      `<span class="rl-ico" aria-hidden="true">${it.icon}</span>` +
+      `<span class="rl-name">${escapeHtml(it.label)}</span>` +
+      (it.price ? `<span class="rl-price">${escapeHtml(it.price)}</span>` : '') +
+      RL_CHECK;
+    b.addEventListener('click', () => {
+      if(it.selected){ closeRelatedSheet(); return; }
+      closeRelatedSheet(true);
+      openCatalogItem(it.target);
+    });
+    sh.list.appendChild(b);
+  });
+}
+
+function openRelatedSheet(items, trigger){
+  const sh = ensureRelatedSheet();
+  sh.items = items;
+  sh.trigger = trigger;
+  sh.title.textContent = RELATED_PICKER_TITLE;
+  sh.input.value = '';
+  sh.search.style.display = items.length > 5 ? '' : 'none';   // поиск нужен только в длинном списке
+  renderRelatedOptions('');
+  trigger.setAttribute('aria-expanded', 'true');
+  document.documentElement.style.overflow = 'hidden';
+  sh.el.classList.add('show');
+  requestAnimationFrame(() => {
+    const sel = sh.list.querySelector('.rl-opt.selected') || sh.list.querySelector('.rl-opt');
+    if(sel){ sel.scrollIntoView({block:'nearest'}); sel.focus({preventScroll:true}); }
+  });
+}
+
+function closeRelatedSheet(skipFocus){
+  const sh = RL_SHEET;
+  if(!sh || !sh.el.classList.contains('show')) return;
+  sh.el.classList.remove('show');
+  document.documentElement.style.overflow = '';
+  if(sh.trigger){
+    sh.trigger.setAttribute('aria-expanded', 'false');
+    if(skipFocus !== true) sh.trigger.focus({preventScroll:true});
+  }
 }
 
 // Кэш предложений (stale-while-revalidate).
@@ -6035,7 +6245,7 @@ function renderItemDetail(item){
   state.itemVariantSelected = null;
   state.itemOfferMap = {}; state.itemOfferId = null;
   { const ob = document.getElementById('itemOffers'); if(ob){ ob.style.display = 'none'; ob.innerHTML = ''; } }
-  renderRelatedLinks('itemRelatedLinks', item.relatedLinks, {icon: item.selfLinkIcon, label: item.selfLinkLabel});
+  renderRelatedLinks('itemRelatedLinks', item.relatedLinks, {icon: item.selfLinkIcon, label: item.selfLinkLabel, productId: item.id});
   renderWarningBox('itemWarning', 'itemWarningText', item.warningText);
   document.getElementById('itemGlyph').innerHTML = glyphHtml(item.glyph, item.imageUrl);
   document.getElementById('itemTitle').textContent = item.title;
