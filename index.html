@@ -6056,10 +6056,24 @@ function renderRelatedOptions(query){
     b.addEventListener('click', () => {
       if(it.selected){ closeRelatedSheet(); return; }
       closeRelatedSheet(true);
-      openCatalogItem(it.target);
+      switchRelatedItem(it.target);
     });
     sh.list.appendChild(b);
   });
+}
+
+// Смена региона ЗАМЕНЯЕТ текущую карточку в истории, а не добавляет новую.
+// Иначе каждый выбор региона ложился в navStack, и кнопка «назад» по очереди
+// прокручивала все регионы, которые человек перебирал. Теперь «назад» сразу
+// возвращает туда, откуда пришли в карточку (каталог, список и т.п.).
+function switchRelatedItem(entry){
+  const top = state.navStack[state.navStack.length - 1];
+  if(state.navStack.length > 1 && (top === 'item-detail' || CATEGORY_VIEWS.includes(top))){
+    state.navStack.pop();
+    if(top === 'item-detail' && state.itemDetailStack.length) state.itemDetailStack.pop();
+    if(CATEGORY_VIEWS.includes(top) && state.categoryStack.length) state.categoryStack.pop();
+  }
+  openCatalogItem(entry);
 }
 
 function openRelatedSheet(items, trigger){
@@ -6068,7 +6082,7 @@ function openRelatedSheet(items, trigger){
   sh.trigger = trigger;
   sh.title.textContent = RELATED_PICKER_TITLE;
   sh.input.value = '';
-  sh.search.style.display = items.length > 5 ? '' : 'none';   // поиск нужен только в длинном списке
+  sh.search.style.display = items.length >= 5 ? '' : 'none';   // поиск показываем, когда регионов 5 и больше
   renderRelatedOptions('');
   trigger.setAttribute('aria-expanded', 'true');
   document.documentElement.style.overflow = 'hidden';
