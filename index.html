@@ -3956,6 +3956,7 @@ async function loadProductsInner(){
     fresh = await fetchProductsWithRetry();
   } catch(e){
     console.error('loadProducts error:', e);
+    logClientError('catalog_load_failed', e);
   }
 
   if(fresh){
@@ -7089,6 +7090,7 @@ async function confirmPurchase(){
         try { code = (await error.context.json())?.error; } catch(_){}
       }
       console.error('create-order failed:', code, error);
+      if(code !== 'insufficient_funds') logClientError('order_failed', String(code || (error && error.message) || 'unknown'));
       const messages = {
         insufficient_funds: 'Недостаточно средств',
         offer_unavailable: 'Выбранное предложение больше недоступно, выберите другое',
@@ -7151,6 +7153,7 @@ async function confirmPurchase(){
 
   } catch(e){
     console.error('create-order error:', e);
+    logClientError('order_exception', e);
     showToast('Не удалось оформить заказ. Попробуйте ещё раз');
   } finally {
     btn.textContent = prevText;
@@ -7312,6 +7315,7 @@ async function loadOrders(){
 
     if(error || !data || data.error){
       console.error('loadOrders error:', error || (data && data.error));
+      logClientError('orders_load_failed', (data && data.error) || error);
       if(data && data.error === 'unauthorized'){
         if(!state.ordersLoaded) showToast('Сессия устарела. Закройте и откройте приложение заново из бота');
       } else if(!state.ordersLoaded){     // уже показанные заказы не пугаем ошибкой
@@ -7325,6 +7329,8 @@ async function loadOrders(){
       id: row.id,
       cat: row.category,
       productId: row.product_id || null,
+      variantIndex: row.variant_index != null ? Number(row.variant_index) : null,
+      qty: row.qty != null ? Number(row.qty) : null,
       glyph: categoryGlyph(row.category),
       title: row.title,
       recipient: row.recipient,
@@ -7473,6 +7479,7 @@ function orderReceiptHTML(o){
       <div class="rtotal${isCancelled ? ' is-void' : ''}"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
       ${barcodeHTML(orderNumber(o.id))}
     </div>
+    ${(o.productId && PRODUCTS_BY_ID[o.productId]) ? `<div style="padding:14px 4px 0;"><button class="btn-secondary" id="repeatOrderBtn" type="button" style="width:100%;">🔁 Повторить заказ</button></div>` : ''}
   `;
 }
 
@@ -7481,7 +7488,32 @@ function openOrderDetail(id){
   if(!order) return;
   state.currentOrderId = order.id;
   document.getElementById('orderDetailReceipt').innerHTML = orderReceiptHTML(order);
+  const rb = document.getElementById('repeatOrderBtn');
+  if(rb) rb.addEventListener('click', () => repeatOrder(order));
   pushView('order-detail', {sub:true, title:'Чек заказа'});
+}
+
+// «Повторить заказ»: открываем тот же товар и подставляем номинал и получателя из прошлого заказа
+function repeatOrder(o){
+  const ref = o.productId ? PRODUCTS_BY_ID[o.productId] : null;
+  if(!ref){ showToast('Этот товар больше недоступен'); return; }
+  openCatalogItem(ref);
+  setTimeout(() => {
+    try {
+      let chipsSel = null, userSel = null;
+      if(ref.type === 'more-item'){ chipsSel = '#premiumChips .chip'; userSel = '#premiumUsername'; }
+      else if(ref.type === 'list-item'){ chipsSel = '#itemVariants .chip'; userSel = '#itemUsername'; }
+      else if(ref.type === 'rate'){ userSel = '#rateUsername'; }
+      if(chipsSel && o.variantIndex != null){
+        const chip = document.querySelectorAll(chipsSel)[o.variantIndex];
+        if(chip) chip.click();
+      }
+      if(userSel && o.recipient){
+        const inp = document.querySelector(userSel);
+        if(inp){ inp.value = o.recipient; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
+    } catch(e){ console.warn('repeatOrder prefill', e); }
+  }, 180);
 }
 
 // Копирует текст в буфер обмена (с фолбэком для окружений без navigator.clipboard,
@@ -7784,6 +7816,37 @@ async function waitForTelegramInitData(timeoutMs = 2000, stepMs = 100){
 }
 
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------------- Сбор ошибок с клиентов (таблица client_errors, RPC log_client_error) ---------------- */
+const CLIENT_ERR = { sent: 0, max: 8, seen: new Set() };
+function logClientError(kind, details){
+  try {
+    if(!supabaseClient || CLIENT_ERR.sent >= CLIENT_ERR.max) return;
+    const msg = String((details && details.message) || details || '').slice(0, 300);
+    const key = kind + '|' + msg;
+    if(CLIENT_ERR.seen.has(key)) return;          // одинаковые ошибки не шлём повторно
+    CLIENT_ERR.seen.add(key); CLIENT_ERR.sent++;
+    const n = navigator, c = n.connection || {}, tg = (window.Telegram && window.Telegram.WebApp) || {};
+    const ctx = {
+      ua: String(n.userAgent || '').slice(0, 200), mem: n.deviceMemory || null, cores: n.hardwareConcurrency || null,
+      net: c.effectiveType || null, saveData: !!c.saveData, online: n.onLine, lite: !!window.__LITE,
+      tgPlatform: tg.platform || null, tgVersion: tg.version || null, path: location.pathname
+    };
+    supabaseClient.rpc('log_client_error', {
+      p_kind: kind, p_message: msg, p_context: ctx,
+      p_telegram_id: (typeof state !== 'undefined' && state.telegramId) ? state.telegramId : null   // без проверки подписи, только для диагностики
+    }).then(() => {}, () => {});
+  } catch(e){}
+}
+window.addEventListener('error', e => {
+  const m = String(e.message || '');
+  if(!m || m === 'Script error.' || m.includes('ResizeObserver')) return;
+  logClientError('js_error', m + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0));
+});
+window.addEventListener('unhandledrejection', e => {
+  const r = e.reason;
+  logClientError('promise_rejection', (r && r.message) || String(r));
+});
 
 /* Обновляем баланс с сервера */
 async function loadBalance(){
