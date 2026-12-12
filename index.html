@@ -268,8 +268,25 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     color:var(--text-faint); background:none; border:none; padding:0; margin-top:-3px; opacity:.9;
   }
   .chip .sub.stock.out{color:#e5484d; opacity:1; font-weight:600;}
-  .chip .price-old{font-size:10px; margin-left:4px;}
-  .chip .sub .price-current.sale{color:var(--danger);}
+  /* Чип со скидкой: бейдж в углу, новая цена крупно, старая под ней */
+  .chip.has-sale{padding-top:28px;}
+  .chip .sale-badge{
+    position:absolute; top:8px; left:8px;
+    font-family:var(--font-mono); font-size:10px; font-weight:700; line-height:16px;
+    padding:0 6px; border-radius:6px;
+    color:var(--danger); background:var(--danger-soft);
+  }
+  .chip .sub.sale{
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    background:none; border:0; border-radius:0; padding:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .chip .sub.sale .price-current{font-size:15px; font-weight:700; line-height:20px; color:var(--danger);}
+  .chip .sub.sale .price-old{font-size:11px; line-height:12px; color:var(--text-muted); opacity:.7;}
+  @media (max-width:380px){
+    .chip .amt:not(.long){font-size:15px;}
+    .chip .sub.sale .price-current{font-size:14px;}
+  }
   .rate-stock{font-size:12px; color:var(--text-muted); margin:8px 0 2px; text-align:center;}
   .rate-stock.out{color:#e5484d; font-weight:600;}
   .chip.disabled{opacity:.4; filter:grayscale(1); cursor:not-allowed;}
@@ -4352,6 +4369,14 @@ function catalogItemSale(entry){
   }
   return null;
 }
+// Блок цены на чипе номинала. Скидка показывается, только если старая цена выше новой.
+function chipPriceHtml(chip, price, oldPrice){
+  const old = Number(oldPrice);
+  if(oldPrice == null || !(old > price)) return `<div class="sub"><span>${rub(price)}</span></div>`;
+  chip.classList.add('has-sale');
+  const pct = Math.round((1 - price / old) * 100);
+  return `${pct > 0 ? `<span class="sale-badge">−${pct}%</span>` : ''}<div class="sub sale"><span class="price-current sale">${rub(price)}</span><span class="price-old">${rub(old)}</span></div>`;
+}
 // Собирает HTML для ячейки цены: обычная цена, либо зачёркнутая старая +
 // текущая красным, если у товара есть акция (sale).
 function renderPriceCell(currentLabel, sale){
@@ -5347,11 +5372,11 @@ function renderPremiumChips(cfg){
     const isLong = String(p.label || '').length > 16;
     const sl = offers.length ? '' : stockLabelFor(cfg.stockInfo, i);
     const priceHtml = offers.length
-      ? `<span>от ${rub(offers[0].price)}</span>`
-      : `<span class="${hasSale ? 'price-current sale' : ''}">${rub(variantPrice(p))}</span>${hasSale ? ` <span class="price-old">${rub(Number(p.old_price))}</span>` : ''}`;
+      ? `<div class="sub"><span>от ${rub(offers[0].price)}</span></div>`
+      : chipPriceHtml(chip, variantPrice(p), p.old_price);
     chip.innerHTML = `
       <div class="amt${isLong ? ' long' : ''}">${p.label}</div>
-      <div class="sub">${priceHtml}</div>${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
+      ${priceHtml}${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
     if(!offers.length && isOutOfStock(cfg.stockInfo, i)){
       setupNotifyChip(chip, state.currentCategory, i);
     } else {
@@ -6733,11 +6758,11 @@ function renderItemChips(item){
     const hasSale = v.old_price != null && !offers.length;
     const sl = offers.length ? '' : stockLabelFor(item.stockInfo, i);
     const priceHtml = offers.length
-      ? `<span>от ${rub(offers[0].price)}</span>`
-      : `<span class="${hasSale ? 'price-current sale' : ''}">${rub(variantPrice(v))}</span>${hasSale ? ` <span class="price-old">${rub(Number(v.old_price))}</span>` : ''}`;
+      ? `<div class="sub"><span>от ${rub(offers[0].price)}</span></div>`
+      : chipPriceHtml(chip, variantPrice(v), v.old_price);
     chip.innerHTML = `
       <div class="amt${String(v.label || '').length > 14 ? ' long' : ''}">${v.label}</div>
-      <div class="sub">${priceHtml}</div>${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
+      ${priceHtml}${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
     if(!offers.length && isOutOfStock(item.stockInfo, i)){
       setupNotifyChip(chip, item.id, i);
     }
@@ -7385,13 +7410,20 @@ async function confirmPurchase(){
       id, cat:p.cat, productId:p.product_id || null, glyph:p.glyph, title:p.title, recipient:p.recipient,
       recipient2:p.recipient2, field2Label:p.field2Label,
       price:p.priceAfterPromoFinal, kcoinUsed:kcoinUsedFinal, cashback:cashbackFinal,
-      status:'processing', reviewDismissed:false, createdAt:new Date().toISOString(), date:fmtDate()
+      status:'processing', reviewDismissed:false, createdAt:new Date().toISOString(), date:fmtDate(),
+      variantIndex:p.variant_index ?? null
     });
+    const newOrder = state.orders[0];
     // Настоящее состояние (в т.ч. статус/возврат) подтянется из Supabase
     // при следующем открытии вкладки «Заказы» — форсируем перезапрос.
     state.ordersLoaded = false;
 
-    document.getElementById('successReceipt').innerHTML = receiptHTML(p, id, true);
+    const successReceipt = document.getElementById('successReceipt');
+    successReceipt.innerHTML = receiptHTML(p, id, true) + repeatCardHtml(newOrder);
+    successReceipt.querySelector('.repeat-card')?.addEventListener('click', () => {
+      goTab('catalog'); // чтобы «Назад» вело в каталог, а не на экран успеха
+      repeatOrder(newOrder);
+    });
     state.navStack = ['catalog','success'];
     state.itemDetailStack = [];
     state.categoryStack = [];
@@ -7735,12 +7767,18 @@ function orderReceiptHTML(o){
       <div class="rtotal${isCancelled ? ' is-void' : ''}"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
       ${barcodeHTML(orderNumber(o.id))}
     </div>
-    ${(o.productId && PRODUCTS_BY_ID[o.productId]) ? `<div style="padding:14px 4px 0;"><button class="repeat-card" id="repeatOrderBtn" type="button">
+    ${repeatCardHtml(o)}
+  `;
+}
+
+// Карточка «Повторить заказ»: общая для чека из истории и экрана успеха
+function repeatCardHtml(o){
+  if(!o.productId || !PRODUCTS_BY_ID[o.productId]) return '';
+  return `<div style="padding:14px 4px 0;"><button class="repeat-card" type="button">
       <span class="rc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>
       <span class="rc-txt"><b>Повторить заказ</b><small>Тот же товар, номинал и получатель</small></span>
       <span class="rc-go" aria-hidden="true">›</span>
-    </button></div>` : ''}
-  `;
+    </button></div>`;
 }
 
 function openOrderDetail(id){
@@ -7748,9 +7786,34 @@ function openOrderDetail(id){
   if(!order) return;
   state.currentOrderId = order.id;
   document.getElementById('orderDetailReceipt').innerHTML = orderReceiptHTML(order);
-  const rb = document.getElementById('repeatOrderBtn');
+  const rb = document.querySelector('#orderDetailReceipt .repeat-card');
   if(rb) rb.addEventListener('click', () => repeatOrder(order));
   pushView('order-detail', {sub:true, title:'Чек заказа'});
+}
+
+// Доп. поля заказа: recipient2 и field2Label склеены переносом строки.
+// Сопоставляем по подписи (порядок полей у товара мог измениться), иначе по номеру.
+function fillExtraFields2(ref, o){
+  if(!o.recipient2) return;
+  const prefix = { 'more-item':'premium', 'list-item':'item', 'rate':'rate' }[ref.type];
+  const wrap = prefix && document.getElementById(prefix + 'FieldWrap2');
+  if(!wrap) return;
+  const values = String(o.recipient2).split('\n');
+  const labels = String(o.field2Label || '').split('\n').map(s => s.trim());
+  wrap.querySelectorAll('.field').forEach((field, i) => {
+    const label = field.querySelector('label')?.textContent.trim();
+    const found = labels.indexOf(label);
+    const value = (values[found >= 0 ? found : i] || '').trim();
+    if(!value) return;
+    const input = field.querySelector('input');
+    if(input){
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    const opt = Array.from(field.querySelectorAll('.kg-select-option')).find(el => el.dataset.value === value);
+    if(opt) opt.click();
+  });
 }
 
 // «Повторить заказ»: открываем тот же товар и подставляем номинал и получателя из прошлого заказа
@@ -7772,6 +7835,7 @@ function repeatOrder(o){
         const inp = document.querySelector(userSel);
         if(inp){ inp.value = o.recipient; inp.dispatchEvent(new Event('input', { bubbles: true })); }
       }
+      fillExtraFields2(ref, o);
     } catch(e){ console.warn('repeatOrder prefill', e); }
   }, 180);
 }
