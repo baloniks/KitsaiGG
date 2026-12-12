@@ -409,6 +409,21 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   .offer-row .om-main{font-size:12px; font-weight:600; line-height:16px; color:#B9D0FF;}
   .offer-row .om-sub{font-size:11px; line-height:14px; color:var(--text-muted);}
 
+  /* ---------- Страницы: список длиннее 6 строк делится на страницы ---------- */
+  .grid-pager{display:flex; align-items:center; justify-content:center; gap:14px; margin:12px 0 2px;}
+  .grid-pager button{
+    width:38px; height:38px; border-radius:12px; border:1px solid var(--border);
+    background:linear-gradient(165deg, var(--surface-2), var(--surface)); color:var(--text);
+    font-size:20px; line-height:1; cursor:pointer; padding:0;
+  }
+  .grid-pager button:active:not(:disabled){transform:scale(.94);}
+  .grid-pager button:disabled{opacity:.3; cursor:default;}
+  .grid-pager .pg{font-family:var(--font-mono); font-size:12px; color:var(--text-muted); min-width:56px; text-align:center;}
+  /* пока чипы скрыты (ждём предложения) или блок спрятан, страницы тоже не показываем */
+  #premiumChips[style*="visibility: hidden"] + .grid-pager,
+  #itemVariants[style*="visibility: hidden"] + .grid-pager,
+  #itemVariants[style*="display: none"] + .grid-pager{display:none;}
+
   /* ---------- Способ оплаты (пополнение) ---------- */
   .method-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:2px;}
   .method-card{
@@ -5373,6 +5388,7 @@ function renderPremiumOffers(cfg){
     renderPremiumOffers(cfg);
     updatePremiumSummary();
   }));
+  applyPager(box, '.offer-row', PAGE_ROWS, state.currentCategory + ':' + i, 'inside');
 }
 
 // Чипы тарифов/номиналов. Если у номинала есть альтернативные предложения, пишем «от X $ · предложений: N»
@@ -5380,6 +5396,7 @@ function renderPremiumOffers(cfg){
 function renderPremiumChips(cfg){
   const grid = document.getElementById('premiumChips');
   grid.innerHTML = '';
+  clearGridPager(grid);
   cfg.plans.forEach((p, i) => {
     const offers = premiumOffersFor(cfg, i);
     const chip = document.createElement('div');
@@ -5402,6 +5419,7 @@ function renderPremiumChips(cfg){
     }
     grid.appendChild(chip);
   });
+  applyPager(grid, '.chip', chipsPerPage(grid), state.currentCategory, 'after');
 }
 
 function selectPremium(i, el){
@@ -6748,6 +6766,45 @@ function offerMetaHtml(meta){
 function fmtOfferSec(s){ return s == null ? '' : (s < 60 ? '~' + s + ' с' : '~' + Math.round(s / 60) + ' мин'); }
 function fmtOfferStab(s){ return s == null ? 'нет данных' : (Math.round(s * 10) / 10) + '%'; }
 
+// ---- Страницы ----
+// Если элементов больше, чем помещается в PAGE_ROWS строк, лишние прячутся и под списком появляется переключатель страниц.
+// Страница запоминается по ключу (товар/номинал): перерисовка из-за пришедших предложений её не сбрасывает.
+const PAGE_ROWS = 6;
+const PAGER_STATE = {};   // id контейнера -> { key, page }
+function clearGridPager(container){
+  const old = document.getElementById(container.id + 'Pager');
+  if(old) old.remove();
+}
+function chipsPerPage(grid){ return PAGE_ROWS * (grid.querySelector('.chip .amt.long') ? 2 : 3); }   // 2 колонки, если есть длинные названия (см. CSS)
+function applyPager(container, itemSel, perPage, key, mode){
+  clearGridPager(container);
+  const items = Array.from(container.querySelectorAll(itemSel));
+  const pages = Math.ceil(items.length / perPage);
+  if(pages <= 1){ delete PAGER_STATE[container.id]; return; }
+  let st = PAGER_STATE[container.id];
+  if(!st || st.key !== key) st = PAGER_STATE[container.id] = { key, page: 0 };
+  if(st.page >= pages) st.page = pages - 1;
+  const pager = document.createElement('div');
+  pager.id = container.id + 'Pager';
+  pager.className = 'grid-pager';
+  pager.innerHTML = '<button type="button" data-d="-1" aria-label="Назад">‹</button><span class="pg"></span><button type="button" data-d="1" aria-label="Вперёд">›</button>';
+  const prev = pager.querySelector('[data-d="-1"]'), next = pager.querySelector('[data-d="1"]'), label = pager.querySelector('.pg');
+  const show = () => {
+    items.forEach((el, k) => { el.style.display = Math.floor(k / perPage) === st.page ? '' : 'none'; });
+    prev.disabled = st.page <= 0;
+    next.disabled = st.page >= pages - 1;
+    label.textContent = (st.page + 1) + ' / ' + pages;
+  };
+  pager.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if(!b || b.disabled) return;
+    st.page = Math.max(0, Math.min(pages - 1, st.page + Number(b.dataset.d)));
+    show();
+  });
+  if(mode === 'inside') container.appendChild(pager); else container.insertAdjacentElement('afterend', pager);
+  show();
+}
+
 function renderItemOffers(item){
   const box = document.getElementById('itemOffers');
   if(!box) return;
@@ -6766,6 +6823,7 @@ function renderItemOffers(item){
     renderItemOffers(item);
     updateItemSummary();
   }));
+  applyPager(box, '.offer-row', PAGE_ROWS, item.id + ':' + i, 'inside');
 }
 
 // Чипы номиналов. Если у номинала есть альтернативные предложения, пишем «от X $ · предложений: N» и не блокируем чип,
@@ -6773,6 +6831,7 @@ function renderItemOffers(item){
 function renderItemChips(item){
   const grid = document.getElementById('itemVariants');
   grid.innerHTML = '';
+  clearGridPager(grid);
   if(!item.variants){ grid.style.display = 'none'; return; }
   grid.style.display = '';
   item.variants.forEach((v, i) => {
@@ -6796,6 +6855,7 @@ function renderItemChips(item){
     }
     grid.appendChild(chip);
   });
+  applyPager(grid, '.chip', chipsPerPage(grid), item.id, 'after');
 }
 
 function openItemDetail(item){
