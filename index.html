@@ -5420,9 +5420,12 @@ function variantView(list, wanted){
   if(rows.some(r => r.g)) rows.forEach(r => { if(!r.g) r.g = 'Прочее'; });
   const groups = [];
   rows.forEach(r => { if(r.g && !groups.includes(r.g)) groups.push(r.g); });
-  const tabs = groups.length > 1 ? groups : [];
+  // Если групп две и больше, первой вкладкой автоматически идёт «Все» (все номиналы в порядке sort)
+  const ALL = 'Все';
+  const tabs = groups.length > 1 ? (groups.includes(ALL) ? groups : [ALL].concat(groups)) : [];
   const active = tabs.length ? (tabs.includes(wanted) ? wanted : tabs[0]) : null;
-  return { order: rows.filter(r => !active || r.g === active).map(r => r.i), groups: tabs, active };
+  const showAll = !active || (active === ALL && !groups.includes(ALL));
+  return { order: rows.filter(r => showAll || r.g === active).map(r => r.i), groups: tabs, active };
 }
 function renderVarTabs(id, vv, onPick){
   const el = document.getElementById(id);
