@@ -5412,20 +5412,26 @@ function renderPremiumOffers(cfg){
 // Сам массив variants не переставляется: variant_index, gengine_offers, stock_info,
 // market_offers и автовыдача продолжают работать по прежним индексам.
 function variantView(list, wanted){
+  const num = x => (x != null && x !== '' && !isNaN(Number(x))) ? Number(x) : NaN;
   const rows = list.map((v, i) => {
-    const n = (v && v.sort != null && v.sort !== '') ? Number(v.sort) : NaN;
-    return { i, s: isNaN(n) ? i : n, g: String((v && v.group) || '').trim() };
+    const n = num(v && v.sort), na = num(v && v.sort_all);
+    const s = isNaN(n) ? i : n;
+    return { i, s, sa: isNaN(na) ? s : na, g: String((v && v.group) || '').trim() };
   });
-  rows.sort((a, b) => a.s - b.s || a.i - b.i);
   if(rows.some(r => r.g)) rows.forEach(r => { if(!r.g) r.g = 'Прочее'; });
+  const bySort = rows.slice().sort((a, b) => a.s - b.s || a.i - b.i);
   const groups = [];
-  rows.forEach(r => { if(r.g && !groups.includes(r.g)) groups.push(r.g); });
-  // Если групп две и больше, первой вкладкой автоматически идёт «Все» (все номиналы в порядке sort)
+  bySort.forEach(r => { if(r.g && !groups.includes(r.g)) groups.push(r.g); });
+  // Если групп две и больше, первой вкладкой автоматически идёт «Все».
+  // Во вкладке «Все» порядок задаёт sort_all (если нет — sort), в остальных вкладках — sort.
   const ALL = 'Все';
   const tabs = groups.length > 1 ? (groups.includes(ALL) ? groups : [ALL].concat(groups)) : [];
   const active = tabs.length ? (tabs.includes(wanted) ? wanted : tabs[0]) : null;
-  const showAll = !active || (active === ALL && !groups.includes(ALL));
-  return { order: rows.filter(r => showAll || r.g === active).map(r => r.i), groups: tabs, active };
+  const isAll = !active || (active === ALL && !groups.includes(ALL));
+  const list2 = isAll
+    ? rows.slice().sort((a, b) => a.sa - b.sa || a.i - b.i)
+    : bySort.filter(r => r.g === active);
+  return { order: list2.map(r => r.i), groups: tabs, active };
 }
 function renderVarTabs(id, vv, onPick){
   const el = document.getElementById(id);
