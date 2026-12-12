@@ -363,6 +363,16 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     transform:translateY(-1px);
   }
   .chip.selected::after{transform:scale(1); opacity:1;}
+
+  /* ---------- Подкатегории внутри товара (variants[].group) ---------- */
+  .var-tabs{display:flex; gap:8px; overflow-x:auto; margin:4px 0 10px; padding-bottom:2px; scrollbar-width:none;}
+  .var-tabs::-webkit-scrollbar{display:none;}
+  .var-tab{
+    flex:none; border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted);
+    font:600 13px var(--font-display); padding:8px 16px; border-radius:999px; cursor:pointer;
+    transition:background .18s, color .18s, border-color .18s;
+  }
+  .var-tab.active{color:#fff; border-color:transparent; background:var(--grad-brand);}
   .chip.selected .amt{color:#fff;}
   .chip.selected .sub{color:#fff; background:var(--grad-brand); border-color:transparent;}
   .chip.selected .sub.stock{background:none; color:var(--text-muted);}
@@ -2224,6 +2234,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     <section class="view" data-view="premium-product">
       <div class="related-links" id="premiumRelatedLinks" style="display:none;"></div>
       <div class="warning-box" id="premiumWarning" style="display:none;"><div class="ico">⚠️</div><div id="premiumWarningText"></div></div>
+      <div class="var-tabs" id="premiumVarTabs" style="display:none;"></div>
       <div class="chip-grid" id="premiumChips"></div>
       <div id="premiumOffers" style="display:none; margin-top:12px;"></div>
       <div class="field" id="premiumFieldWrap">
@@ -2275,6 +2286,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <input type="text" id="itemUsername" placeholder="@username или ник в игре">
       </div>
       <div id="itemFieldWrap2"></div>
+      <div class="var-tabs" id="itemVarTabs" style="display:none; margin-top:12px;"></div>
       <div class="chip-grid" id="itemVariants" style="display:none; margin-top:12px;"></div>
       <div id="itemOffers" style="display:none; margin-top:12px;"></div>
       <div class="stepper-row" id="itemQtyWrap">
@@ -3081,6 +3093,8 @@ const state = {
   catalogSubcategory: null,
   rateSelected: null,
   premiumSelected: null,
+  premiumVarGroup: null,
+  itemVarGroup: null,
   premiumOfferMap: {},   // variant_index -> альтернативные предложения для товара more-item
   premiumOfferId: null,  // 'std' или listing_id выбранного предложения
   currentListItem: null,
@@ -5300,7 +5314,7 @@ function updateRateSummary(){
 
 function renderPremiumProduct(id){
   state.currentCategory = id;
-  state.premiumSelected = null;
+  state.premiumSelected = null; state.premiumVarGroup = null;
   state.premiumOfferMap = {}; state.premiumOfferId = null;
   { const ob = document.getElementById('premiumOffers'); if(ob){ ob.style.display = 'none'; ob.innerHTML = ''; } }
   const cfg = MORE_ITEM_CONFIG[id];
@@ -5391,13 +5405,52 @@ function renderPremiumOffers(cfg){
   applyPager(box, '.offer-row', PAGE_ROWS, state.currentCategory + ':' + i, 'inside');
 }
 
+// Порядок и подкатегории номиналов — ТОЛЬКО отображение.
+// В products.variants у номинала можно задать необязательные поля:
+//   "sort":  число — место в списке (меньше = выше; без sort номинал стоит по своему месту в массиве)
+//   "group": текст — подкатегория (вкладка), напр. "Алмазы", "Пассы"
+// Сам массив variants не переставляется: variant_index, gengine_offers, stock_info,
+// market_offers и автовыдача продолжают работать по прежним индексам.
+function variantView(list, wanted){
+  const rows = list.map((v, i) => {
+    const n = (v && v.sort != null && v.sort !== '') ? Number(v.sort) : NaN;
+    return { i, s: isNaN(n) ? i : n, g: String((v && v.group) || '').trim() };
+  });
+  rows.sort((a, b) => a.s - b.s || a.i - b.i);
+  if(rows.some(r => r.g)) rows.forEach(r => { if(!r.g) r.g = 'Прочее'; });
+  const groups = [];
+  rows.forEach(r => { if(r.g && !groups.includes(r.g)) groups.push(r.g); });
+  const tabs = groups.length > 1 ? groups : [];
+  const active = tabs.length ? (tabs.includes(wanted) ? wanted : tabs[0]) : null;
+  return { order: rows.filter(r => !active || r.g === active).map(r => r.i), groups: tabs, active };
+}
+function renderVarTabs(id, vv, onPick){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.innerHTML = '';
+  if(!vv.groups.length){ el.style.display = 'none'; return; }
+  el.style.display = '';
+  vv.groups.forEach(g => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'var-tab' + (g === vv.active ? ' active' : '');
+    b.textContent = g;
+    b.addEventListener('click', () => { if(g !== vv.active) onPick(g); });
+    el.appendChild(b);
+  });
+}
+
 // Чипы тарифов/номиналов. Если у номинала есть альтернативные предложения, пишем «от X $ · предложений: N»
 // и не блокируем чип, даже когда нет стандартного остатка.
 function renderPremiumChips(cfg){
   const grid = document.getElementById('premiumChips');
   grid.innerHTML = '';
   clearGridPager(grid);
-  cfg.plans.forEach((p, i) => {
+  const vv = variantView(cfg.plans, state.premiumVarGroup);
+  state.premiumVarGroup = vv.active;
+  renderVarTabs('premiumVarTabs', vv, g => { state.premiumVarGroup = g; renderPremiumChips(cfg); });
+  vv.order.forEach(i => {
+    const p = cfg.plans[i];
     const offers = premiumOffersFor(cfg, i);
     const chip = document.createElement('div');
     chip.className = 'chip' + (state.premiumSelected === i ? ' selected' : '');
@@ -5419,7 +5472,7 @@ function renderPremiumChips(cfg){
     }
     grid.appendChild(chip);
   });
-  applyPager(grid, '.chip', chipsPerPage(grid), state.currentCategory, 'after');
+  applyPager(grid, '.chip', chipsPerPage(grid), state.currentCategory + '|' + (vv.active || ''), 'after');
 }
 
 function selectPremium(i, el){
@@ -6832,9 +6885,13 @@ function renderItemChips(item){
   const grid = document.getElementById('itemVariants');
   grid.innerHTML = '';
   clearGridPager(grid);
-  if(!item.variants){ grid.style.display = 'none'; return; }
+  if(!item.variants){ grid.style.display = 'none'; renderVarTabs('itemVarTabs', {groups: []}, null); return; }
   grid.style.display = '';
-  item.variants.forEach((v, i) => {
+  const vv = variantView(item.variants, state.itemVarGroup);
+  state.itemVarGroup = vv.active;
+  renderVarTabs('itemVarTabs', vv, g => { state.itemVarGroup = g; renderItemChips(item); });
+  vv.order.forEach(i => {
+    const v = item.variants[i];
     const offers = offersForVariant(item, i);
     const chip = document.createElement('div');
     chip.className = 'chip' + (state.itemVariantSelected === i ? ' selected' : '');
@@ -6855,7 +6912,7 @@ function renderItemChips(item){
     }
     grid.appendChild(chip);
   });
-  applyPager(grid, '.chip', chipsPerPage(grid), item.id, 'after');
+  applyPager(grid, '.chip', chipsPerPage(grid), item.id + '|' + (vv.active || ''), 'after');
 }
 
 function openItemDetail(item){
@@ -6871,7 +6928,7 @@ function openItemDetail(item){
 function renderItemDetail(item){
   state.currentListItem = item;
   state.itemQty = 1;
-  state.itemVariantSelected = null;
+  state.itemVariantSelected = null; state.itemVarGroup = null;
   state.itemOfferMap = {}; state.itemOfferId = null;
   { const ob = document.getElementById('itemOffers'); if(ob){ ob.style.display = 'none'; ob.innerHTML = ''; } }
   renderRelatedLinks('itemRelatedLinks', item.relatedLinks, {icon: item.selfLinkIcon, label: item.selfLinkLabel, productId: item.id});
