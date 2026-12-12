@@ -3904,7 +3904,15 @@ function stdOfferAvailable(info, i){
   if(!info) return true;
   if(!info.updated_at) return false;
   if(Date.now() - new Date(info.updated_at).getTime() > 3*60*60*1000) return false;
-  const n = Number((info.variants || [])[i]);
+  const raw = (info.variants || [])[i];
+  if(raw == null){
+    // null: у fixed-номиналов остаток не ведётся (0 = нет в наличии). Если в stock_info есть записи о закупе (costs),
+    // считаем позицию доступной только когда у неё есть привязка к поставщику; иначе (costs нет) доверяем null.
+    const costs = info.costs;
+    if(costs && typeof costs === 'object' && Object.keys(costs).length) return costs[i] != null;
+    return true;
+  }
+  const n = Number(raw);
   return Number.isFinite(n) && n > 0;
 }
 // «Сообщить о наличии»: подписка на уведомление в Telegram (функция stock-subscribe, рассылает stock-notify)
