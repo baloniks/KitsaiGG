@@ -3947,8 +3947,11 @@ async function loadProductsInner(){
   if(cached){
     buildProductConfigs(cached.rows, cached.merges || {});
     PRODUCTS_LOADED = true;
-    await Promise.race([extrasPromise, sleepMs(1200)]);
+    // кэш разделов/услуг уже применён синхронно; ждём сеть, только если кэша ещё нет (первый запуск)
+    if(!readExtrasCache()) await Promise.race([extrasPromise, sleepMs(1200)]);
     renderCatalogView();
+    // свежие разделы/услуги перерисовываем сразу, не дожидаясь предложений поставщиков
+    extrasPromise.then(changed => { if(changed) renderCatalogView(); }).catch(() => {});
   }
 
   let fresh = null;
@@ -3971,7 +3974,8 @@ async function loadProductsInner(){
     scheduleProductsRetry();
   }
   await extrasPromise;
-  await loadAltAvail();
+  renderCatalogView();          // услуги и инструкции показываем сразу после загрузки…
+  await loadAltAvail();         // …а предложения поставщиков (до 3 с) дорисуем следом
   renderCatalogView();
 }
 // Каталог пуст из-за сети: повторяем в фоне и сразу, когда вернулась связь
@@ -5300,16 +5304,14 @@ async function fetchActiveRows(table){
 
 // Грузит разделы, фильтры, инструкции и услуги. Никогда не бросает ошибку:
 // если таблиц ещё нет — остаются значения по умолчанию, а каталог продолжает работать.
-async function loadCatalogExtras(){
+const EXTRAS_CACHE_KEY = 'catalog_extras_v1';
+function readExtrasCache(){
+  try { return JSON.parse(localStorage.getItem(EXTRAS_CACHE_KEY) || 'null'); } catch(e){ return null; }
+}
+// Применяет строки разделов, фильтров, инструкций и услуг (можно вызывать повторно: сначала кэш, потом свежие данные)
+function applyCatalogExtras(secRows, filterRows, guideRows, offerRows){
   CATALOG_SECTIONS = DEFAULT_SECTIONS.slice();
   OFFERS = []; GUIDES = []; CATALOG_FILTERS = {}; LINKED_PRODUCT_IDS = new Set();
-  if(!supabaseClient) return;
-
-  loadAntilopayRate().then(() => { if(typeof refreshOfferRub === 'function') refreshOfferRub(); }).catch(() => {});   // живой курс $ → ₽ для строки «≈ … ₽» у услуг (тот же, что в пополнении)
-  const [secRows, filterRows, guideRows, offerRows] = await Promise.all([
-    fetchActiveRows('catalog_sections'), fetchActiveRows('catalog_filters'),
-    fetchActiveRows('guides'), fetchActiveRows('offers')
-  ]);
 
   if(secRows && secRows.length){
     const list = [];
@@ -5340,6 +5342,34 @@ async function loadCatalogExtras(){
   OFFERS = (offerRows || []).map(r => ({ ...base(r), accent:r.accent || 'gold', includes:toStrArr(r.includes), term:r.term || '', addons:toAddons(r.addons) }));
 
   [...GUIDES, ...OFFERS].forEach(x => { if(x.productId) LINKED_PRODUCT_IDS.add(x.productId); });
+}
+
+// Сначала мгновенно применяем кэш прошлого запуска (разделы, инструкции и услуги видны сразу),
+// затем подтягиваем свежие данные. Возвращает true, если данные изменились.
+async function loadCatalogExtras(){
+  CATALOG_SECTIONS = DEFAULT_SECTIONS.slice();
+  OFFERS = []; GUIDES = []; CATALOG_FILTERS = {}; LINKED_PRODUCT_IDS = new Set();
+  if(!supabaseClient) return false;
+
+  const cached = readExtrasCache();
+  if(cached) applyCatalogExtras(cached.sec, cached.fil, cached.gui, cached.off);
+
+  loadAntilopayRate().then(() => { if(typeof refreshOfferRub === 'function') refreshOfferRub(); }).catch(() => {});   // живой курс $ → ₽ для строки «≈ … ₽» у услуг (тот же, что в пополнении)
+  const [secRows, filterRows, guideRows, offerRows] = await Promise.all([
+    fetchActiveRows('catalog_sections'), fetchActiveRows('catalog_filters'),
+    fetchActiveRows('guides'), fetchActiveRows('offers')
+  ]);
+  // если часть запросов не удалась, для неё остаётся значение из кэша
+  const fresh = {
+    sec: secRows ?? cached?.sec ?? null, fil: filterRows ?? cached?.fil ?? null,
+    gui: guideRows ?? cached?.gui ?? null, off: offerRows ?? cached?.off ?? null
+  };
+  const changed = JSON.stringify(fresh) !== JSON.stringify(cached ? { sec: cached.sec, fil: cached.fil, gui: cached.gui, off: cached.off } : null);
+  if(changed || !cached){
+    applyCatalogExtras(fresh.sec, fresh.fil, fresh.gui, fresh.off);
+    try { localStorage.setItem(EXTRAS_CACHE_KEY, JSON.stringify(fresh)); } catch(e){}
+  }
+  return changed;
 }
 
 // ----- Привязка к товару из products (оплата идёт через обычный create-order).
