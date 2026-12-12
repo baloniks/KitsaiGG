@@ -3438,7 +3438,7 @@ function shuffleArray(arr){
 //
 //                            Нужен ли пароль от аккаунта?
 //                            Нет, эту информацию мы не запрашиваем.
-function buildProductConfigs(rows){
+function buildProductConfigs(rows, merges){
   RATE_CONFIG = {};
   MORE_ITEM_CONFIG = {};
   LIST_CONFIG = {};
@@ -3686,6 +3686,7 @@ function buildProductConfigs(rows){
   // уникальным/низким sort_order (например 1) всегда оказывается наверху и
   // на том же месте при поиске и в любой категории, а остальные товары —
   // в случайном порядке, который заново перемешивается при каждом заходе.
+  applyProductMerges(merges || {});
   CATALOG_ITEMS = randomizeWithPinnedOrder(CATALOG_ITEMS);
 }
 
@@ -3705,6 +3706,61 @@ function randomizeWithPinnedOrder(items){
     result.push(...shuffleArray(groups.get(key)));
   });
   return result;
+}
+
+// ---- Объединение одинаковых объявлений (товаров) в одну карточку каталога ----
+// В таблице products есть колонки merge_id (общий код группы), merge_main (главная карточка группы)
+// и merge_title (своё название карточки в каталоге). Товары с одинаковым merge_id показываются в каталоге
+// ОДНОЙ карточкой (главной); остальные доступны внутри неё через переключатель «Регион».
+// Данные отдаёт RPC product_merge_info(). Если его нет или он упал, всё работает как раньше.
+async function fetchProductMerges(){
+  if(!supabaseClient) return {};
+  try {
+    const { data, error } = await supabaseClient.rpc('product_merge_info');
+    if(error) throw error;
+    const m = {};
+    (data || []).forEach(r => { if(r.id != null && r.merge_id != null && String(r.merge_id).trim() !== '') m[String(r.id)] = r; });
+    return m;
+  } catch(e){ console.warn('product_merge_info', e); return {}; }
+}
+function productCfgById(id){
+  const ref = PRODUCTS_BY_ID[id];
+  if(!ref) return null;
+  if(ref.type === 'rate') return RATE_CONFIG[id] || null;
+  if(ref.type === 'more-item') return MORE_ITEM_CONFIG[id] || null;
+  const g = LIST_CONFIG[ref.listKey];
+  return g ? (g.items.find(i => i.id === id) || null) : null;
+}
+function applyProductMerges(merges){
+  const groups = {};
+  Object.keys(merges).forEach(id => {
+    if(!PRODUCTS_BY_ID[id]) return;   // выключенные товары пропускаем
+    (groups[String(merges[id].merge_id).trim()] = groups[String(merges[id].merge_id).trim()] || []).push(id);
+  });
+  const hidden = new Set();
+  Object.keys(groups).forEach(gk => {
+    const ids = groups[gk];
+    if(ids.length < 2) return;
+    const mainId = ids.find(id => merges[id].merge_main) || ids[0];
+    const titleRow = merges[mainId].merge_title ? merges[mainId] : ids.map(id => merges[id]).find(r => r.merge_title);
+    // каждому товару группы добавляем ссылки на остальных (в переключатель «Регион»)
+    ids.forEach(id => {
+      const cfg = productCfgById(id);
+      if(!cfg) return;
+      cfg.relatedLinks = cfg.relatedLinks || [];
+      const have = new Set(cfg.relatedLinks.map(l => l.productId));
+      [mainId].concat(ids.filter(x => x !== mainId)).forEach(oid => {
+        if(oid === id || have.has(oid)) return;
+        const oc = productCfgById(oid);
+        if(!oc) return;
+        cfg.relatedLinks.push({ icon: oc.selfLinkIcon || oc.glyph || '🔗', label: oc.selfLinkLabel || oc.title || oid, productId: oid });
+      });
+    });
+    ids.forEach(id => { if(id !== mainId) hidden.add(id); });
+    const entry = CATALOG_ITEMS.find(e => (e.itemId || e.key) === mainId);
+    if(entry && titleRow && titleRow.merge_title) entry.title = String(titleRow.merge_title);
+  });
+  if(hidden.size) CATALOG_ITEMS = CATALOG_ITEMS.filter(e => !hidden.has(e.itemId || e.key));
 }
 
 // Загружает товары из таблицы products в Supabase и перестраивает каталог.
@@ -3815,14 +3871,13 @@ async function loadProducts(){
   const extrasPromise = loadCatalogExtras();
 
   try {
-    const { data, error } = await supabaseClient
-      .from('products_public')
-      .select('*')
-      .eq('active', true)
-      .order('sort_order', { ascending: true });
+    const [{ data, error }, merges] = await Promise.all([
+      supabaseClient.from('products_public').select('*').eq('active', true).order('sort_order', { ascending: true }),
+      fetchProductMerges()
+    ]);
 
     if(error) throw error;
-    buildProductConfigs(data || []);
+    buildProductConfigs(data || [], merges);
   } catch(e){
     console.error('loadProducts error:', e);
     showToast('Не удалось загрузить каталог. Проверьте соединение и обновите страницу');
