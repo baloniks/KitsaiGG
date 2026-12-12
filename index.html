@@ -398,7 +398,16 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     border-color:var(--accent-2);
     background:radial-gradient(circle, var(--accent-2) 0 4.5px, transparent 5.5px);
   }
-  .offer-row:first-of-type{} 
+  /* Уголок «автовыдача» + подпись справа */
+  .offer-row{overflow:hidden; padding-right:52px; min-height:64px;}
+  .offer-row::after{
+    content:''; position:absolute; top:0; right:0; width:44px; height:44px;
+    clip-path:polygon(0 0, 100% 0, 100% 100%);
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2306122E'%3E%3Cpath d='M13 2 4 14h6l-1 8 9-12h-6z'/%3E%3C/svg%3E") no-repeat right 6px top 6px / 14px 14px, var(--accent-2);
+  }
+  .offer-row .om{display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:0; overflow-wrap:anywhere;}
+  .offer-row .om-main{font-size:12px; font-weight:600; line-height:16px; color:#B9D0FF;}
+  .offer-row .om-sub{font-size:11px; line-height:14px; color:var(--text-muted);}
 
   /* ---------- Способ оплаты (пополнение) ---------- */
   .method-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:2px;}
@@ -5349,7 +5358,7 @@ function renderPremiumOffers(cfg){
   box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
     const meta = offerMetaText(o);
     return `<div class="offer-row${o.id === String(state.premiumOfferId) ? ' selected' : ''}" data-offer="${o.id}">
-      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}${o.title ? `<span class="ot">${escapeHtml(o.title)}</span>` : ''}</span><span class="om">${meta}</span></div>`;
+      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}${o.title ? `<span class="ot">${escapeHtml(o.title)}</span>` : ''}</span>${offerMetaHtml(meta)}</div>`;
   }).join('');
   box.querySelectorAll('.offer-row').forEach(el => el.addEventListener('click', () => {
     state.premiumOfferId = el.dataset.offer;
@@ -6721,6 +6730,13 @@ function offerMetaText(o){
   if(o.stab == null && o.sec == null) return '⚡ автоматическая выдача';
   return '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
 }
+// Подпись предложения: части, разделённые «·», «|» или переносом, идут отдельными строками:
+// первая — крупнее, остальные — приглушённые. Без текста остаётся «автовыдача».
+function offerMetaHtml(meta){
+  const parts = String(meta || '').replace(/⚡\uFE0F?/g, '').split(/·|\||\n|\\n/).map(s => s.trim()).filter(Boolean);
+  if(!parts.length) parts.push('автовыдача');
+  return `<span class="om">${parts.map((s, i) => `<span class="${i ? 'om-sub' : 'om-main'}">${s}</span>`).join('')}</span>`;
+}
 function fmtOfferSec(s){ return s == null ? '' : (s < 60 ? '~' + s + ' с' : '~' + Math.round(s / 60) + ' мин'); }
 function fmtOfferStab(s){ return s == null ? 'нет данных' : (Math.round(s * 10) / 10) + '%'; }
 
@@ -6735,7 +6751,7 @@ function renderItemOffers(item){
   box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
     const meta = offerMetaText(o);
     return `<div class="offer-row${o.id === String(state.itemOfferId) ? ' selected' : ''}" data-offer="${o.id}">
-      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}${o.title ? `<span class="ot">${escapeHtml(o.title)}</span>` : ''}</span><span class="om">${meta}</span></div>`;
+      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}${o.title ? `<span class="ot">${escapeHtml(o.title)}</span>` : ''}</span>${offerMetaHtml(meta)}</div>`;
   }).join('');
   box.querySelectorAll('.offer-row').forEach(el => el.addEventListener('click', () => {
     state.itemOfferId = el.dataset.offer;
