@@ -296,7 +296,31 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   .repeat-card .rc-go{font-size:22px; color:var(--accent-2); line-height:1; flex-shrink:0;}
   @media (hover:hover){ .repeat-card:hover{border-color:rgba(96,146,250,.75);} }
   html.lite .repeat-card{box-shadow:none;}
-  .chip .notify-hint{font-size:11px; font-weight:600; color:var(--accent-2); margin-top:4px;}
+  /* «Сообщить о наличии»: чип не «выключен», а предлагает действие */
+  .chip.disabled.notify{padding-left:6px; padding-right:6px; opacity:1; filter:none; justify-content:space-between; border-style:dashed; border-color:rgba(96,146,250,.32); transition:transform .14s ease, border-color .18s ease;}
+  .chip.disabled.notify:active{transform:scale(.97);}
+  .chip.notify .amt, .chip.notify > .sub{opacity:.55;}
+  .chip.notify > .sub.stock.out{opacity:1;}
+  .chip .notify-btn{
+    width:100%; min-height:32px; margin-top:auto; padding:8px 4px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center; gap:4px;
+    font-size:11px; font-weight:700; line-height:1; color:#fff; white-space:nowrap;
+    background:var(--grad-brand); border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 4px 12px rgba(24,68,192,.4);
+    transition:filter .18s ease, box-shadow .18s ease, background .18s ease, color .18s ease;
+  }
+  .chip .notify-btn svg{width:12px; height:12px; flex-shrink:0;}
+  .chip.notify.subscribed{border-style:solid; border-color:rgba(56,217,155,.45);}
+  .chip.notify.subscribed .notify-btn{background:var(--green-soft); color:var(--green); border-color:rgba(56,217,155,.3); box-shadow:none;}
+  .chip.notify.just-subscribed .notify-btn svg{animation:bell-ring .6s ease; transform-origin:50% 10%;}
+  @keyframes bell-ring{20%{transform:rotate(16deg);} 40%{transform:rotate(-13deg);} 60%{transform:rotate(8deg);} 80%{transform:rotate(-4deg);}}
+  .chip.notify:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+  @media (hover:hover){
+    .chip.disabled.notify:hover{border-color:var(--accent-2);}
+    .chip.notify:hover .notify-btn{filter:brightness(1.12);}
+  }
+  html.lite .chip .notify-btn{box-shadow:none;}
+  @media (prefers-reduced-motion:reduce){ .chip.notify.just-subscribed .notify-btn svg{animation:none;} }
   .chip.selected{
     border-color:transparent;
     background:
@@ -3843,14 +3867,64 @@ function stdOfferAvailable(info, i){
   return Number.isFinite(n) && n > 0;
 }
 // «Сообщить о наличии»: подписка на уведомление в Telegram (функция stock-subscribe, рассылает stock-notify)
-let STOCK_SUB_BUSY = false;
-async function subscribeStockWeb(productId, idx){
-  if(STOCK_SUB_BUSY) return;
-  const initData = await waitForTelegramInitData();
-  if(!supabaseClient || !initData){ showToast('Откройте магазин из Telegram-бота, чтобы подписаться'); return; }
-  STOCK_SUB_BUSY = true;
+const STOCK_SUB_BUSY = new Set();               // ключи запросов «в полёте»
+const STOCK_SUB_KEY = 'stockSubs';
+const STOCK_SUB_TTL = 30*24*60*60*1000;         // столько же живёт подписка на сервере
+const BELL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+// Локальная память о подписках: только для вида кнопки, источник истины — сервер
+function stockSubKey(productId, idx){
+  const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 0;
+  return uid + ':' + productId + ':' + idx;
+}
+function readStockSubs(){ try { return JSON.parse(localStorage.getItem(STOCK_SUB_KEY)) || {}; } catch(_){ return {}; } }
+function isStockSubscribed(key){ return Date.now() - (readStockSubs()[key] || 0) < STOCK_SUB_TTL; }
+function saveStockSub(key, on){
   try {
-    const { data, error } = await supabaseClient.functions.invoke('stock-subscribe', {
+    const m = readStockSubs();
+    if(on) m[key] = Date.now(); else delete m[key];
+    localStorage.setItem(STOCK_SUB_KEY, JSON.stringify(m));
+  } catch(_){}
+}
+
+function paintNotifyChip(chip, on){
+  chip.classList.toggle('subscribed', on);
+  chip.querySelector('.notify-btn').innerHTML = on ? CHECK_SVG + 'Ждём' : BELL_SVG + 'Сообщить';
+  chip.setAttribute('aria-pressed', String(on));
+  chip.setAttribute('aria-label', (chip.querySelector('.amt')?.textContent || '') + (on ? ': вы подписаны на уведомление' : ': сообщить о наличии'));
+}
+function setupNotifyChip(chip, productId, idx){
+  chip.classList.add('disabled', 'notify');
+  chip.insertAdjacentHTML('beforeend', '<div class="notify-btn"></div>');
+  chip.setAttribute('role', 'button');
+  chip.tabIndex = 0;
+  paintNotifyChip(chip, isStockSubscribed(stockSubKey(productId, idx)));
+  chip.addEventListener('click', () => subscribeStockWeb(productId, idx, chip));
+  chip.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); chip.click(); }
+  });
+}
+
+async function subscribeStockWeb(productId, idx, chip){
+  const key = stockSubKey(productId, idx);
+  if(STOCK_SUB_BUSY.has(key)) return;
+  STOCK_SUB_BUSY.add(key);
+  const wasOn = isStockSubscribed(key);
+  // Отклик сразу, не дожидаясь сервера; при ошибке откатываем
+  paintNotifyChip(chip, true);
+  if(!wasOn) chip.classList.add('just-subscribed');
+  try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch(_){}
+  const rollback = msg => {
+    saveStockSub(key, false);
+    chip.classList.remove('just-subscribed');
+    paintNotifyChip(chip, false);
+    showToast(msg);
+  };
+  try {
+    const initData = await waitForTelegramInitData();
+    if(!supabaseClient || !initData){ rollback('Откройте магазин из Telegram-бота, чтобы подписаться'); return; }
+    const { data, error } = await invokeFast('stock-subscribe', {
       body: { init_data: initData, product_id: productId, variant_index: idx }
     });
     let code = data && data.error;
@@ -3858,15 +3932,16 @@ async function subscribeStockWeb(productId, idx){
       try { code = (await error.context.json())?.error; } catch(_){}
     }
     if(error || !data || data.error){
-      showToast(code === 'limit' ? 'Можно подписаться не более чем на 20 товаров' : 'Не удалось подписаться. Попробуйте позже');
+      rollback(code === 'limit' ? 'Можно подписаться не более чем на 20 товаров' : 'Не удалось подписаться. Попробуйте позже');
       if(code !== 'limit') logClientError('stock_subscribe_failed', String(code || (error && error.message) || 'unknown'));
       return;
     }
+    saveStockSub(key, true);
     showToast(data.already ? 'Вы уже подписаны. Напишем, как только появится 🔔' : 'Готово! Напишем в Telegram, когда появится 🔔');
   } catch(e){
     logClientError('stock_subscribe_failed', e);
-    showToast('Не удалось подписаться. Попробуйте позже');
-  } finally { STOCK_SUB_BUSY = false; }
+    rollback('Не удалось подписаться. Попробуйте позже');
+  } finally { STOCK_SUB_BUSY.delete(key); }
 }
 
 function stockLabelFor(info, i){
@@ -5183,10 +5258,9 @@ function renderPremiumChips(cfg){
       <div class="amt${isLong ? ' long' : ''}">${p.label}</div>
       <div class="sub">${priceHtml}</div>${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
     if(!offers.length && isOutOfStock(cfg.stockInfo, i)){
-      chip.classList.add('disabled', 'notify');
-      chip.insertAdjacentHTML('beforeend', '<div class="notify-hint">🔔 Сообщить о наличии</div>');
-      chip.addEventListener('click', () => subscribeStockWeb(state.currentCategory, i));
+      setupNotifyChip(chip, state.currentCategory, i);
     } else {
+      saveStockSub(stockSubKey(state.currentCategory, i), false);
       chip.addEventListener('click', () => selectPremium(i, chip));
     }
     grid.appendChild(chip);
@@ -6570,11 +6644,12 @@ function renderItemChips(item){
       <div class="amt${String(v.label || '').length > 14 ? ' long' : ''}">${v.label}</div>
       <div class="sub">${priceHtml}</div>${offers.length ? `<div class="sub stock">предложений: ${offers.length}</div>` : (sl ? `<div class="sub stock${sl === 'Нет в наличии' ? ' out' : ''}">${sl}</div>` : '')}`;
     if(!offers.length && isOutOfStock(item.stockInfo, i)){
-      chip.classList.add('disabled', 'notify');
-      chip.insertAdjacentHTML('beforeend', '<div class="notify-hint">🔔 Сообщить о наличии</div>');
-      chip.addEventListener('click', () => subscribeStockWeb(item.id, i));
+      setupNotifyChip(chip, item.id, i);
     }
-    else chip.addEventListener('click', () => selectItemVariant(i, chip));
+    else {
+      saveStockSub(stockSubKey(item.id, i), false);
+      chip.addEventListener('click', () => selectItemVariant(i, chip));
+    }
     grid.appendChild(chip);
   });
 }
