@@ -285,6 +285,7 @@
     border-radius:50%; border:1.5px solid var(--text-faint); transition:.15s;
   }
   .offer-row .op{font-family:var(--font-display); font-weight:700; font-size:16px; flex:1; white-space:nowrap;}
+  .offer-row .op .ot{display:block; font-family:var(--font-body); font-weight:500; font-size:12px; color:var(--text-muted); margin-top:2px; white-space:normal; line-height:1.3;}
   .offer-row .om{
     font-size:11px; color:var(--text-muted); text-align:right; line-height:1.4; max-width:55%;
   }
@@ -4913,6 +4914,7 @@ function premiumOffersFor(cfg, i){
     provider: 'alt', price: Number(o.price_usd),
     stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
     note: o.note == null ? null : String(o.note),
+    title: o.offer_title || null,
   }));
   if(!list.length) return [];   // альтернативных нет: покупка как раньше
   const v = cfg.plans[i];
@@ -4936,7 +4938,7 @@ function renderPremiumOffers(cfg){
   box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
     const meta = offerMetaText(o);
     return `<div class="offer-row${o.id === String(state.premiumOfferId) ? ' selected' : ''}" data-offer="${o.id}">
-      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
+      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}${o.title ? `<span class="ot">${escapeHtml(o.title)}</span>` : ''}</span><span class="om">${meta}</span></div>`;
   }).join('');
   box.querySelectorAll('.offer-row').forEach(el => el.addEventListener('click', () => {
     state.premiumOfferId = el.dataset.offer;
@@ -6136,7 +6138,7 @@ function closeRelatedSheet(skipFocus){
 // Кэш предложений (stale-while-revalidate).
 // Карточка ВСЕГДА рисуется сразу из кэша (даже если он устарел), а свежие данные подтягиваются
 // в фоне и перерисовывают карточку только если что-то изменилось. Кэш хранится и между запусками.
-const OFFER_LS_KEY = 'mo_v1';
+const OFFER_LS_KEY = 'mo_v2';
 const OFFER_TTL_MS = 60_000;
 const OFFER_CACHE = (() => {   // product_id -> { t, map }
   try { return JSON.parse(localStorage.getItem(OFFER_LS_KEY) || '{}') || {}; } catch(e){ return {}; }
@@ -6149,6 +6151,51 @@ function offerCacheFresh(productId){ const c = OFFER_CACHE[productId]; return !!
 function offersWithTimeout(p){
   return Promise.race([p, new Promise(res => setTimeout(() => res({}), 4000))]);
 }
+// ---- Объединение одинаковых объявлений ----
+// В таблице market_offers у объявлений можно указать group_id: объявления с одинаковым group_id
+// (в рамках одного номинала) показываются клиенту ОДНОЙ строкой. Главное объявление задаётся
+// is_primary = true (если не задано, берётся самое дешёвое), название строки — group_title.
+// Данные групп отдаёт RPC market_offer_groups(). Если его нет или он упал, объединения просто не будет.
+let OFFER_GROUPS = { t: 0, map: {}, p: null };
+function fetchOfferGroups(){
+  if(Date.now() - OFFER_GROUPS.t < OFFER_TTL_MS) return Promise.resolve(OFFER_GROUPS.map);
+  if(OFFER_GROUPS.p) return OFFER_GROUPS.p;
+  if(!supabaseClient) return Promise.resolve(OFFER_GROUPS.map);
+  OFFER_GROUPS.p = (async () => {
+    try {
+      const { data, error } = await supabaseClient.rpc('market_offer_groups');
+      if(error) throw error;
+      const m = {};
+      (data || []).forEach(g => { if(g.listing_id != null && g.group_id != null && String(g.group_id) !== '') m[String(g.listing_id)] = g; });
+      OFFER_GROUPS.map = m;
+    } catch(e){ console.warn('market_offer_groups', e); }
+    OFFER_GROUPS.t = Date.now();   // и при ошибке ждём TTL, чтобы не долбить сервер
+    OFFER_GROUPS.p = null;
+    return OFFER_GROUPS.map;
+  })();
+  return OFFER_GROUPS.p;
+}
+function mergeOfferRows(rows, groups){
+  const out = [], buckets = {};
+  rows.forEach(r => {
+    const g = groups && groups[String(r.listing_id)];
+    if(!g){ out.push(r); return; }
+    const key = r.variant_index + ':' + g.group_id;
+    if(!buckets[key]){ buckets[key] = []; out.push({ __bucket: key }); }
+    buckets[key].push({ r, g });
+  });
+  return out.map(x => {
+    if(!x.__bucket) return x;
+    const list = buckets[x.__bucket];
+    const main = list.find(e => e.g.is_primary) ||
+                 list.slice().sort((a, b) => Number(a.r.price_usd) - Number(b.r.price_usd))[0];
+    const titled = main.g.group_title ? main : list.find(e => e.g.group_title);
+    return Object.assign({}, main.r, {
+      offer_title: titled ? String(titled.g.group_title) : null,
+      merged_ids: list.map(e => Number(e.r.listing_id)).filter(id => id !== Number(main.r.listing_id))
+    });
+  });
+}
 // Свежие данные: из кэша, если он свежий, иначе запрос в сеть
 function fetchOfferMap(productId){
   if(offerCacheFresh(productId)) return Promise.resolve(OFFER_CACHE[productId].map);
@@ -6157,10 +6204,13 @@ function fetchOfferMap(productId){
     const stale = peekOfferMap(productId);
     if(!supabaseClient) return stale || {};
     try {
-      const { data, error } = await supabaseClient.rpc('market_offers_public', { p_product_id: productId, p_variant_index: null });
+      const [{ data, error }, groups] = await Promise.all([
+        supabaseClient.rpc('market_offers_public', { p_product_id: productId, p_variant_index: null }),
+        fetchOfferGroups()
+      ]);
       if(error) throw error;
       const map = {};
-      (data || []).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
+      mergeOfferRows(data || [], groups).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
       OFFER_CACHE[productId] = { t: Date.now(), map };   // кэшируем только успешный ответ
       saveOfferCache();
       return map;
@@ -6201,6 +6251,7 @@ function offersForVariant(item, i){
     id: String(o.listing_id), provider: 'alt', price: Number(o.price_usd),
     stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
     note: o.note == null ? null : String(o.note),
+    title: o.offer_title || null,
   }));
   if(!list.length) return [];   // альтернативных нет: выбирать нечего, покупка как раньше
   const v = item.variants[i];
@@ -6240,7 +6291,7 @@ function renderItemOffers(item){
   box.innerHTML = '<div class="offer-title">Выберите предложение</div>' + list.map((o, k) => {
     const meta = offerMetaText(o);
     return `<div class="offer-row${o.id === String(state.itemOfferId) ? ' selected' : ''}" data-offer="${o.id}">
-      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}</span><span class="om">${meta}</span></div>`;
+      <span class="op">${k === 0 ? '🔥 ' : ''}${rub(o.price)}${o.title ? `<span class="ot">${escapeHtml(o.title)}</span>` : ''}</span><span class="om">${meta}</span></div>`;
   }).join('');
   box.querySelectorAll('.offer-row').forEach(el => el.addEventListener('click', () => {
     state.itemOfferId = el.dataset.offer;
