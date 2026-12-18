@@ -2648,6 +2648,110 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   html.web button, html.web a, html.web [role=button], html.web .tab, html.web .chip, html.web .prod-row,
   html.web .cat-card, html.web .hub-card, html.web .order-item, html.web .list-link, html.web .filter-pill,
   html.web .wst, html.web .offer-row, html.web .method-card, html.web .ton-pay-row, html.web .copy-id{ cursor:pointer; }
+
+  /* ===== Профиль: редизайн ===== */
+  .view.active[data-view="profile"]{ display:flex !important; flex-direction:column; gap:14px; column-count:auto; }
+  .pf-head{ display:flex; align-items:center; gap:14px; padding:2px 2px 4px; }
+  .pf-head .avatar{ width:56px; height:56px; border-radius:18px; font-size:20px; flex:none; box-shadow:0 0 0 3px rgba(96,146,250,.25); }
+  .pf-who{ min-width:0; flex:1; }
+  .pf-who h2{ font-family:var(--font-display); font-size:20px; font-weight:700; letter-spacing:-.015em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pf-who span{ display:block; margin-top:3px; font-size:13px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pf-head .profile-logout{ margin:0 0 0 auto; align-self:center; flex:none; padding:8px 14px; border-radius:999px; background:transparent; border:1px solid var(--border); color:var(--text-muted); font-size:13px; font-weight:500; transition:color .12s, border-color .12s; }
+  @media (hover:hover){ .pf-head .profile-logout:hover{ color:var(--text); border-color:var(--text-faint); } }
+  .pf-head .profile-logout:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; }
+
+  .pf-main{ display:flex; flex-direction:column; gap:10px; }
+  .pf-wallet{
+    position:relative; overflow:hidden; flex:1; display:flex; flex-direction:column;
+    padding:22px 22px 18px; border-radius:24px; color:#fff;
+    background:linear-gradient(150deg,#1943c2 0%,#2656d8 50%,#3b70f0 100%);
+    box-shadow:0 18px 40px -14px rgba(24,68,192,.7), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .pf-wallet::before, .pf-wallet::after{ content:""; position:absolute; border-radius:50%; border:1px solid rgba(255,255,255,.15); pointer-events:none; }
+  .pf-wallet::before{ width:270px; height:270px; right:-95px; top:-115px; }
+  .pf-wallet::after{ width:170px; height:170px; right:-50px; top:-70px; border-color:rgba(255,255,255,.11); }
+  .pf-wallet > *{ position:relative; z-index:1; }
+  .pf-wl{ font-size:13px; font-weight:500; color:rgba(255,255,255,.75); }
+  .pf-bal{ font-family:var(--font-display); font-size:clamp(34px,9vw,46px); font-weight:700; letter-spacing:-.03em; line-height:1.05; margin:8px 0 22px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .pf-kc{ display:flex; align-items:center; gap:10px; margin-top:auto; padding:13px 0; border-top:1px solid rgba(255,255,255,.2); }
+  .pf-coin{ width:24px; height:24px; border-radius:50%; flex:none; display:grid; place-items:center; font:800 12px var(--font-display); color:#5a3a00; background:linear-gradient(135deg,#FFE29A,#F5B843); box-shadow:0 0 0 2px rgba(255,255,255,.25); }
+  .pf-kc-name{ flex:1; font-size:13.5px; color:rgba(255,255,255,.82); }
+  .pf-kc-val{ font-family:var(--font-display); font-size:17px; font-weight:700; color:#FFD98A; font-variant-numeric:tabular-nums; }
+  .pf-topup{
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%; margin-top:4px; padding:15px;
+    border:0; border-radius:15px; background:#fff; color:#0F2A78; cursor:pointer;
+    font-family:var(--font-display); font-size:16px; font-weight:700; transition:transform .1s, background .12s;
+  }
+  .pf-topup svg{ width:18px; height:18px; }
+  .pf-topup:active{ transform:scale(.985); background:#E8EEFF; }
+  .pf-topup:focus-visible{ outline:3px solid rgba(255,255,255,.55); outline-offset:2px; }
+  @media (hover:hover){ .pf-topup:hover{ background:#F1F5FF; } }
+
+  .pf-promo{ display:flex; align-items:center; gap:10px; padding:6px 6px 6px 15px; border:1px solid var(--border); border-radius:16px; background:var(--surface); transition:border-color .12s; }
+  .pf-promo:focus-within{ border-color:rgba(96,146,250,.65); }
+  .pf-promo > svg{ width:18px; height:18px; flex:none; color:var(--text-faint); }
+  .pf-promo input{ flex:1; min-width:0; background:none; border:0; outline:0; padding:10px 0; color:var(--text); font-family:var(--font-mono); font-size:14px; }
+  .pf-promo input::placeholder{ color:var(--text-faint); font-family:var(--font-body); }
+  .pf-promo button{ flex:none; border:0; border-radius:11px; padding:11px 18px; background:var(--gold); color:#1a1200; font:700 13.5px var(--font-body); cursor:pointer; white-space:nowrap; transition:filter .1s, transform .1s; }
+  .pf-promo button:active{ transform:scale(.97); filter:brightness(.95); }
+  .pf-promo button:disabled{ opacity:.6; cursor:default; }
+
+  .pf-ic{ width:38px; height:38px; border-radius:12px; flex:none; display:grid; place-items:center; background:rgba(96,146,250,.13); color:var(--accent-2); }
+  .pf-ic svg{ width:19px; height:19px; display:block; }
+  .pf-ic.gold{ background:rgba(245,184,67,.14); color:var(--gold); }
+  .pf-ic.green{ background:rgba(56,217,155,.13); color:var(--green); }
+
+  .pf-ref{ padding:22px; border-radius:24px; border:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; }
+  .pf-ref-head{ display:flex; align-items:center; gap:12px; }
+  .pf-ref h4{ font-family:var(--font-display); font-size:17px; font-weight:700; letter-spacing:-.01em; margin:0; }
+  .pf-ref p{ margin:14px 0 18px; font-size:13.5px; line-height:1.55; color:var(--text-muted); max-width:56ch; }
+  .pf-ref p b{ color:var(--gold); font-weight:700; }
+  .pf-ref-stats{ display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .pf-ref-stat{ padding:16px 0 14px; min-width:0; }
+  .pf-ref-stat + .pf-ref-stat{ padding-left:20px; border-left:1px solid var(--border); }
+  .pf-ref-stat .n{ font-family:var(--font-display); font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .pf-ref-stat.gold .n{ color:var(--gold); }
+  .pf-ref-stat .l{ margin-top:4px; font-size:12.5px; color:var(--text-muted); }
+  .pf-ref-linklbl{ margin:18px 0 8px; font-size:12.5px; color:var(--text-muted); }
+  .pf-link{ display:flex; align-items:center; gap:10px; padding:6px 6px 6px 14px; border:1px dashed rgba(96,146,250,.45); border-radius:14px; background:rgba(96,146,250,.06); }
+  .pf-link span{ flex:1; min-width:0; font-family:var(--font-mono); font-size:12.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pf-link button{ flex:none; display:flex; align-items:center; gap:7px; border:0; border-radius:10px; padding:10px 14px; background:var(--accent); color:#fff; font:600 13px var(--font-body); cursor:pointer; transition:transform .1s, filter .12s; }
+  .pf-link button svg{ width:14px; height:14px; }
+  .pf-link button:active{ transform:scale(.96); }
+  .pf-link button:focus-visible, .pf-top:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; }
+  @media (hover:hover){ .pf-link button:hover{ filter:brightness(1.12); } }
+  .pf-top{ display:flex; align-items:center; gap:12px; width:100%; margin-top:12px; padding:10px 14px 10px 10px; border-radius:16px; border:1px solid rgba(245,184,67,.28); background:rgba(245,184,67,.07); color:var(--text); text-align:left; font:600 14.5px var(--font-body); cursor:pointer; transition:border-color .12s, background .12s; }
+  .pf-top .t{ flex:1; }
+  .pf-top .chev{ color:var(--gold); font-size:20px; line-height:1; }
+  @media (hover:hover){ .pf-top:hover{ border-color:rgba(245,184,67,.6); background:rgba(245,184,67,.11); } }
+
+  .pf-group{ margin-top:4px; }
+  .pf-group-label{ margin:0 4px 9px; font-size:13px; font-weight:600; color:var(--text-muted); }
+  .pf-list{ border:1px solid var(--border); border-radius:20px; background:var(--surface); overflow:hidden; }
+  .pf-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 16px 13px 13px; cursor:pointer; transition:background .12s; }
+  .pf-row + .pf-row{ border-top:1px solid var(--border); }
+  .pf-row *{ pointer-events:none; }
+  .pf-row .l{ display:flex; align-items:center; gap:14px; font-size:15px; font-weight:500; min-width:0; }
+  .pf-row .r{ display:flex; align-items:center; gap:8px; color:var(--text-faint); font-size:20px; line-height:1; }
+  .pf-row .r .notif-badge{ display:inline-block; box-shadow:none; }
+  .pf-row .r .notif-badge[hidden]{ display:none; }
+  .pf-row:active{ background:var(--surface-2); }
+  @media (hover:hover){ .pf-row:hover{ background:var(--surface-2); } }
+  .pf-solo{ border:1px solid var(--border); border-radius:20px; background:var(--surface); }
+
+  @media (min-width:860px){
+    html.web .view.active[data-view="profile"]{
+      display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      column-gap:28px; row-gap:24px; align-items:stretch;
+    }
+    html.web .view[data-view="profile"] > .pf-head,
+    html.web .view[data-view="profile"] > #guestCard,
+    html.web .view[data-view="profile"] > .pf-solo{ grid-column:1 / -1; }
+    html.web .view[data-view="profile"] .pf-group{ margin-top:0; }
+    html.web .pf-wallet{ padding:26px 26px 20px; }
+    html.web .pf-bal{ font-size:clamp(46px,4.6vw,62px); margin:auto 0; padding:16px 0; }
+    html.web .pf-wl{ font-size:14px; }
+  }
 </style>
 </head>
 <body>
@@ -3056,54 +3160,70 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         </div>
       </div>
 
-      <div class="profile-head" id="profileHead">
+      <div class="pf-head" id="profileHead">
         <div class="avatar" id="userAvatar">Ki</div>
-        <div>
+        <div class="pf-who">
           <h2 id="userName">Пользователь</h2>
           <span id="userHandle">@kitsaigg_user</span>
         </div>
       </div>
 
-      <div class="balance-card">
-        <div class="lbl">Доступный баланс</div>
-        <div class="val" id="balanceProfile">0 $</div>
-        <div class="lbl" style="margin-top:8px;">Кэшбек KCoin</div>
-        <div class="val" id="kcoinVal" style="font-size:16px;">0 KC</div>
-        <button class="btn-primary" style="margin-top:0;" id="btnProfileTopup">Пополнить баланс</button>
+      <div class="pf-main">
+        <div class="pf-wallet">
+          <div class="pf-wl">Доступный баланс</div>
+          <div class="pf-bal" id="balanceProfile">0 $</div>
+          <div class="pf-kc">
+            <span class="pf-coin" aria-hidden="true">K</span>
+            <span class="pf-kc-name">Кэшбек KCoin</span>
+            <span class="pf-kc-val" id="kcoinVal">0 KC</span>
+          </div>
+          <button class="pf-topup" id="btnProfileTopup" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Пополнить баланс</button>
+        </div>
+        <div class="pf-promo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+          <input type="text" id="promoInput" placeholder="Введите промокод" autocomplete="off">
+          <button id="btnPromoApply" type="button">Применить</button>
+        </div>
       </div>
 
-      <div class="balance-promo-row">
-        <input type="text" id="promoInput" placeholder="Промокод">
-        <button id="btnPromoApply">Применить</button>
-      </div>
-
-      <div class="ref-card">
-        <div class="ref-head">
-          <span class="ref-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
+      <div class="pf-ref">
+        <div class="pf-ref-head">
+          <span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
           <h4>Реферальная программа</h4>
         </div>
         <p>Приглашайте друзей и получайте <b>35%</b> от прибыли с каждой их покупки. Обрабатывается администратором в течение дня.</p>
-        <div class="ref-stats">
-          <div class="ref-stat"><div class="n" id="refCount">0</div><div class="l">рефералов</div></div>
-          <div class="ref-stat"><div class="n" id="refEarned">0 $</div><div class="l">заработано</div></div>
+        <div class="pf-ref-stats">
+          <div class="pf-ref-stat"><div class="n" id="refCount">0</div><div class="l">рефералов</div></div>
+          <div class="pf-ref-stat gold"><div class="n" id="refEarned">0 KC</div><div class="l">заработано</div></div>
         </div>
-        <div class="ref-link-row">
-          <svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        <div class="pf-ref-linklbl">Ваша ссылка</div>
+        <div class="pf-link">
           <span id="refLinkText">Загрузка...</span>
-          <button id="btnCopyRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</button>
+          <button id="btnCopyRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</button>
         </div>
-        <button class="ref-top-btn" id="btnRefTop">
-          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 14.7V17c0 .6-.5 1-1.1 1.2C7.8 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.1 1.2 1.1.6 1.9 2 1.9 3.8M18 2H6v7a6 6 0 0 0 12 0z"/></svg></span><span class="t">Топ по рефералам</span><span class="chev">›</span>
+        <button class="pf-top" id="btnRefTop" type="button">
+          <span class="pf-ic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 14.7V17c0 .6-.5 1-1.1 1.2C7.8 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.1 1.2 1.1.6 1.9 2 1.9 3.8M18 2H6v7a6 6 0 0 0 12 0z"/></svg></span>
+          <span class="t">Топ по рефералам</span><span class="chev">›</span>
         </button>
       </div>
 
-      <div class="list-link" id="linkAdminPanel" style="display:none;"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>Админ-панель</div><div class="r"><span class="notif-badge" id="admPanelBadge" hidden></span>›</div></div>
-      <div class="section-label" style="margin-top:6px;">Поддержка</div>
-      <div class="list-link" id="linkSupport"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>Написать в поддержку</div><div class="r">›</div></div>
-      <div class="list-link" id="linkMyTickets"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M9 11l2 2 4-4"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8"/></svg></span>Мои тикеты</div><div class="r"><span class="notif-badge" data-tk-badge hidden></span>›</div></div>
-      <div class="section-label" style="margin-top:6px;">Сообщество</div>
-      <div class="list-link" id="linkReviews"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>Посмотреть отзывы</div><div class="r">›</div></div>
-      <div class="list-link" id="linkOurChannel"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Наш канал</div><div class="r">›</div></div>
+      <div class="pf-row pf-solo" id="linkAdminPanel" style="display:none;"><div class="l"><span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>Админ-панель</div><div class="r"><span class="notif-badge" id="admPanelBadge" hidden></span>›</div></div>
+
+      <div class="pf-group">
+        <div class="pf-group-label">Поддержка</div>
+        <div class="pf-list">
+          <div class="pf-row" id="linkSupport"><div class="l"><span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>Написать в поддержку</div><div class="r">›</div></div>
+          <div class="pf-row" id="linkMyTickets"><div class="l"><span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8"/></svg></span>Мои тикеты</div><div class="r"><span class="notif-badge" data-tk-badge hidden></span>›</div></div>
+        </div>
+      </div>
+
+      <div class="pf-group">
+        <div class="pf-group-label">Сообщество</div>
+        <div class="pf-list">
+          <div class="pf-row" id="linkReviews"><div class="l"><span class="pf-ic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>Посмотреть отзывы</div><div class="r">›</div></div>
+          <div class="pf-row" id="linkOurChannel"><div class="l"><span class="pf-ic green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Наш канал</div><div class="r">›</div></div>
+        </div>
+      </div>
       <!-- Документы убраны из профиля; скрытые триггеры нужны ссылкам в подвале веб-версии -->
       <div hidden aria-hidden="true">
         <div id="linkTerms"></div><div id="linkPrivacy"></div><div id="linkRefundPolicy"></div>
