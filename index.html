@@ -2515,6 +2515,61 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   }
   html.lite main{ -webkit-overflow-scrolling:touch; }
 
+  /* Мобильная/Telegram-вёрстка: обёртка покупки прозрачна, ничего не меняется */
+  .buy-card{ display:contents; }
+
+  @media (min-width:860px){
+    /* Страница товара на ПК: слева выбор, справа липкая карточка «Ваш заказ» */
+    html.web .view[data-view="item-detail"],
+    html.web .view[data-view="rate-product"],
+    html.web .view[data-view="premium-product"]{ max-width:1120px; padding:36px 40px 40px; }
+    html.web .view.active[data-view="item-detail"],
+    html.web .view.active[data-view="rate-product"],
+    html.web .view.active[data-view="premium-product"]{
+      display:grid !important; grid-template-columns:minmax(0,1fr) 360px; column-gap:44px; row-gap:16px;
+      align-items:start; grid-auto-rows:auto;
+    }
+    html.web .view[data-view="item-detail"] > *,
+    html.web .view[data-view="rate-product"] > *,
+    html.web .view[data-view="premium-product"] > *{ grid-column:1; min-width:0; margin-top:0; margin-bottom:0; }
+    html.web .view[data-view="item-detail"] > .buy-card,
+    html.web .view[data-view="rate-product"] > .buy-card,
+    html.web .view[data-view="premium-product"] > .buy-card{
+      grid-column:2; grid-row:1 / span 40;
+      display:block; position:sticky; top:calc(var(--web-hdr, 76px) + 24px);
+      padding:22px; border-radius:24px; border:1px solid rgba(255,255,255,.09);
+      background:
+        radial-gradient(120% 70% at 100% 0%, rgba(96,146,250,.14), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025));
+      box-shadow:0 24px 60px rgba(0,0,0,.35);
+    }
+    html.web .buy-card::before{ content:"Ваш заказ"; display:block; font-size:13.5px; color:var(--text-muted); margin-bottom:16px; }
+    html.web .buy-card .order-bar{ margin:0 0 4px; padding:0; border:none; background:none; box-shadow:none; overflow:visible; }
+    html.web .buy-card .order-bar .row{ font-size:13.5px; margin-bottom:8px; }
+    html.web .buy-card .order-bar .total{ margin-top:14px; padding-top:16px; }
+    html.web .buy-card .order-bar .total .val{ font-size:30px; letter-spacing:-.02em; }
+    html.web .buy-card .consent-row{ margin:14px 0 0; }
+    html.web .buy-card .btn-primary{ margin-top:16px !important; width:100%; height:54px; font-size:16px; border-radius:16px; }
+
+    /* Левая колонка — просторнее */
+    html.web #itemVariants, html.web #premiumChips, html.web #rateChips{ grid-template-columns:repeat(4,1fr) !important; gap:12px; margin-top:0; }
+    html.web #itemVariants:has(.chip .amt.long), html.web #premiumChips:has(.chip .amt.long), html.web #rateChips:has(.chip .amt.long){ grid-template-columns:repeat(2,1fr) !important; }
+    html.web .view[data-view="item-detail"] .chip, html.web .view[data-view="rate-product"] .chip, html.web .view[data-view="premium-product"] .chip{ min-height:92px; padding:18px 12px 15px; border-radius:20px; }
+    html.web .view[data-view="item-detail"] .field, html.web .view[data-view="rate-product"] .field, html.web .view[data-view="premium-product"] .field{ margin:0; }
+    html.web .view[data-view="item-detail"] .field input, html.web .view[data-view="rate-product"] .field input, html.web .view[data-view="premium-product"] .field input{ height:52px; font-size:15px; border-radius:14px; }
+    html.web #itemGlyph{ width:76px; height:76px; border-radius:22px; flex-shrink:0; }
+    html.web #itemTitle{ font-size:28px !important; letter-spacing:-.02em; line-height:1.15; }
+    html.web #itemSubtitle{ font-size:14px !important; }
+    html.web .view[data-view="item-detail"] > div[style*="display:flex"]{ gap:20px !important; padding-bottom:4px; }
+    html.web .view[data-view="item-detail"] .warning-box, html.web .view[data-view="rate-product"] .warning-box, html.web .view[data-view="premium-product"] .warning-box{ padding:16px 18px; }
+    html.web .view[data-view="item-detail"] .product-description, html.web .view[data-view="rate-product"] .product-description, html.web .view[data-view="premium-product"] .product-description,
+    html.web .view[data-view="item-detail"] .faq-block, html.web .view[data-view="rate-product"] .faq-block, html.web .view[data-view="premium-product"] .faq-block{ font-size:14.5px; line-height:1.65; }
+  }
+  @media (min-width:860px) and (max-width:1000px){
+    html.web .view.active[data-view="item-detail"], html.web .view.active[data-view="rate-product"], html.web .view.active[data-view="premium-product"]{ grid-template-columns:minmax(0,1fr) 320px; column-gap:28px; }
+    html.web #itemVariants, html.web #premiumChips, html.web #rateChips{ grid-template-columns:repeat(3,1fr) !important; }
+  }
+
   /* ===== Визуал: заказы / профиль / топ рефералов ===== */
   /* Заказы: больше воздуха между фильтрами и списком */
   #ordersFilterRow{ margin-bottom:22px !important; row-gap:10px; }
@@ -2791,6 +2846,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       </div>
       <div id="rateFieldWrap2"></div>
       <div class="hint" id="rateHint">Аккаунт должен быть открыт для получения подарков.</div>
+      <div class="buy-card">
       <div class="order-bar">
         <div class="row"><span id="rateQtyLabel">Количество</span><span id="rateQtyVal">—</span></div>
         <div class="total"><span class="lbl">Итого</span><span class="val" id="rateTotalVal">— $</span></div>
@@ -2801,6 +2857,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <span id="rateConsentText"></span>
       </label>
       <button class="btn-primary disabled" id="rateBuyBtn">Выберите сумму</button>
+      </div>
       <div class="product-description-title" id="rateDescriptionTitle" style="display:none;"></div>
       <div class="product-description" id="rateDescription" style="display:none;"></div>
       <div class="faq-block" id="rateFaq" style="display:none;">
@@ -2826,6 +2883,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       </div>
       <div id="premiumFieldWrap2"></div>
       <div class="hint" id="premiumHint">Активация без пароля и без кода подтверждения.</div>
+      <div class="buy-card">
       <div class="order-bar">
         <div class="row"><span id="premiumPlanLabel">Подписка</span><span id="premiumPlanVal">—</span></div>
         <div class="total"><span class="lbl">Итого</span><span class="val" id="premiumTotalVal">— $</span></div>
@@ -2836,6 +2894,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <span id="premiumConsentText"></span>
       </label>
       <button class="btn-primary disabled" id="premiumBuyBtn">Выберите срок</button>
+      </div>
       <div class="product-description-title" id="premiumDescriptionTitle" style="display:none;"></div>
       <div class="product-description" id="premiumDescription" style="display:none;"></div>
       <div class="faq-block" id="premiumFaq" style="display:none;">
@@ -2880,6 +2939,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <button id="btnQtyPlus">+</button>
         </div>
       </div>
+      <div class="buy-card">
       <div class="order-bar">
         <div class="row"><span id="itemUnitPriceLabel">Цена за штуку</span><span id="itemUnitPrice">—</span></div>
         <div class="total"><span class="lbl">Итого</span><span class="val" id="itemTotalVal">— $</span></div>
@@ -2890,6 +2950,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <span id="itemConsentText"></span>
       </label>
       <button class="btn-primary" id="btnItemBuy">Купить</button>
+      </div>
       <div class="product-description-title" id="itemDescriptionTitle" style="display:none;"></div>
       <div class="product-description" id="itemDescription" style="display:none;"></div>
       <div class="faq-block" id="itemFaq" style="display:none;">
