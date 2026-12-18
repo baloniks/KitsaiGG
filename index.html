@@ -2526,24 +2526,29 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     html.web .view.active[data-view="item-detail"],
     html.web .view.active[data-view="rate-product"],
     html.web .view.active[data-view="premium-product"]{
-      display:grid !important; grid-template-columns:minmax(0,1fr) 360px; column-gap:44px; row-gap:16px;
+      display:grid !important; grid-template-columns:minmax(0,1fr) 360px; column-gap:44px; row-gap:0;
       align-items:start; grid-auto-rows:auto;
     }
     html.web .view[data-view="item-detail"] > *,
     html.web .view[data-view="rate-product"] > *,
-    html.web .view[data-view="premium-product"] > *{ grid-column:1; min-width:0; margin-top:0; margin-bottom:0; }
+    html.web .view[data-view="premium-product"] > *{ grid-column:1; min-width:0; margin-top:0; margin-bottom:16px; }
     html.web .view[data-view="item-detail"] > .buy-card,
     html.web .view[data-view="rate-product"] > .buy-card,
     html.web .view[data-view="premium-product"] > .buy-card{
       grid-column:2; grid-row:1 / span 40;
-      display:block; position:sticky; top:calc(var(--web-hdr, 76px) + 24px);
+      display:flex; flex-direction:column; margin-bottom:0 !important; position:sticky; top:calc(var(--web-hdr, 76px) + 24px);
       padding:22px; border-radius:24px; border:1px solid rgba(255,255,255,.09);
       background:
         radial-gradient(120% 70% at 100% 0%, rgba(96,146,250,.14), transparent 60%),
         linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025));
       box-shadow:0 24px 60px rgba(0,0,0,.35);
     }
-    html.web .buy-card::before{ content:"Ваш заказ"; display:block; font-size:13.5px; color:var(--text-muted); margin-bottom:16px; }
+    html.web .buy-card::before{ content:"Ваш заказ"; display:block; order:1; font-size:13.5px; color:var(--text-muted); margin-bottom:16px; }
+    html.web .buy-card > *{ order:2; }
+    html.web .buy-card > #itemHeader{ order:0; margin:0 0 18px !important; padding-bottom:18px; border-bottom:1px solid rgba(255,255,255,.09); gap:14px !important; }
+    html.web .buy-card #itemGlyph{ width:56px; height:56px; border-radius:16px; }
+    html.web .buy-card #itemTitle{ font-size:20px !important; }
+    html.web .buy-card #itemSubtitle{ font-size:13px !important; }
     html.web .buy-card .order-bar{ margin:0 0 4px; padding:0; border:none; background:none; box-shadow:none; overflow:visible; }
     html.web .buy-card .order-bar .row{ font-size:13.5px; margin-bottom:8px; }
     html.web .buy-card .order-bar .total{ margin-top:14px; padding-top:16px; }
@@ -2557,10 +2562,8 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     html.web .view[data-view="item-detail"] .chip, html.web .view[data-view="rate-product"] .chip, html.web .view[data-view="premium-product"] .chip{ min-height:92px; padding:18px 12px 15px; border-radius:20px; }
     html.web .view[data-view="item-detail"] .field, html.web .view[data-view="rate-product"] .field, html.web .view[data-view="premium-product"] .field{ margin:0; }
     html.web .view[data-view="item-detail"] .field input, html.web .view[data-view="rate-product"] .field input, html.web .view[data-view="premium-product"] .field input{ height:52px; font-size:15px; border-radius:14px; }
-    html.web #itemGlyph{ width:76px; height:76px; border-radius:22px; flex-shrink:0; }
-    html.web #itemTitle{ font-size:28px !important; letter-spacing:-.02em; line-height:1.15; }
-    html.web #itemSubtitle{ font-size:14px !important; }
-    html.web .view[data-view="item-detail"] > div[style*="display:flex"]{ gap:20px !important; padding-bottom:4px; }
+    html.web #itemGlyph{ flex-shrink:0; }
+    html.web #itemTitle{ letter-spacing:-.02em; line-height:1.15; }
     html.web .view[data-view="item-detail"] .warning-box, html.web .view[data-view="rate-product"] .warning-box, html.web .view[data-view="premium-product"] .warning-box{ padding:16px 18px; }
     html.web .view[data-view="item-detail"] .product-description, html.web .view[data-view="rate-product"] .product-description, html.web .view[data-view="premium-product"] .product-description,
     html.web .view[data-view="item-detail"] .faq-block, html.web .view[data-view="rate-product"] .faq-block, html.web .view[data-view="premium-product"] .faq-block{ font-size:14.5px; line-height:1.65; }
@@ -2915,7 +2918,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     <!-- ===================== ITEM DETAIL ===================== -->
     <section class="view" data-view="item-detail">
       <div class="related-links" id="itemRelatedLinks" style="display:none;"></div>
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:4px;">
+      <div id="itemHeader" style="display:flex; align-items:center; gap:12px; margin-bottom:4px;">
         <div class="cat-icon" id="itemGlyph" style="background:var(--surface-2); font-size:22px;">🎮</div>
         <div>
           <h3 style="font-family:var(--font-display); font-size:16px;" id="itemTitle">—</h3>
@@ -10848,6 +10851,23 @@ document.addEventListener('DOMContentLoaded', () => { initWebAuth().catch(e => c
     else if(act === 'click'){ var el = $(v); if(el) el.click(); }
     else if(act === 'url') window.open(v === 'bot' ? BOT : v, '_blank', 'noopener');
   });
+})();
+</script>
+<script>
+/* ПК (≥860px, сайт): шапка товара переезжает в правую карточку «Ваш заказ»; регион остаётся сверху слева */
+(function(){
+  var mq = window.matchMedia('(min-width:860px)');
+  function place(){
+    var h = document.getElementById('itemHeader'); if(!h) return;
+    var view = h.closest('.view[data-view="item-detail"]') || document.querySelector('.view[data-view="item-detail"]');
+    var card = view && view.querySelector('.buy-card'); if(!card) return;
+    var desk = mq.matches && document.documentElement.classList.contains('web');
+    if(desk){ if(h.parentNode !== card) card.insertBefore(h, card.firstChild); }
+    else if(h.parentNode === card){ var w = view.querySelector('#itemWarning'); view.insertBefore(h, w); }
+  }
+  place();
+  if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
+  window.addEventListener('load', place);
 })();
 </script>
 </body>
