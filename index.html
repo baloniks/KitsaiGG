@@ -3175,6 +3175,7 @@ const state = {
   currentOrderId: null, // id открытого сейчас чека (для кнопки "в поддержку")
   referral: { count: 0, earned: 0, code: '' },
   referralId: null, // id для реферальной ссылки у входа по почте (служебный id из get-referral-stats)
+  loginName: null,  // логин с сайта (задаётся в set-credentials) — если есть, используем его в реф. ссылке вместо id
   referrerId: null,
   currentCategory: null,
   catalogQuery: '',
@@ -4681,12 +4682,15 @@ function renderReferral(){
 
   const linkEl = document.getElementById('refLinkText');
   const refId = state.telegramId || state.referralId;
-  if (refId) {
+  // Если у аккаунта задан логин с сайта (только у входа по почте, см. set-credentials) —
+  // ссылка показывает его вместо служебного числового id: короче, читается и не меняется.
+  // Бот (/start) понимает оба варианта — см. resolveReferrerId на сервере.
+  const refCode = state.loginName || refId;
+  if (refCode) {
     // Ссылка ведёт на самого бота: новый пользователь придёт в личку с
-    // сообщением "/start <id>", и вебхук бота (не мини-апп)
+    // сообщением "/start <id или логин>", и вебхук бота (не мини-апп)
     // сразу зафиксирует, кто кого привёл, ещё до открытия мини-аппа.
-    // Для входа по почте id служебный (отрицательный), его отдаёт get-referral-stats.
-    linkEl.textContent = `https://t.me/${BOT_USERNAME}?start=${refId}`;
+    linkEl.textContent = `https://t.me/${BOT_USERNAME}?start=${refCode}`;
   } else if (state.webLoggedIn) {
     linkEl.textContent = 'Загрузка...';
   } else {
@@ -10110,7 +10114,11 @@ async function initWebAuth(){
   // Профиль
   try{
     if(isTg && tgId && typeof state !== 'undefined') state.telegramId = tgId;
-    if(typeof state !== 'undefined' && !state.telegramId){ state.webLoggedIn = true; if(typeof renderReferral === 'function') renderReferral(); }
+    if(typeof state !== 'undefined' && !state.telegramId){
+      state.webLoggedIn = true;
+      state.loginName = loginName || null; // логин для реф. ссылки — только у почтовых аккаунтов, у Telegram его не бывает
+      if(typeof renderReferral === 'function') renderReferral();
+    }
     const nameEl = document.getElementById('userName');
     const handleEl = document.getElementById('userHandle');
     const avatarEl = document.getElementById('userAvatar');
