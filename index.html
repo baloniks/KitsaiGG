@@ -3174,6 +3174,7 @@ const state = {
   ordersLoading: false,
   currentOrderId: null, // id открытого сейчас чека (для кнопки "в поддержку")
   referral: { count: 0, earned: 0, code: '' },
+  referralId: null, // id для реферальной ссылки у входа по почте (служебный id из get-referral-stats)
   referrerId: null,
   currentCategory: null,
   catalogQuery: '',
@@ -4679,11 +4680,15 @@ function renderReferral(){
   document.getElementById('refEarned').textContent = state.referral.earned.toLocaleString('ru-RU') + ' KC';
 
   const linkEl = document.getElementById('refLinkText');
-  if (state.telegramId) {
+  const refId = state.telegramId || state.referralId;
+  if (refId) {
     // Ссылка ведёт на самого бота: новый пользователь придёт в личку с
-    // сообщением "/start <telegramId>", и вебхук бота (не мини-апп)
+    // сообщением "/start <id>", и вебхук бота (не мини-апп)
     // сразу зафиксирует, кто кого привёл, ещё до открытия мини-аппа.
-    linkEl.textContent = `https://t.me/${BOT_USERNAME}?start=${state.telegramId}`;
+    // Для входа по почте id служебный (отрицательный), его отдаёт get-referral-stats.
+    linkEl.textContent = `https://t.me/${BOT_USERNAME}?start=${refId}`;
+  } else if (state.webLoggedIn) {
+    linkEl.textContent = 'Загрузка...';
   } else {
     linkEl.textContent = 'Откройте через Telegram, чтобы получить свою ссылку';
   }
@@ -4701,8 +4706,9 @@ const REFERRAL_STATS_TTL_MS = 6 * 60 * 60 * 1000; // 6 часов
 
 function getReferralStatsCacheKey() {
   // Без привязки к пользователю кэш не годится — просто не используем его.
-  if (!state.telegramId) return null;
-  return `${REFERRAL_STATS_CACHE_KEY_BASE}_${state.telegramId}`;
+  const id = state.telegramId || state.referralId;
+  if (!id) return null;
+  return `${REFERRAL_STATS_CACHE_KEY_BASE}_${id}`;
 }
 
 function getReferralStatsCache() {
@@ -4763,6 +4769,7 @@ async function loadReferralStats({ force = false } = {}){
     const count = Number(data?.referral_count) || 0;
     const earned = Number(data?.kcoin_earned) || 0;
 
+    if(!state.telegramId && data?.referral_id) state.referralId = Number(data.referral_id);
     state.referral.count = count;
     state.referral.earned = earned;
     setReferralStatsCache(count, earned);
@@ -4843,6 +4850,7 @@ async function loadRefTop({ force = false } = {}){
     if(error) throw error;
     if(!Array.isArray(data?.top)) throw new Error('top_missing'); // функция get-referral-stats ещё без топа
 
+    if(!state.telegramId && data.referral_id) state.referralId = Number(data.referral_id);
     refTopState.items = data.top;
     refTopState.count = Number(data.referral_count) || 0;
     refTopState.loadedAt = Date.now();
@@ -9948,6 +9956,7 @@ async function initWebAuth(){
   // Профиль
   try{
     if(isTg && tgId && typeof state !== 'undefined') state.telegramId = tgId;
+    if(typeof state !== 'undefined' && !state.telegramId){ state.webLoggedIn = true; if(typeof renderReferral === 'function') renderReferral(); }
     const nameEl = document.getElementById('userName');
     const handleEl = document.getElementById('userHandle');
     const avatarEl = document.getElementById('userAvatar');
