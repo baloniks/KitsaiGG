@@ -9285,15 +9285,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     const el = e.target.closest('.copy-id');
     if(el) copyToClipboard(el.dataset.copy, 'ID заказа скопирован');
   });
-  // Инициализация Telegram WebApp
-  if (window.Telegram && window.Telegram.WebApp) {
+  // Инициализация Telegram WebApp. Скрипт telegram-web-app.js создаёт объект Telegram.WebApp и в обычном
+  // браузере (platform === 'unknown', initData пуст), поэтому проверяем, что мы реально внутри Telegram.
+  const _tgw = window.Telegram && window.Telegram.WebApp;
+  const IN_TELEGRAM = !!(_tgw && (_tgw.initData || (_tgw.platform && _tgw.platform !== 'unknown')));
+  if (IN_TELEGRAM) {
     try {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
       // Красим «рамку» окна Telegram в цвет приложения — чтобы по бокам на ПК не было чёрных полос.
-      try { window.Telegram.WebApp.setBackgroundColor('#0F1116'); } catch(e){}
-      try { window.Telegram.WebApp.setHeaderColor('#0F1116'); } catch(e){}
-      try { window.Telegram.WebApp.setBottomBarColor('#171A21'); } catch(e){}
+      // Методы вызываем только там, где версия клиента их поддерживает (иначе Telegram пишет предупреждения в консоль).
+      const _tgv = (v) => { try { return window.Telegram.WebApp.isVersionAtLeast(v); } catch(e){ return false; } };
+      if(_tgv('6.1')){
+        try { window.Telegram.WebApp.setBackgroundColor('#0F1116'); } catch(e){}
+        try { window.Telegram.WebApp.setHeaderColor('#0F1116'); } catch(e){}
+      }
+      if(_tgv('7.10')){
+        try { window.Telegram.WebApp.setBottomBarColor('#171A21'); } catch(e){}
+      }
 
       // На Windows (WebView2) initDataUnsafe обычно уже готов к этому моменту,
       // но на macOS (WKWebView) и особенно на Linux (WebKitGTK) заполнение
