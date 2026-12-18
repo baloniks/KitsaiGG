@@ -9851,6 +9851,7 @@ async function passwordLogin(username, password){
 async function setCredentials(username, password){
   const r = await fnCall('set-credentials', { username, password });
   if(!r || !r.ok) throw new Error(authMsg(r && r.error));
+  return r;
 }
 
 /* ---- Интерфейс ---- */
@@ -9995,8 +9996,10 @@ const authUI = (() => {
       if(p1 !== p2){ err('authErrSetup', 'Пароли не совпадают'); return; }
       const btn = $('authSetBtn'); btn.disabled = true;
       try{
-        await setCredentials(u, p1); pendingReload = false;
-        try{ await supabaseClient.auth.refreshSession(); }catch(e){}   // подтягиваем свежие данные пользователя с логином
+        const r = await setCredentials(u, p1); pendingReload = false;
+        // Смена пароля завершает прежние сессии на сервере — берём новую, выданную функцией
+        if(r.session) await applySession(r.session);
+        else { try{ await supabaseClient.auth.signOut({ scope: 'local' }); }catch(e){} }
         location.reload();
       }
       catch(e){ err('authErrSetup', e.message); btn.disabled = false; }
@@ -10037,6 +10040,14 @@ async function initWebAuth(){
     }
     return;
   }
+
+  // Если сервер больше не знает такую сессию (например, её завершили после смены пароля) — выходим локально,
+  // иначе сайт считает пользователя вошедшим, а все запросы получают 401.
+  supabaseClient.auth.getUser().then(({ error }) => {
+    if(error && (error.status === 401 || error.status === 403 || error.name === 'AuthSessionMissingError')){
+      supabaseClient.auth.signOut({ scope: 'local' }).catch(() => {}).finally(() => location.reload());
+    }
+  }).catch(() => {});
 
   const u = session.user || {};
   const isTg = (u.email || '').endsWith('@telegram.invalid');
