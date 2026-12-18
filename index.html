@@ -9735,9 +9735,19 @@ async function getDeviceInfo(){
 
 async function fnCall(name, body){
   if(name === 'email-start' || name === 'email-verify') body = { ...body, ...(await getDeviceInfo()) };
-  const { data, error } = await supabaseClient.functions.invoke(name, { body });
+  // region: функция запускается рядом с базой (Франкфурт). Без этого она стартует в ближайшем к пользователю
+  // регионе, и каждый её запрос к базе идёт через океан — вход становится в разы медленнее.
+  const { data, error } = await supabaseClient.functions.invoke(name, { body, region: 'eu-central-1' });
   if(!error) return data;
   try{ return await error.context.json(); }catch(e){ return { error: 'network_error' }; }
+}
+
+// «Прогрев»: холодный старт функции занимает до пары секунд. Лёгкий запрос заранее поднимает её.
+let _warmAt = 0;
+function warmAuth(){
+  if(!supabaseClient || Date.now() - _warmAt < 60000) return;
+  _warmAt = Date.now();
+  ['login-start', 'login-poll', 'email-start', 'email-verify'].forEach(n => { fnCall(n, { warm: true }).catch(() => {}); });
 }
 
 const AUTH_MESSAGES = {
@@ -9766,8 +9776,15 @@ async function tgLogin(onLink){
   if(!start || !start.link) throw new Error(authMsg(start && start.error));
   onLink(start.link);
   const deadline = Date.now() + start.expires_in * 1000;
+  let polls = 0;
   while(Date.now() < deadline){
-    await new Promise(r => setTimeout(r, 2000));
+    // Раньше ждали 2 с между опросами. Теперь 1 с, а при возврате на вкладку из Telegram опрашиваем сразу.
+    await new Promise(res => {
+      const t = setTimeout(done, polls++ < 120 ? 1000 : 2000);
+      function done(){ clearTimeout(t); document.removeEventListener('visibilitychange', onVis); res(); }
+      function onVis(){ if(document.visibilityState === 'visible') done(); }
+      document.addEventListener('visibilitychange', onVis);
+    });
     if(token !== _tgLoginToken) throw new Error('cancelled');
     const p = await fnCall('login-poll', { id: start.id, poll_secret: start.poll_secret });
     if(p && p.status === 'ok'){ await applySession(p.session); return true; }
@@ -9793,7 +9810,7 @@ const authUI = (() => {
 
   const steps = ['authStepMain', 'authStepCode', 'authStepAcc'];
   function show(step){ steps.forEach(s => $(s).classList.toggle('show', s === step)); }
-  function open(step){ $('authOverlay').classList.add('show'); show(step); }
+  function open(step){ $('authOverlay').classList.add('show'); show(step); warmAuth(); }
   function close(){ _tgLoginToken++; $('authOverlay').classList.remove('show'); resetTg(); }
   function resetTg(){
     $('authTgBtn').disabled = false; $('authTgBtn').textContent = 'Войти через Telegram';
@@ -9907,6 +9924,7 @@ async function initWebAuth(){
   chip.classList.add('show');
 
   if(!session){
+    setTimeout(warmAuth, 1500);   // гость, скорее всего, будет входить: заранее поднимаем функции входа
     chip.textContent = 'Войти';
     chip.onclick = () => authUI.open('authStepMain');
     // Профиль гостя: красивое приглашение вместо заглушки «Пользователь / @kitsaigg_user»
