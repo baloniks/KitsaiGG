@@ -9691,6 +9691,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <input class="auth-input" id="authEmail" type="email" inputmode="email" autocomplete="email" placeholder="Ваша почта">
       <div id="authTurnstile" style="margin-bottom:10px;"></div>
       <button class="auth-btn ghost" id="authEmailBtn" type="button">Получить код</button>
+      <button class="auth-btn ghost" id="authPwOpenBtn" type="button" style="margin-top:8px;">Войти по логину и паролю</button>
       <div class="auth-err" id="authErr"></div>
     </div>
 
@@ -9703,6 +9704,29 @@ document.addEventListener('DOMContentLoaded', async () => {
       <button class="auth-btn ghost" id="authResendBtn" type="button" style="margin-top:8px;">Отправить код ещё раз</button>
       <button class="auth-btn ghost" id="authBackBtn" type="button" style="margin-top:8px;">Изменить почту</button>
       <div class="auth-err" id="authErr2"></div>
+    </div>
+
+    <!-- Вход по логину и паролю -->
+    <div class="auth-step" id="authStepPw">
+      <h2>Вход по паролю</h2>
+      <p class="auth-sub">Введите логин и пароль, которые вы задали при регистрации по почте</p>
+      <input class="auth-input" id="authPwUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Логин">
+      <input class="auth-input" id="authPwPass" type="password" autocomplete="current-password" placeholder="Пароль">
+      <button class="auth-btn" id="authPwBtn" type="button">Войти</button>
+      <button class="auth-btn ghost" id="authPwBackBtn" type="button" style="margin-top:8px;">Назад</button>
+      <div class="auth-err" id="authErrPw"></div>
+    </div>
+
+    <!-- Логин и пароль после первого входа по почте -->
+    <div class="auth-step" id="authStepSetup">
+      <h2>Создайте логин и пароль</h2>
+      <p class="auth-sub">Так вы сможете входить без кода из письма. Логин: латиница, цифры и «_», 3–20 символов. Пароль: от 8 символов.</p>
+      <input class="auth-input" id="authSetUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Придумайте логин">
+      <input class="auth-input" id="authSetPass" type="password" autocomplete="new-password" maxlength="72" placeholder="Пароль">
+      <input class="auth-input" id="authSetPass2" type="password" autocomplete="new-password" maxlength="72" placeholder="Повторите пароль">
+      <button class="auth-btn" id="authSetBtn" type="button">Сохранить</button>
+      <button class="auth-btn ghost" id="authSetSkipBtn" type="button" style="margin-top:8px;">Пропустить</button>
+      <div class="auth-err" id="authErrSetup"></div>
     </div>
 
     <!-- Аккаунт -->
@@ -9755,7 +9779,7 @@ let _warmAt = 0;
 function warmAuth(){
   if(!supabaseClient || Date.now() - _warmAt < 60000) return;
   _warmAt = Date.now();
-  ['login-start', 'login-poll', 'email-start', 'email-verify'].forEach(n => { fnCall(n, { warm: true }).catch(() => {}); });
+  ['login-start', 'login-poll', 'email-start', 'email-verify', 'password-login'].forEach(n => { fnCall(n, { warm: true }).catch(() => {}); });
 }
 
 const AUTH_MESSAGES = {
@@ -9769,6 +9793,12 @@ const AUTH_MESSAGES = {
   daily_limit: 'С вашей сети или устройства сегодня создано максимум аккаунтов. Войдите в существующий или попробуйте завтра',
   send_failed: 'Не удалось отправить письмо. Попробуйте позже',
   banned: 'Аккаунт заблокирован. Обратитесь в поддержку',
+  bad_credentials: 'Неверный логин или пароль',
+  bad_username: 'Логин: 3–20 символов, латиница, цифры и «_», начинается с буквы',
+  username_taken: 'Этот логин уже занят, выберите другой',
+  weak_password: 'Пароль слишком простой. Минимум 8 символов, лучше с цифрами и буквами',
+  already_set: 'Логин и пароль уже заданы',
+  unauthorized: 'Сессия устарела. Войдите заново',
 };
 const authMsg = code => AUTH_MESSAGES[code] || 'Не удалось войти. Попробуйте ещё раз';
 
@@ -9809,17 +9839,31 @@ async function emailVerify(email, code){
   const r = await fnCall('email-verify', { email, code });
   if(!r || r.status !== 'ok') throw new Error(authMsg(r && r.error));
   await applySession(r.session);
+  return r;
+}
+async function passwordLogin(username, password){
+  const r = await fnCall('password-login', { username, password });
+  if(!r || r.status !== 'ok') throw new Error(authMsg(r && r.error));
+  await applySession(r.session);
+}
+async function setCredentials(username, password){
+  const r = await fnCall('set-credentials', { username, password });
+  if(!r || !r.ok) throw new Error(authMsg(r && r.error));
 }
 
 /* ---- Интерфейс ---- */
 const authUI = (() => {
   const $ = id => document.getElementById(id);
   let email = '', captcha = '', tsWidget = null, cooldownTimer = null;
+  let pendingReload = false; // сессия уже выдана, но окно «создайте логин и пароль» не закрыто — после закрытия обновим страницу
 
-  const steps = ['authStepMain', 'authStepCode', 'authStepAcc'];
+  const steps = ['authStepMain', 'authStepCode', 'authStepPw', 'authStepSetup', 'authStepAcc'];
   function show(step){ steps.forEach(s => $(s).classList.toggle('show', s === step)); }
   function open(step){ $('authOverlay').classList.add('show'); show(step); warmAuth(); }
-  function close(){ _tgLoginToken++; $('authOverlay').classList.remove('show'); resetTg(); }
+  function close(){
+    _tgLoginToken++; $('authOverlay').classList.remove('show'); resetTg();
+    if(pendingReload) location.reload();
+  }
   function resetTg(){
     $('authTgBtn').disabled = false; $('authTgBtn').textContent = 'Войти через Telegram';
     $('authTgLink').style.display = 'none'; $('authTgHint').style.display = 'none';
@@ -9906,9 +9950,44 @@ const authUI = (() => {
       const code = $('authCode').value.trim();
       if(!code){ err('authErr2', 'Введите код из письма'); return; }
       const btn = $('authVerifyBtn'); btn.disabled = true;
-      try{ await emailVerify(email, code); location.reload(); }
+      try{
+        const r = await emailVerify(email, code);
+        if(r && r.needs_setup){
+          // Новый аккаунт (или логин ещё не задан): предлагаем придумать логин и пароль
+          pendingReload = true; btn.disabled = false;
+          ['authSetUser', 'authSetPass', 'authSetPass2'].forEach(id => { $(id).value = ''; });
+          err('authErrSetup', ''); show('authStepSetup'); $('authSetUser').focus();
+        } else location.reload();
+      }
       catch(e){ err('authErr2', e.message); btn.disabled = false; }
     });
+
+    // Вход по логину и паролю
+    $('authPwOpenBtn').addEventListener('click', () => { err('authErr', ''); err('authErrPw', ''); show('authStepPw'); $('authPwUser').focus(); });
+    $('authPwBackBtn').addEventListener('click', () => { err('authErrPw', ''); show('authStepMain'); });
+    const doPwLogin = async () => {
+      err('authErrPw', '');
+      const u = $('authPwUser').value.trim(), pw = $('authPwPass').value;
+      if(!u || !pw){ err('authErrPw', 'Введите логин и пароль'); return; }
+      const btn = $('authPwBtn'); btn.disabled = true;
+      try{ await passwordLogin(u, pw); location.reload(); }
+      catch(e){ err('authErrPw', e.message); btn.disabled = false; }
+    };
+    $('authPwBtn').addEventListener('click', doPwLogin);
+    $('authPwPass').addEventListener('keydown', e => { if(e.key === 'Enter') doPwLogin(); });
+
+    // Логин и пароль после первого входа по почте
+    $('authSetBtn').addEventListener('click', async () => {
+      err('authErrSetup', '');
+      const u = $('authSetUser').value.trim().toLowerCase(), p1 = $('authSetPass').value, p2 = $('authSetPass2').value;
+      if(!/^[a-z][a-z0-9_]{2,19}$/.test(u)){ err('authErrSetup', authMsg('bad_username')); return; }
+      if(p1.length < 8){ err('authErrSetup', 'Пароль: минимум 8 символов'); return; }
+      if(p1 !== p2){ err('authErrSetup', 'Пароли не совпадают'); return; }
+      const btn = $('authSetBtn'); btn.disabled = true;
+      try{ await setCredentials(u, p1); pendingReload = false; location.reload(); }
+      catch(e){ err('authErrSetup', e.message); btn.disabled = false; }
+    });
+    $('authSetSkipBtn').addEventListener('click', () => { pendingReload = false; location.reload(); });
     $('authLogoutBtn').addEventListener('click', async () => {
       try{ await supabaseClient.auth.signOut(); }catch(e){}
       location.reload();
