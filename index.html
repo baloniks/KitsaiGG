@@ -9858,7 +9858,8 @@ const authUI = (() => {
   let pendingReload = false; // сессия уже выдана, но окно «создайте логин и пароль» не закрыто — после закрытия обновим страницу
 
   const steps = ['authStepMain', 'authStepCode', 'authStepPw', 'authStepSetup', 'authStepAcc'];
-  function show(step){ steps.forEach(s => $(s).classList.toggle('show', s === step)); }
+  let curStep = 'authStepMain', downOnOverlay = false;
+  function show(step){ curStep = step; steps.forEach(s => $(s).classList.toggle('show', s === step)); }
   function open(step){ $('authOverlay').classList.add('show'); show(step); warmAuth(); }
   function close(){
     _tgLoginToken++; $('authOverlay').classList.remove('show'); resetTg();
@@ -9912,7 +9913,14 @@ const authUI = (() => {
   function bind(){
     $('btnAuth').addEventListener('click', () => open('authStepMain'));
     $('authClose').addEventListener('click', close);
-    $('authOverlay').addEventListener('click', e => { if(e.target === $('authOverlay')) close(); });
+    // Закрываем по клику на фон, только если и нажатие началось на фоне (иначе выделение текста в поле
+    // с отпусканием за картой закрывало окно) и только не на шаге «логин и пароль» — оттуда выходят кнопками.
+    const ov = $('authOverlay');
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => ov.addEventListener(ev, e => { downOnOverlay = (e.target === ov); }, true));
+    ov.addEventListener('click', e => {
+      if(e.target === ov && downOnOverlay && curStep !== 'authStepSetup') close();
+      downOnOverlay = false;
+    });
 
     $('authTgBtn').addEventListener('click', async () => {
       err('authErr', '');
@@ -9984,7 +9992,11 @@ const authUI = (() => {
       if(p1.length < 8){ err('authErrSetup', 'Пароль: минимум 8 символов'); return; }
       if(p1 !== p2){ err('authErrSetup', 'Пароли не совпадают'); return; }
       const btn = $('authSetBtn'); btn.disabled = true;
-      try{ await setCredentials(u, p1); pendingReload = false; location.reload(); }
+      try{
+        await setCredentials(u, p1); pendingReload = false;
+        try{ await supabaseClient.auth.refreshSession(); }catch(e){}   // подтягиваем свежие данные пользователя с логином
+        location.reload();
+      }
       catch(e){ err('authErrSetup', e.message); btn.disabled = false; }
     });
     $('authSetSkipBtn').addEventListener('click', () => { pendingReload = false; location.reload(); });
@@ -10027,10 +10039,12 @@ async function initWebAuth(){
   const u = session.user || {};
   const isTg = (u.email || '').endsWith('@telegram.invalid');
   const tgId = isTg && u.user_metadata && Number(u.user_metadata.telegram_id);
+  const loginName = (!isTg && u.user_metadata && u.user_metadata.login_name) || '';
   const label = isTg ? ('Telegram ID: ' + (tgId || '—')) : (u.email || 'Аккаунт');
+  const accLabel = loginName ? (loginName + ' · ' + label) : label;
 
   chip.textContent = 'Аккаунт';
-  chip.onclick = () => { document.getElementById('authAccLabel').textContent = label; authUI.open('authStepAcc'); };
+  chip.onclick = () => { document.getElementById('authAccLabel').textContent = accLabel; authUI.open('authStepAcc'); };
 
   // Профиль
   try{
@@ -10039,9 +10053,9 @@ async function initWebAuth(){
     const nameEl = document.getElementById('userName');
     const handleEl = document.getElementById('userHandle');
     const avatarEl = document.getElementById('userAvatar');
-    if(nameEl) nameEl.textContent = isTg ? 'Пользователь Telegram' : (u.email || '').split('@')[0] || 'Пользователь';
+    if(nameEl) nameEl.textContent = isTg ? 'Пользователь Telegram' : loginName || (u.email || '').split('@')[0] || 'Пользователь';
     if(handleEl) handleEl.textContent = label;
-    if(avatarEl) avatarEl.textContent = ((isTg ? 'T' : (u.email || 'K')[0]) || 'K').toUpperCase();
+    if(avatarEl) avatarEl.textContent = ((isTg ? 'T' : (loginName || u.email || 'K')[0]) || 'K').toUpperCase();
     const head = document.getElementById('profileHead');
     if(head && !document.getElementById('profileLogout')){
       const b = document.createElement('button');
