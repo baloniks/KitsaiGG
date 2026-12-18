@@ -7843,6 +7843,8 @@ async function loadOrders(){
         const res = await invokeFast('get-orders', { body: { init_data: initData } });
         data = res.data; error = res.error;
       } catch(e){ data = null; error = e; }
+      // 401 приходит как FunctionsHttpError без тела — повторять бессмысленно, считаем это «unauthorized»
+      if(error && error.context && error.context.status === 401){ data = { error: 'unauthorized' }; error = null; }
       if(!error && data && !data.error) break;
       if(data && data.error === 'unauthorized') break;   // initData протух — повтор не поможет
       if(a < 2) await sleepMs(700 * (a + 1));
@@ -7852,7 +7854,7 @@ async function loadOrders(){
       console.error('loadOrders error:', error || (data && data.error));
       logClientError('orders_load_failed', (data && data.error) || error);
       if(data && data.error === 'unauthorized'){
-        if(!state.ordersLoaded) showToast('Сессия устарела. Закройте и откройте приложение заново из бота');
+        if(!state.ordersLoaded && !state.webLoggedIn) showToast('Сессия устарела. Закройте и откройте приложение заново из бота');
       } else if(!state.ordersLoaded){     // уже показанные заказы не пугаем ошибкой
         showToast('Не удалось загрузить заказы. Пробуем ещё раз…');
         setTimeout(() => { if(!state.ordersLoaded && !state.ordersLoading) loadOrders(); }, 8000);
