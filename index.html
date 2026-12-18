@@ -8300,7 +8300,7 @@ async function confirmTopup(){
   btn.classList.add('disabled');
   const initData = await waitForTelegramInitData();
   if(!initData){
-    showToast('Откройте приложение через Telegram-бота, чтобы пополнить баланс');
+    needLoginForTopup();
     updateTopupBtn();
     return;
   }
@@ -8378,6 +8378,16 @@ async function getWebInitData(){
     const t = data && data.session && data.session.access_token;
     return t ? 'web:' + t : '';
   }catch(e){ return ''; }
+}
+// Нет ни Telegram, ни входа на сайте: предлагаем войти вместо тупиковой подсказки
+function needLoginForTopup(){
+  const inTg = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+  if(!inTg && typeof authUI !== 'undefined' && authUI && typeof authUI.open === 'function'){
+    showToast('Войдите в аккаунт, чтобы пополнить баланс');
+    try{ authUI.open('authStepMain'); }catch(e){}
+    return;
+  }
+  showToast('Откройте приложение через Telegram-бота, чтобы пополнить баланс');
 }
 async function waitForTelegramInitData(timeoutMs = 2000, stepMs = 100){
   const tgData = await waitForTelegramInitDataTg(timeoutMs, stepMs);
@@ -9101,7 +9111,7 @@ async function loadTonRecent(){
   const box = document.getElementById('tonRecent');
   const list = document.getElementById('tonRecentList');
   if(!box || !list) return;
-  if(!state.telegramId || !supabaseClient){ box.style.display = 'none'; return; }
+  if(!supabaseClient){ box.style.display = 'none'; return; }
   try {
     const initData = await waitForTelegramInitData();
     if(!initData){ box.style.display = 'none'; return; }
@@ -9165,10 +9175,6 @@ async function openTonPay(){
     showToast(`Минимальная сумма — ${TON_MIN_USDT} USDT`);
     return;
   }
-  if(!state.telegramId){
-    showToast('Откройте приложение через Telegram-бота, чтобы пополнить баланс');
-    return;
-  }
   if(!supabaseClient){
     showToast('Supabase не настроен — впишите SUPABASE_URL и ключ в коде');
     return;
@@ -9181,7 +9187,7 @@ async function openTonPay(){
   try {
     const initData = await waitForTelegramInitData();
     if(!initData){
-      showToast('Откройте приложение через Telegram-бота, чтобы пополнить баланс');
+      needLoginForTopup();
       return;
     }
     const { data, error } = await invokeRegion(TON_TOPUP_FUNCTION, {
