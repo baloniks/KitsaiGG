@@ -4996,21 +4996,35 @@ async function loadAltAvail(){
   Object.keys(LIST_CONFIG).forEach(k => (LIST_CONFIG[k].items || []).forEach(it => {
     if(it.id && listItemAllStdOut(it)){ const m = peekOfferMap(it.id); if(m) ALT_OFFERS[it.id] = m; }
   }));
+  Object.keys(MORE_ITEM_CONFIG).forEach(k => {
+    if(moreItemAllStdOut(MORE_ITEM_CONFIG[k])){ const m = peekOfferMap(k); if(m) ALT_OFFERS[k] = m; }
+  });
+}
+// У всех тарифов стандартный остаток нулевой (альтернативных предложений здесь не учитываем).
+function moreItemAllStdOut(cfg){
+  return !!cfg && cfg.plans.length > 0 && cfg.plans.every((p, i) => isOutOfStock(cfg.stockInfo, i));
+}
+// Есть ли у какого-нибудь из n номиналов предложение другого поставщика. null — данных о предложениях нет.
+function anyAltOffer(id, n){
+  const offers = peekOfferMap(id) || ALT_OFFERS[id];
+  if(!offers) return null;
+  for(let i = 0; i < n; i++){ if((offers[i] || []).length) return true; }
+  return false;
 }
 function catalogEntryOut(entry){
   if(entry.type === 'rate') return rateOutOfStock(RATE_CONFIG[entry.key]);
   if(entry.type === 'more-item'){
     const cfg = MORE_ITEM_CONFIG[entry.key];
-    return !!cfg && cfg.plans.length > 0 && cfg.plans.every((p, i) => isOutOfStock(cfg.stockInfo, i));
+    if(!moreItemAllStdOut(cfg)) return false;
+    // «Нет в наличии» только если и у других поставщиков предложений нет (null — не знаем, не затемняем)
+    return anyAltOffer(entry.key, cfg.plans.length) === false;
   }
   if(entry.type === 'list-item'){
     const item = LIST_CONFIG[entry.listKey]?.items.find(i => i.id === entry.itemId);
     if(!item || !listItemAllStdOut(item)) return false;
-    const offers = ALT_OFFERS[item.id];
-    if(!offers) return false;   // не знаем про альтернативные предложения — не затемняем
     const n = (item.variants && item.variants.length) || 1;
-    for(let i = 0; i < n; i++){ if((offers[i] || []).length) return false; }
-    return true;
+    // не знаем про альтернативные предложения (null) — не затемняем
+    return anyAltOffer(item.id, n) === false;
   }
   return false;
 }
