@@ -2792,6 +2792,12 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     html.web .view[data-view="profile"] .pf-link button{ padding:10px 14px; font-size:13px; }
     html.web .view[data-view="profile"] .pf-top{ margin-top:12px; padding:10px 14px 10px 10px; border-radius:16px; font-size:14.5px; }
   }
+
+  /* Согласие с офертой и политикой при входе / регистрации */
+  .auth-legal{ margin:14px 0 0; font-size:12px; line-height:1.5; color:var(--text-muted); text-align:center; }
+  .auth-legal a{ color:var(--accent-2); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .auth-legal a:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; border-radius:3px; }
+  @media (hover:hover){ .auth-legal a:hover{ color:#8FB2FF; } }
 </style>
 </head>
 <body>
@@ -3198,6 +3204,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <button class="auth-btn" id="guestTgBtn" type="button"><svg viewBox="0 0 24 24"><path d="M21.9 4.3 2.8 11.6c-1.3.5-1.3 1.3-.2 1.6l4.9 1.5 1.9 5.7c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.4-2.3 4.9 3.6c.9.5 1.5.2 1.7-.8l3.2-15.2c.3-1.2-.5-1.8-1.4-1.4z"/></svg>Telegram</button>
           <button class="auth-btn ghost" id="guestMailBtn" type="button">✉️ Почта</button>
         </div>
+        <p class="auth-legal">Продолжая, вы принимаете <a role="link" tabindex="0" data-legal="terms">оферту</a> и <a role="link" tabindex="0" data-legal="privacy">политику конфиденциальности</a></p>
       </div>
 
       <div class="pf-head" id="profileHead">
@@ -10525,6 +10532,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <button class="auth-btn ghost" id="authEmailBtn" type="button">Получить код</button>
       <button class="auth-btn ghost" id="authPwOpenBtn" type="button" style="margin-top:8px;">Войти по логину и паролю</button>
       <div class="auth-err" id="authErr"></div>
+      <p class="auth-legal">Продолжая, вы принимаете <a role="link" tabindex="0" data-legal="terms">оферту</a> и <a role="link" tabindex="0" data-legal="privacy">политику конфиденциальности</a></p>
     </div>
 
     <!-- Код из письма -->
@@ -10536,6 +10544,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <button class="auth-btn ghost" id="authResendBtn" type="button" style="margin-top:8px;">Отправить код ещё раз</button>
       <button class="auth-btn ghost" id="authBackBtn" type="button" style="margin-top:8px;">Изменить почту</button>
       <div class="auth-err" id="authErr2"></div>
+      <p class="auth-legal">Продолжая, вы принимаете <a role="link" tabindex="0" data-legal="terms">оферту</a> и <a role="link" tabindex="0" data-legal="privacy">политику конфиденциальности</a></p>
     </div>
 
     <!-- Вход по логину и паролю -->
@@ -10548,6 +10557,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <button class="auth-btn ghost" id="authForgotBtn" type="button" style="margin-top:8px;">Забыли пароль?</button>
       <button class="auth-btn ghost" id="authPwBackBtn" type="button" style="margin-top:8px;">Назад</button>
       <div class="auth-err" id="authErrPw"></div>
+      <p class="auth-legal">Продолжая, вы принимаете <a role="link" tabindex="0" data-legal="terms">оферту</a> и <a role="link" tabindex="0" data-legal="privacy">политику конфиденциальности</a></p>
     </div>
 
     <!-- Новый пароль (после подтверждения кода с почты — для забытого пароля) -->
@@ -11035,6 +11045,27 @@ document.addEventListener('DOMContentLoaded', () => { initWebAuth().catch(e => c
   place();
   if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
   window.addEventListener('load', place);
+})();
+</script>
+<script>
+/* Ссылки «оферта» и «политика конфиденциальности» в окне входа и в карточке гостя */
+(function(){
+  var TITLES = { terms:'Пользовательское соглашение', privacy:'Политика конфиденциальности' };
+  function go(a){
+    var v = a.getAttribute('data-legal'); if(!TITLES[v]) return;
+    var ov = document.getElementById('authOverlay');
+    if(ov) ov.classList.remove('show');            // прячем окно входа, введённое в нём сохраняется
+    if(typeof pushView === 'function') pushView(v, {sub:true, title:TITLES[v]});
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('[data-legal]'); if(!a) return;
+    e.preventDefault(); go(a);
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter') return;
+    var a = e.target.closest && e.target.closest('[data-legal]'); if(!a) return;
+    e.preventDefault(); go(a);
+  });
 })();
 </script>
 </body>
