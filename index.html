@@ -7590,7 +7590,14 @@ function clearGridPager(container){
   const old = document.getElementById(container.id + 'Pager');
   if(old) old.remove();
 }
-function chipsPerPage(grid){ return PAGE_ROWS * (grid.querySelector('.chip .amt.long') ? 2 : 3); }   // 2 колонки, если есть длинные названия (см. CSS)
+function chipsPerPage(grid){
+  var long = !!grid.querySelector('.chip .amt.long'), cols = long ? 2 : 3;
+  // на ПК-сайте плитки в 4 колонки (3 при ширине до 1000px) — страница должна заканчиваться полной строкой
+  if(document.documentElement.classList.contains('web') && window.matchMedia('(min-width:860px)').matches && !long){
+    cols = window.matchMedia('(max-width:1000px)').matches ? 3 : 4;
+  }
+  return PAGE_ROWS * cols;
+}   // 2 колонки, если есть длинные названия (см. CSS)
 function applyPager(container, itemSel, perPage, key, mode){
   clearGridPager(container);
   const items = Array.from(container.querySelectorAll(itemSel));
