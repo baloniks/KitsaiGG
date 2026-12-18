@@ -9721,8 +9721,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       <input class="auth-input" id="authPwUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Логин">
       <input class="auth-input" id="authPwPass" type="password" autocomplete="current-password" placeholder="Пароль">
       <button class="auth-btn" id="authPwBtn" type="button">Войти</button>
+      <button class="auth-btn ghost" id="authForgotBtn" type="button" style="margin-top:8px;">Забыли пароль?</button>
       <button class="auth-btn ghost" id="authPwBackBtn" type="button" style="margin-top:8px;">Назад</button>
       <div class="auth-err" id="authErrPw"></div>
+    </div>
+
+    <!-- Новый пароль (после подтверждения кода с почты — для забытого пароля) -->
+    <div class="auth-step" id="authStepReset">
+      <h2>Новый пароль</h2>
+      <p class="auth-sub">Логин остаётся прежним, меняется только пароль. Минимум 8 символов.</p>
+      <input class="auth-input" id="authResetPass" type="password" autocomplete="new-password" maxlength="72" placeholder="Новый пароль">
+      <input class="auth-input" id="authResetPass2" type="password" autocomplete="new-password" maxlength="72" placeholder="Повторите пароль">
+      <button class="auth-btn" id="authResetBtn" type="button">Сохранить</button>
+      <div class="auth-err" id="authErrReset"></div>
     </div>
 
     <!-- Логин и пароль после первого входа по почте -->
@@ -9806,6 +9817,7 @@ const AUTH_MESSAGES = {
   username_taken: 'Этот логин уже занят, выберите другой',
   weak_password: 'Пароль слишком простой. Минимум 8 символов, лучше с цифрами и буквами',
   already_set: 'Логин и пароль уже заданы',
+  no_password_set: 'Для этого аккаунта ещё не задан пароль. Войдите по коду с почты и создайте его.',
   unauthorized: 'Сессия устарела. Войдите заново',
 };
 const authMsg = code => AUTH_MESSAGES[code] || 'Не удалось войти. Попробуйте ещё раз';
@@ -9859,6 +9871,11 @@ async function setCredentials(username, password){
   if(!r || !r.ok) throw new Error(authMsg(r && r.error));
   return r;
 }
+async function resetPassword(password){
+  const r = await fnCall('reset-password', { password });
+  if(!r || !r.ok) throw new Error(authMsg(r && r.error));
+  return r;
+}
 
 /* ---- Интерфейс ---- */
 const authUI = (() => {
@@ -9866,12 +9883,13 @@ const authUI = (() => {
   let email = '', captcha = '', tsWidget = null, cooldownTimer = null;
   let pendingReload = false; // сессия уже выдана, но окно «создайте логин и пароль» не закрыто — после закрытия обновим страницу
 
-  const steps = ['authStepMain', 'authStepCode', 'authStepPw', 'authStepSetup', 'authStepAcc'];
+  const steps = ['authStepMain', 'authStepCode', 'authStepPw', 'authStepSetup', 'authStepReset', 'authStepAcc'];
   let curStep = 'authStepMain', downOnOverlay = false;
+  let isResetFlow = false; // true, если код с почты запрошен через «Забыли пароль?»
   function show(step){ curStep = step; steps.forEach(s => $(s).classList.toggle('show', s === step)); }
-  function open(step){ $('authOverlay').classList.add('show'); show(step); warmAuth(); }
+  function open(step){ isResetFlow = false; $('authOverlay').classList.add('show'); show(step); warmAuth(); }
   function close(){
-    _tgLoginToken++; $('authOverlay').classList.remove('show'); resetTg();
+    _tgLoginToken++; $('authOverlay').classList.remove('show'); resetTg(); isResetFlow = false;
     if(pendingReload) location.reload();
   }
   function resetTg(){
@@ -9927,7 +9945,7 @@ const authUI = (() => {
     const ov = $('authOverlay');
     ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => ov.addEventListener(ev, e => { downOnOverlay = (e.target === ov); }, true));
     ov.addEventListener('click', e => {
-      if(e.target === ov && downOnOverlay && curStep !== 'authStepSetup') close();
+      if(e.target === ov && downOnOverlay && curStep !== 'authStepSetup' && curStep !== 'authStepReset') close();
       downOnOverlay = false;
     });
 
@@ -9969,7 +9987,11 @@ const authUI = (() => {
       const btn = $('authVerifyBtn'); btn.disabled = true;
       try{
         const r = await emailVerify(email, code);
-        if(r && r.needs_setup){
+        if(isResetFlow){
+          pendingReload = true; btn.disabled = false;
+          ['authResetPass', 'authResetPass2'].forEach(id => { $(id).value = ''; });
+          err('authErrReset', ''); show('authStepReset'); $('authResetPass').focus();
+        } else if(r && r.needs_setup){
           // Новый аккаунт (или логин ещё не задан): предлагаем придумать логин и пароль
           pendingReload = true; btn.disabled = false;
           ['authSetUser', 'authSetPass', 'authSetPass2'].forEach(id => { $(id).value = ''; });
@@ -9982,6 +10004,12 @@ const authUI = (() => {
     // Вход по логину и паролю
     $('authPwOpenBtn').addEventListener('click', () => { err('authErr', ''); err('authErrPw', ''); show('authStepPw'); $('authPwUser').focus(); });
     $('authPwBackBtn').addEventListener('click', () => { err('authErrPw', ''); show('authStepMain'); });
+    $('authForgotBtn').addEventListener('click', () => {
+      isResetFlow = true;
+      err('authErrPw', ''); err('authErr', '');
+      show('authStepMain'); loadTurnstile();
+      $('authEmail').focus();
+    });
     const doPwLogin = async () => {
       err('authErrPw', '');
       const u = $('authPwUser').value.trim(), pw = $('authPwPass').value;
@@ -10011,6 +10039,20 @@ const authUI = (() => {
       catch(e){ err('authErrSetup', e.message); btn.disabled = false; }
     });
     $('authSetSkipBtn').addEventListener('click', () => { pendingReload = false; location.reload(); });
+    $('authResetBtn').addEventListener('click', async () => {
+      err('authErrReset', '');
+      const p1 = $('authResetPass').value, p2 = $('authResetPass2').value;
+      if(p1.length < 8){ err('authErrReset', 'Пароль: минимум 8 символов'); return; }
+      if(p1 !== p2){ err('authErrReset', 'Пароли не совпадают'); return; }
+      const btn = $('authResetBtn'); btn.disabled = true;
+      try{
+        const r = await resetPassword(p1); pendingReload = false; isResetFlow = false;
+        if(r.session) await applySession(r.session);
+        else { try{ await supabaseClient.auth.signOut({ scope: 'local' }); }catch(e){} }
+        location.reload();
+      }
+      catch(e){ err('authErrReset', e.message); btn.disabled = false; }
+    });
     $('authLogoutBtn').addEventListener('click', async () => {
       try{ await supabaseClient.auth.signOut(); }catch(e){}
       location.reload();
