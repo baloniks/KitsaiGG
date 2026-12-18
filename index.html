@@ -2508,6 +2508,18 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     html.web .wst-ic{ width:26px; height:26px; border-radius:9px; }
   }
   html.lite main{ -webkit-overflow-scrolling:touch; }
+
+  /* Веб: клик по обычному тексту/иконкам не выделяет текст и не показывает текстовый курсор (каретку).
+     Печатать можно только в полях ввода; копируемые места остаются выделяемыми. */
+  html.web body{ -webkit-user-select:none; user-select:none; caret-color:transparent; cursor:default; }
+  html.web input, html.web textarea{ -webkit-user-select:text; user-select:text; caret-color:auto; cursor:text; }
+  html.web input[type=checkbox]{ cursor:pointer; caret-color:transparent; }
+  html.web .copy-id, html.web .ton-pay-value, html.web .product-description, html.web .faq-answer-inner,
+  html.web .tk-msg, html.web .inv-result, html.web .view[data-view="terms"], html.web .view[data-view="privacy"],
+  html.web .view[data-view="refund-policy"], html.web .view[data-view="rules"]{ -webkit-user-select:text; user-select:text; cursor:auto; }
+  html.web button, html.web a, html.web [role=button], html.web .tab, html.web .chip, html.web .prod-row,
+  html.web .cat-card, html.web .hub-card, html.web .order-item, html.web .list-link, html.web .filter-pill,
+  html.web .wst, html.web .offer-row, html.web .method-card, html.web .ton-pay-row, html.web .copy-id{ cursor:pointer; }
 </style>
 </head>
 <body>
