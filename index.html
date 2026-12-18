@@ -360,6 +360,34 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   .ns-alt{width:100%; min-height:48px; margin-top:12px; padding:12px 16px; border:0; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; text-align:left; font:500 12px var(--font-body); color:var(--text-muted); background:var(--surface-2);}
   .ns-alt b{color:var(--text);}
   .ns-alt em{font-style:normal; font-weight:700; color:var(--accent-2); white-space:nowrap;}
+
+  /* Колокольчик «снова в наличии» (только сайт, не Telegram) */
+  .bell-btn{position:relative; display:none; align-items:center; justify-content:center; width:40px; height:40px; border:0; border-radius:14px; cursor:pointer; color:var(--text); background:var(--surface-2);}
+  .bell-btn.show{display:inline-flex;}
+  .bell-btn svg{width:20px; height:20px;}
+  .bell-btn .notif-badge{position:absolute; top:-4px; right:-4px;}
+  .bell-btn:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+  @media (hover:hover){ .bell-btn:hover{background:var(--surface-3);} }
+  .nb-wrap{position:fixed; inset:0; z-index:210; display:flex; align-items:flex-end; justify-content:center; visibility:hidden; transition:visibility 0s .28s;}
+  .nb-wrap.show{visibility:visible; transition:none;}
+  .nb-dim{position:absolute; inset:0; background:rgba(5,6,10,.62); opacity:0; transition:opacity .25s ease;}
+  .nb-sheet{position:relative; width:100%; max-width:var(--app-max); max-height:80dvh; display:flex; flex-direction:column; padding:12px 16px calc(16px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--border); border-radius:28px 28px 0 0; transform:translateY(100%); transition:transform .28s cubic-bezier(.2,.8,.2,1);}
+  .nb-wrap.show .nb-dim{opacity:1;}
+  .nb-wrap.show .nb-sheet{transform:none;}
+  .nb-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 4px 12px;}
+  .nb-title{font-family:var(--font-display); font-size:18px;}
+  .nb-close{border:0; background:none; color:var(--text-muted); font:600 13px var(--font-body); cursor:pointer; padding:8px;}
+  .nb-list{overflow-y:auto; display:flex; flex-direction:column; gap:8px;}
+  .nb-item{display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px; background:var(--surface-2);}
+  .nb-ic{flex:none; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--green); background:var(--green-soft);}
+  .nb-ic svg{width:18px; height:18px;}
+  .nb-body{flex:1; min-width:0;}
+  .nb-name{font-weight:700; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .nb-sub{font-size:12px; color:var(--text-muted); margin-top:2px;}
+  .nb-open{border:0; border-radius:12px; padding:9px 14px; cursor:pointer; font:700 12px var(--font-body); color:#fff; background:var(--grad-brand);}
+  .nb-x{border:0; background:none; color:var(--text-muted); cursor:pointer; padding:8px; font-size:16px; line-height:1;}
+  .nb-empty{padding:28px 12px; text-align:center; font-size:13px; line-height:1.5; color:var(--text-muted);}
+  @media (prefers-reduced-motion:reduce){ .nb-sheet, .nb-dim{transition:none;} }
   .ns-cta:focus-visible, .ns-alt:focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
   .ns-sheet [hidden]{display:none;}
   @media (hover:hover){ .ns-cta:hover{filter:brightness(1.1);} .ns-alt:hover{background:var(--surface-3);} }
@@ -4808,9 +4836,10 @@ const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 
 // Локальная память о подписках: только для вида кнопки, источник истины — сервер
 function stockSubKey(productId, idx){
-  const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 0;
+  const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || window.__webUid || 0;
   return uid + ':' + productId + ':' + idx;
 }
+function isTgApp(){ return !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData); }
 function readStockSubs(){ try { return JSON.parse(localStorage.getItem(STOCK_SUB_KEY)) || {}; } catch(_){ return {}; } }
 function isStockSubscribed(key){ return Date.now() - (readStockSubs()[key] || 0) < STOCK_SUB_TTL; }
 function saveStockSub(key, on){
@@ -4830,6 +4859,8 @@ function setupNotifyChip(chip, productId, idx){
   const key = stockSubKey(productId, idx);
   chip.classList.add('disabled', 'notify');
   chip.dataset.notifyKey = key;
+  chip.dataset.notifyProduct = productId;
+  chip.dataset.notifyIdx = String(idx);
   chip.setAttribute('role', 'button');
   chip.setAttribute('aria-haspopup', 'dialog');
   chip.tabIndex = 0;
@@ -4837,6 +4868,14 @@ function setupNotifyChip(chip, productId, idx){
   chip.addEventListener('click', () => openStockSheet(productId, idx, chip));
   chip.addEventListener('keydown', e => {
     if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); chip.click(); }
+  });
+}
+// После входа на сайте меняется ключ (появляется id пользователя) — пересчитываем кнопки
+function refreshNotifyKeys(){
+  document.querySelectorAll('.chip.notify').forEach(c => {
+    if(c.dataset.notifyProduct == null) return;
+    c.dataset.notifyKey = stockSubKey(c.dataset.notifyProduct, Number(c.dataset.notifyIdx));
+    paintNotifyChip(c, isStockSubscribed(c.dataset.notifyKey));
   });
 }
 // Чипы могли перерисоваться, пока шёл запрос, — ищем по ключу
@@ -4853,7 +4892,12 @@ function subscribeStockWeb(productId, idx){
   const request = (async () => {
     try {
       const initData = await waitForTelegramInitData();
-      if(!supabaseClient || !initData) return { error: 'Откройте магазин из Telegram-бота, чтобы подписаться' };
+      if(!supabaseClient || !initData){
+        const inBrowser = !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+        return inBrowser
+          ? { error: 'Войдите в аккаунт, чтобы подписаться', needLogin: true }
+          : { error: 'Откройте магазин из Telegram-бота, чтобы подписаться' };
+      }
       const { data, error } = await invokeFast('stock-subscribe', {
         body: { init_data: initData, product_id: productId, variant_index: idx }
       });
@@ -4868,6 +4912,7 @@ function subscribeStockWeb(productId, idx){
       }
       saveStockSub(key, true);
       repaintNotifyChips(key);
+      if(typeof loadStockInbox === 'function') loadStockInbox(true);
       return { ok: true };
     } catch(e){
       logClientError('stock_subscribe_failed', e);
@@ -4910,7 +4955,9 @@ function openStockSheet(productId, idx, chip){
     q('.ns-sheet').classList.add('done');
     q('.ns-orb').innerHTML = CHECK_SVG;
     q('.ns-title').textContent = 'Готово, мы напишем';
-    q('.ns-text').textContent = name + ': пришлём сообщение в Telegram-боте, как только появится в наличии.';
+    q('.ns-text').textContent = name + (isTgApp()
+      ? ': пришлём сообщение в Telegram-боте, как только появится в наличии.'
+      : ': покажем уведомление здесь, в колокольчике 🔔 вверху страницы, как только появится в наличии.');
     cta.disabled = false; cta.textContent = 'Отлично'; cta.onclick = closeStockSheet;
     alt.hidden = true; err.hidden = true;
   };
@@ -4918,6 +4965,12 @@ function openStockSheet(productId, idx, chip){
     cta.disabled = true; cta.textContent = 'Подписываем…'; err.hidden = true;
     const res = await subscribeStockWeb(productId, idx);
     if(el.dataset.key !== key) return;       // уже открыли другой номинал
+    if(res.needLogin){
+      closeStockSheet();
+      showToast(res.error);
+      try{ authUI.open('authStepMain'); }catch(_){}
+      return;
+    }
     if(res.ok){
       showDone();
       try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch(_){}
@@ -4940,7 +4993,7 @@ function openStockSheet(productId, idx, chip){
     q('.ns-sheet').classList.remove('done');
     q('.ns-orb').innerHTML = BELL_SVG;
     q('.ns-title').textContent = name + ': нет в наличии';
-    q('.ns-text').textContent = 'Напишем в Telegram, когда появится. Это бесплатно и ни к чему не обязывает.';
+    q('.ns-text').textContent = (isTgApp() ? 'Напишем в Telegram' : 'Покажем уведомление на сайте') + ', когда появится. Это бесплатно и ни к чему не обязывает.';
     cta.disabled = false; cta.innerHTML = BELL_SVG + 'Сообщить о наличии'; cta.onclick = submit;
     err.hidden = true;
     alt.hidden = !other;
@@ -4954,6 +5007,118 @@ function openStockSheet(productId, idx, chip){
   }
   el.classList.add('show');
   cta.focus({preventScroll:true});
+}
+
+/* ---------- Колокольчик: уведомления «снова в наличии» в браузере ---------- */
+const INBOX = { items: [], timer: null, wrap: null, btn: null, badge: null, loading: false };
+const INBOX_SEEN_KEY = 'stockInboxSeen';
+function inboxSeen(){ try { return JSON.parse(localStorage.getItem(INBOX_SEEN_KEY)) || {}; } catch(_){ return {}; } }
+function inboxMarkSeen(){
+  try {
+    const m = {}; INBOX.items.forEach(i => { m[i.id] = 1; });   // старые id отбрасываем
+    localStorage.setItem(INBOX_SEEN_KEY, JSON.stringify(m));
+  } catch(_){}
+}
+function inboxProductInfo(row){
+  const ref = PRODUCTS_BY_ID[row.product_id];
+  let title = '', label = '';
+  try {
+    if(ref && ref.type === 'rate'){ title = RATE_CONFIG[ref.key]?.title || ''; }
+    else if(ref && ref.type === 'more-item'){
+      const c = MORE_ITEM_CONFIG[ref.key]; title = c?.title || ''; label = c?.plans?.[row.variant_index]?.label || '';
+    } else if(ref && ref.type === 'list-item'){
+      const it = LIST_CONFIG[ref.listKey]?.items.find(i => i.id === ref.itemId);
+      title = it?.title || ''; label = it?.variants?.[row.variant_index]?.label || '';
+    }
+  } catch(_){}
+  return { ref, title: title || 'Товар', label };
+}
+function paintBell(){
+  if(!INBOX.btn) return;
+  const seen = inboxSeen();
+  const n = INBOX.items.filter(i => !seen[i.id]).length;
+  INBOX.badge.textContent = n > 9 ? '9+' : String(n);
+  INBOX.badge.hidden = n === 0;
+}
+async function loadStockInbox(silent){
+  if(!supabaseClient || !window.__webUid || INBOX.loading) return;
+  INBOX.loading = true;
+  try {
+    const { data, error } = await supabaseClient.from('stock_notifications')
+      .select('id, product_id, variant_index, notified_at')
+      .eq('user_id', window.__webUid).not('notified_at', 'is', null)
+      .order('notified_at', { ascending: false }).limit(50);
+    if(error) return;
+    const seen = inboxSeen();
+    const fresh = (data || []).filter(i => !seen[i.id] && !INBOX.items.some(o => o.id === i.id));
+    INBOX.items = data || [];
+    paintBell();
+    if(fresh.length && !silent){
+      const f = inboxProductInfo(fresh[0]);
+      showToast('🔔 Снова в наличии: ' + f.title + (f.label ? ' · ' + f.label : '') + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
+    }
+  } catch(_){} finally { INBOX.loading = false; }
+}
+function renderInbox(){
+  const list = INBOX.wrap.querySelector('.nb-list');
+  list.innerHTML = '';
+  if(!INBOX.items.length){
+    list.innerHTML = '<div class="nb-empty">Пока пусто. Нажмите на товар «Нет в наличии» и выберите «Сообщить о наличии» — когда он появится, уведомление будет здесь.</div>';
+    return;
+  }
+  INBOX.items.forEach(row => {
+    const info = inboxProductInfo(row);
+    const el = document.createElement('div');
+    el.className = 'nb-item';
+    el.innerHTML = '<div class="nb-ic">' + BELL_SVG + '</div><div class="nb-body"><div class="nb-name"></div><div class="nb-sub">Снова в наличии</div></div>'
+      + '<button type="button" class="nb-open">Открыть</button><button type="button" class="nb-x" aria-label="Убрать">✕</button>';
+    el.querySelector('.nb-name').textContent = info.title + (info.label ? ' · ' + info.label : '');
+    const open = el.querySelector('.nb-open');
+    if(!info.ref) open.hidden = true;
+    open.onclick = () => { closeInbox(); openCatalogItem(info.ref); };
+    el.querySelector('.nb-x').onclick = async () => {
+      INBOX.items = INBOX.items.filter(i => i.id !== row.id);
+      renderInbox(); paintBell();
+      try { await supabaseClient.from('stock_notifications').delete().eq('id', row.id).eq('user_id', window.__webUid); } catch(_){}
+      // подписка закрыта — кнопка у номинала снова обычная
+      saveStockSub(stockSubKey(row.product_id, row.variant_index), false);
+      repaintNotifyChips(stockSubKey(row.product_id, row.variant_index));
+    };
+    list.appendChild(el);
+  });
+}
+function openInbox(){
+  if(!INBOX.wrap){
+    const el = document.createElement('div');
+    el.className = 'nb-wrap';
+    el.innerHTML = '<div class="nb-dim"></div><div class="nb-sheet" role="dialog" aria-modal="true" aria-labelledby="nbTitle">'
+      + '<div class="nb-head"><h2 class="nb-title" id="nbTitle">Уведомления</h2><button type="button" class="nb-close">Закрыть</button></div><div class="nb-list"></div></div>';
+    document.body.appendChild(el);
+    el.querySelector('.nb-dim').addEventListener('click', closeInbox);
+    el.querySelector('.nb-close').addEventListener('click', closeInbox);
+    document.addEventListener('keydown', e => { if(e.key === 'Escape') closeInbox(); });
+    INBOX.wrap = el;
+  }
+  renderInbox();
+  INBOX.wrap.classList.add('show');
+  inboxMarkSeen(); paintBell();
+  loadStockInbox(true).then(() => { if(INBOX.wrap.classList.contains('show')){ renderInbox(); inboxMarkSeen(); paintBell(); } });
+}
+function closeInbox(){ if(INBOX.wrap) INBOX.wrap.classList.remove('show'); }
+function initStockInbox(){
+  if(INBOX.btn || isTgApp()) return;
+  const right = document.querySelector('.topbar-right');
+  if(!right) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'bell-btn show'; b.id = 'btnBell';
+  b.setAttribute('aria-label', 'Уведомления о наличии');
+  b.innerHTML = BELL_SVG + '<span class="notif-badge" hidden>0</span>';
+  right.insertBefore(b, right.firstChild);
+  INBOX.btn = b; INBOX.badge = b.querySelector('.notif-badge');
+  b.addEventListener('click', openInbox);
+  loadStockInbox(false);
+  INBOX.timer = setInterval(() => { if(!document.hidden) loadStockInbox(false); }, 3 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) loadStockInbox(false); });
 }
 
 function stockLabelFor(info, i){
@@ -10913,6 +11078,9 @@ async function initWebAuth(){
 
   let session = null;
   try{ session = (await supabaseClient.auth.getSession()).data.session; }catch(e){}
+  window.__webUid = (session && session.user && session.user.id) || 0;
+  refreshNotifyKeys();
+  if(session) initStockInbox();
   const chip = document.getElementById('btnAuth');
   chip.classList.add('show');
 
