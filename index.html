@@ -25,6 +25,18 @@
 <!-- Обязательный скрипт Telegram WebApp -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
+<script>
+/* Десктопная вёрстка для обычного браузера: html.web, против html.tg в Telegram.
+   Решение синхронное и мгновенное — Telegram.WebApp.platform известен сразу после
+   загрузки telegram-web-app.js, без ожидания initData (см. ту же логику в
+   waitForTelegramInitDataTg ниже по файлу: platform === 'unknown' значит «точно не Telegram»). */
+(function(){
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var isWeb = !tg || tg.platform === 'unknown';
+  document.documentElement.classList.add(isWeb ? 'web' : 'tg');
+})();
+</script>
+
 <!-- Клиентская библиотека Supabase JS -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -2106,6 +2118,66 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   html.lite .sub-overlay.show{ animation:none; }
   html.lite .offer-row, html.lite .chip, html.lite .method-card{ transition:none; }
   html.lite .prod-row{ content-visibility:auto; contain-intrinsic-size:auto 76px; }
+
+  /* ======================================================================
+     ДЕСКТОПНАЯ ВЁРСТКА (html.web) — обычный браузер, не Telegram.
+     В Telegram (html.tg) ничего из этого блока не применяется, там всё
+     остаётся как было. Это первая версия: боковое меню вместо нижних
+     вкладок и широкая сетка товаров вместо списка. Остальные экраны
+     (профиль, пополнение и т.д.) пока наследуют только общий каркас —
+     их имеет смысл донастраивать по отдельности после обратной связи.
+     ====================================================================== */
+  html.web{ --sidebar-w:260px; }
+  @media (min-width:860px){
+    html.web .phone{ max-width:none; width:100%; min-height:100dvh; }
+    html.web body{ align-items:stretch; }
+
+    /* Боковое меню вместо нижнего таббара */
+    html.web .tabbar{
+      position:fixed; top:0; left:0; bottom:0; right:auto;
+      width:var(--sidebar-w); z-index:40;
+      flex-direction:column; align-items:stretch; gap:2px;
+      padding:88px 10px 20px;
+      background:var(--surface); border-top:none; border-right:1px solid var(--border);
+      backdrop-filter:none; -webkit-backdrop-filter:none;
+    }
+    html.web .tab{
+      flex-direction:row; justify-content:flex-start; gap:12px;
+      padding:11px 14px; border-radius:var(--radius-md);
+    }
+    html.web .tab .ic{ width:32px; height:32px; flex-shrink:0; }
+    html.web .tab span{ font-size:14px; }
+    html.web .tab.active{ background:var(--surface-2); }
+
+    /* Шапка и контент сдвигаются вправо, под них освобождено место слева */
+    html.web .topbar, html.web .back-header{
+      margin-left:var(--sidebar-w);
+      padding-left:max(16px, calc((100% - 1100px) / 2));
+      padding-right:max(16px, calc((100% - 1100px) / 2));
+    }
+    html.web main{
+      margin-left:var(--sidebar-w);
+      max-width:1100px; margin-right:auto;
+      padding:0 max(16px, calc((100% - 1100px) / 2)) 48px;
+      box-sizing:border-box;
+    }
+
+    /* Каталог: карточки в сетке, как в обычном интернет-магазине, а не список строк */
+    html.web .cat-grid{ grid-template-columns:repeat(4,1fr); gap:14px; }
+    html.web #catalogList{
+      display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:14px;
+      margin-top:4px;
+    }
+    html.web #catalogList .prod-row{
+      flex-direction:column; align-items:stretch; text-align:left;
+      gap:10px; padding:14px; margin-bottom:0;
+    }
+    html.web #catalogList .prod-row .glyph{ width:100%; height:120px; border-radius:var(--radius-md); font-size:34px; }
+    html.web #catalogList .prod-row .info{ width:100%; }
+    html.web #catalogList .prod-row .price{ align-items:flex-start; margin-top:4px; }
+    html.web #catalogList .prod-row .buy-mini{ margin-left:0; width:100%; text-align:center; margin-top:6px; }
+    html.web #catalogList .prod-row .go{ display:none; } /* стрелка «вправо» не нужна в карточке */
+  }
   html.lite main{ -webkit-overflow-scrolling:touch; }
 </style>
 </head>
