@@ -2168,8 +2168,14 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   html.web .wst.active .wst-n{ background:rgba(255,255,255,.16); color:#fff; }
 
   /* В вебе плитки-разделы не нужны: их заменяют табы */
-  html.web #catalogHub{ display:none !important; }
-  html.web #catalogSectionBar{ display:none !important; }
+  /* Мобильный браузер (<860px) выглядит как в Telegram: плитки-разделы вместо табов */
+  @media (min-width:860px){
+    html.web #catalogHub{ display:none !important; }
+    html.web #catalogSectionBar{ display:none !important; }
+  }
+  @media (max-width:859px){
+    html.web .web-sections{ display:none !important; }
+  }
 
   @media (min-width:860px){
     /* ---------- Каркас страницы ---------- */
@@ -2508,6 +2514,70 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     html.web .wst-ic{ width:26px; height:26px; border-radius:9px; }
   }
   html.lite main{ -webkit-overflow-scrolling:touch; }
+
+  /* ===== Визуал: заказы / профиль / топ рефералов ===== */
+  /* Заказы: больше воздуха между фильтрами и списком */
+  #ordersFilterRow{ margin-bottom:22px !important; row-gap:10px; }
+  .view[data-view="orders"] .page-head{ margin-bottom:18px; }
+  #ordersList{ display:flex; flex-direction:column; gap:10px; padding-top:2px; }
+  #ordersList > *{ margin-bottom:0 !important; }
+
+  /* Профиль */
+  .profile-head{
+    gap:14px; padding:16px; margin-bottom:14px; border-radius:var(--radius-lg);
+    background:linear-gradient(135deg, rgba(24,68,192,.20), var(--surface) 70%);
+    border:1px solid rgba(96,146,250,.22); box-shadow:0 10px 30px rgba(0,0,0,.22);
+  }
+  .profile-head .avatar{ width:58px; height:58px; border-radius:18px; box-shadow:0 0 0 3px rgba(96,146,250,.22), 0 8px 22px rgba(24,68,192,.45); }
+  .profile-head h2{ font-size:17px; letter-spacing:-.01em; }
+  .profile-head span{ display:block; margin-top:3px; }
+  .balance-card{
+    position:relative; overflow:hidden; padding:20px; margin-bottom:14px;
+    background:radial-gradient(120% 140% at 100% 0%, rgba(96,146,250,.22), transparent 55%), linear-gradient(135deg, var(--surface-2), var(--surface));
+    border:1px solid rgba(96,146,250,.25); box-shadow:0 14px 36px rgba(0,0,0,.28);
+  }
+  .balance-card .lbl{ letter-spacing:1px; font-family:var(--font-mono); }
+  .balance-card .val{ font-size:32px; letter-spacing:-.02em; margin:6px 0 16px; }
+  .balance-card #kcoinVal{ color:var(--gold); }
+  .balance-card .btn-primary{ margin-top:6px !important; }
+  .balance-promo-row{ margin-bottom:14px; }
+  .ref-card{ margin-bottom:6px; }
+  .view[data-view="profile"] .section-label{ margin:22px 2px 10px !important; letter-spacing:1.4px; }
+  .list-link{ margin-bottom:10px; padding:13px 16px 13px 13px; }
+  .profile-logout{ margin-left:auto; align-self:flex-start; }
+
+  /* Топ по рефералам */
+  .reftop-hero{ position:relative; overflow:hidden; padding:24px 20px; margin:6px 0 16px; text-align:center; }
+  .reftop-hero::after{
+    content:""; position:absolute; inset:-40% 20% auto; height:160%; pointer-events:none;
+    background:radial-gradient(closest-side, rgba(245,184,67,.22), transparent 70%);
+  }
+  .reftop-hero > *{ position:relative; z-index:1; }
+  .reftop-hero h1{ font-size:24px; }
+  .reftop-hero p{ margin-left:auto; margin-right:auto; }
+  .reftop-me{
+    padding:16px 18px; margin-bottom:18px; border-radius:var(--radius-lg);
+    background:linear-gradient(135deg, rgba(24,68,192,.18), var(--surface) 70%); border-color:rgba(96,146,250,.25);
+  }
+  .reftop-me .val{ font-size:26px; }
+  #refTopList{ display:flex; flex-direction:column; gap:9px; }
+  .reftop-row{ margin-bottom:0; padding:12px 15px; gap:13px; border-radius:var(--radius-md); }
+  .reftop-row .place{ width:38px; height:38px; font-size:14px; }
+  .reftop-row.p1 .place{ box-shadow:0 0 0 3px rgba(245,184,67,.22), 0 6px 16px rgba(245,184,67,.3); }
+  .reftop-row.p1{ padding-top:15px; padding-bottom:15px; }
+  .reftop-row .rt-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:7px; }
+  .reftop-row .rt-main .nick{ flex:none; }
+  .reftop-row .rt-bar{ height:5px; border-radius:99px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .reftop-row .rt-bar i{ display:block; height:100%; border-radius:99px; background:var(--grad-brand); }
+  .reftop-row.p1 .rt-bar i{ background:var(--grad-gold); }
+  .reftop-row.p2 .rt-bar i{ background:linear-gradient(90deg,#C9D0E3,#8F98B3); }
+  .reftop-row.p3 .rt-bar i{ background:linear-gradient(90deg,#F0894B,#B5602C); }
+  .reftop-row .cnt{ font-size:16px; text-align:right; line-height:1.1; }
+  .reftop-row .cnt span{ display:block; margin:2px 0 0; font-size:10px; }
+
+  html.web #ordersFilterRow{ margin-bottom:24px !important; }
+  html.web .view[data-view="profile"]{ column-gap:34px; }
+  html.web .view[data-view="profile"] > .profile-head{ margin-top:0; }
 
   /* Веб: клик по обычному тексту/иконкам не выделяет текст и не показывает текстовый курсор (каретку).
      Печатать можно только в полях ввода; копируемые места остаются выделяемыми. */
@@ -2970,11 +3040,10 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="section-label" style="margin-top:6px;">Сообщество</div>
       <div class="list-link" id="linkReviews"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>Посмотреть отзывы</div><div class="r">›</div></div>
       <div class="list-link" id="linkOurChannel"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Наш канал</div><div class="r">›</div></div>
-
-      <div class="section-label" style="margin-top:6px;">Документы</div>
-      <div class="list-link" id="linkTerms"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>Пользовательское соглашение</div><div class="r">›</div></div>
-      <div class="list-link" id="linkPrivacy"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Политика конфиденциальности</div><div class="r">›</div></div>
-      <div class="list-link" id="linkRefundPolicy"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span>Политика возвратов</div><div class="r">›</div></div>
+      <!-- Документы убраны из профиля; скрытые триггеры нужны ссылкам в подвале веб-версии -->
+      <div hidden aria-hidden="true">
+        <div id="linkTerms"></div><div id="linkPrivacy"></div><div id="linkRefundPolicy"></div>
+      </div>
     </section>
 
     <!-- ===================== REF TOP (ТОП ПО РЕФЕРАЛАМ) ===================== -->
@@ -5288,13 +5357,18 @@ function renderRefTop(){
     return;
   }
 
+  const maxCnt = Math.max(1, ...refTopState.items.map(x => Number(x.count) || 0));
   list.innerHTML = refTopState.items.map((it, i) => {
     const place = Number(it.place) || i + 1;
+    const pct = Math.max(6, Math.round((Number(it.count) || 0) / maxCnt * 100));
     const cls = ['reftop-row', place <= 3 ? `p${place}` : '', it.is_me ? 'me' : ''].filter(Boolean).join(' ');
     return `<div class="${cls}">
       <div class="place">${place}</div>
-      <div class="nick">${escapeHtml(String(it.nick ?? '***'))}${it.is_me ? '<span class="me">Вы</span>' : ''}</div>
-      <div class="cnt">${(Number(it.count) || 0).toLocaleString('ru-RU')}<span>👥</span></div>
+      <div class="rt-main">
+        <div class="nick">${escapeHtml(String(it.nick ?? '***'))}${it.is_me ? '<span class="me">Вы</span>' : ''}</div>
+        <div class="rt-bar"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="cnt">${(Number(it.count) || 0).toLocaleString('ru-RU')}<span>реф.</span></div>
     </div>`;
   }).join('');
 }
@@ -6346,7 +6420,7 @@ function renderCatalogView(){
   // Если выбранный раздел скрыт в catalog_sections — возвращаемся к плиткам.
   if(state.catalogSection && !CATALOG_SECTIONS.some(c => c.id === state.catalogSection)) state.catalogSection = null;
   // Сайт: вместо плиток-разделов — табы; товары видны сразу. Поиск идёт по всему каталогу.
-  const WEB = document.documentElement.classList.contains('web');
+  const WEB = document.documentElement.classList.contains('web') && window.matchMedia('(min-width:860px)').matches;
   if(WEB){
     if(catalogHasQuery()){
       if(state.catalogSection){ state.webPrevSection = state.catalogSection; state.catalogSection = null; }
@@ -10027,9 +10101,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     e.preventDefault();
     openExternalLink('https://t.me/Manager_KitsaiGG');
   });
-  document.getElementById('linkTerms').addEventListener('click', () => pushView('terms', {sub:true, title:'Пользовательское соглашение'}));
-  document.getElementById('linkPrivacy').addEventListener('click', () => pushView('privacy', {sub:true, title:'Политика конфиденциальности'}));
-  document.getElementById('linkRefundPolicy').addEventListener('click', () => pushView('refund-policy', {sub:true, title:'Политика возвратов'}));
+  document.getElementById('linkTerms')?.addEventListener('click', () => pushView('terms', {sub:true, title:'Пользовательское соглашение'}));
+  document.getElementById('linkPrivacy')?.addEventListener('click', () => pushView('privacy', {sub:true, title:'Политика конфиденциальности'}));
+  document.getElementById('linkRefundPolicy')?.addEventListener('click', () => pushView('refund-policy', {sub:true, title:'Политика возвратов'}));
   document.getElementById('btnSupportBack').addEventListener('click', goBack);
   document.getElementById('btnRulesBack').addEventListener('click', goBack);
   document.getElementById('btnTermsBack').addEventListener('click', goBack);
@@ -10661,7 +10735,8 @@ document.addEventListener('DOMContentLoaded', () => { initWebAuth().catch(e => c
 
   // Навигация (бывший нижний таббар) уезжает в шапку между поиском и правой частью
   var top = $('mainHeader'), tabbar = $('tabbar'), right = top && top.querySelector('.topbar-right');
-  if(top && tabbar && right) top.insertBefore(tabbar, right);
+  // На телефоне (<860px) нижняя панель остаётся внизу, как в Telegram
+  if(top && tabbar && right && window.matchMedia('(min-width:860px)').matches) top.insertBefore(tabbar, right);
 
   // Ссылки на бота
   ['webTgLink','whBot'].forEach(function(id){ var a = $(id); if(a) a.href = BOT; });
