@@ -67,4 +67,54 @@ for(const [balance, kc, discount, due, remaining] of [
   assert.equal(by('checkoutConfirmBtn').onclick===evaluate('confirmPurchase'),remaining>=0);
   assert.equal(evaluate("receiptHTML({price:100,title:'Test'},'123',false)").includes('не хватает'),remaining<0);
 }
+// Имитируем потерю ответа и перезагрузку с тем же хранилищем.
+const attempts = new Map(), requests = [], tabs = [];
+ctx.localStorage = {
+  getItem:key=>attempts.get(key) ?? null,
+  setItem:(key,value)=>attempts.set(key,value),
+  removeItem:key=>attempts.delete(key)
+};
+ctx.Telegram.WebApp.initDataUnsafe={user:{id:101}};
+let sequence=0, outcome='offline';
+ctx.crypto={randomUUID:()=> '00000000-0000-4000-8000-'+String(++sequence).padStart(12,'0')};
+ctx.recordTab=tab=>tabs.push(tab);
+evaluate('showToast=()=>{};renderBalance=()=>{};goTab=recordTab');
+evaluate('supabaseClient').functions={invoke:async(name,{body})=>{
+  requests.push(body);
+  if(!body.action || outcome==='offline') throw new Error('offline');
+  if(outcome==='closed') return {data:{state:'closed'}};
+  return {data:{state:'paid',order_id:'one',balance:10,kcoin_balance:1,replayed:true}};
+}};
+const begin=()=>evaluate("state.pendingPurchase={price:90,title:'Test',product_id:'p'}");
+const pay=()=>evaluate('confirmPurchase()');
+begin();
+await Promise.all([pay(),pay()]);
+assert.equal(requests.length,2);
+assert.equal(requests[0].action,undefined);
+assert.equal(requests[1].action,'resolve');
+assert.equal(requests[1].request_id,requests[0].request_id);
+assert.equal(attempts.size,1);
+assert.equal(by('checkoutConfirmBtn').textContent,'Проверить статус заказа');
+ctx.Telegram.WebApp.initDataUnsafe.user.id=202;
+assert.ok(!evaluate('checkoutPending()'));
+ctx.Telegram.WebApp.initDataUnsafe.user.id=101;
+begin();
+outcome='paid';
+await pay();
+assert.equal(requests[2].action,'resolve');
+assert.equal(requests[2].request_id,requests[0].request_id);
+assert.equal(requests[2].product_id,undefined);
+assert.equal(attempts.size,0);
+assert.deepEqual(tabs,['orders']);
+assert.equal(evaluate('state.balance'),10);
+await pay();
+assert.equal(requests.length,3);
+evaluate('state.balance=100');
+begin();
+outcome='closed';
+await pay();
+assert.notEqual(requests[3].request_id,requests[0].request_id);
+assert.equal(requests[4].action,'resolve');
+assert.equal(attempts.size,0);
+assert.equal(by('checkoutConfirmBtn').onclick,evaluate('confirmPurchase'));
 console.log('OK',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
