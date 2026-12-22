@@ -1,0 +1,198 @@
+// Кэш предложений (stale-while-revalidate).
+// Карточка ВСЕГДА рисуется сразу из кэша (даже если он устарел), а свежие данные подтягиваются
+// в фоне и перерисовывают карточку только если что-то изменилось. Кэш хранится и между запусками.
+const OFFER_LS_KEY = 'mo_v2';
+const OFFER_TTL_MS = 60_000;
+const OFFER_CACHE = (() => {   // product_id -> { t, map }
+  try { return JSON.parse(localStorage.getItem(OFFER_LS_KEY) || '{}') || {}; } catch(e){ return {}; }
+})();
+const OFFER_INFLIGHT = {};     // product_id -> Promise (параллельные запросы не дублируются)
+function saveOfferCache(){ try { localStorage.setItem(OFFER_LS_KEY, JSON.stringify(OFFER_CACHE)); } catch(e){} }
+function peekOfferMap(productId){ const c = OFFER_CACHE[productId]; return c ? c.map : null; }   // любой возраст
+function offerCacheFresh(productId){ const c = OFFER_CACHE[productId]; return !!c && Date.now() - c.t < OFFER_TTL_MS; }
+// Не даём карточке висеть скрытой, если ответ завис: через 4 с показываем как есть
+function offersWithTimeout(p){
+  return Promise.race([p, new Promise(res => setTimeout(() => res({}), 4000))]);
+}
+// ---- Объединение одинаковых объявлений ----
+// В таблице market_offers у объявлений можно указать group_id: объявления с одинаковым group_id
+// (в рамках одного номинала) показываются клиенту ОДНОЙ строкой. Главное объявление задаётся
+// is_primary = true (если не задано, берётся самое дешёвое), название строки — group_title.
+// Данные групп отдаёт RPC market_offer_groups(). Если его нет или он упал, объединения просто не будет.
+let OFFER_GROUPS = { t: 0, map: {}, p: null };
+function fetchOfferGroups(){
+  if(Date.now() - OFFER_GROUPS.t < OFFER_TTL_MS) return Promise.resolve(OFFER_GROUPS.map);
+  if(OFFER_GROUPS.p) return OFFER_GROUPS.p;
+  if(!supabaseClient) return Promise.resolve(OFFER_GROUPS.map);
+  OFFER_GROUPS.p = (async () => {
+    try {
+      const { data, error } = await supabaseClient.rpc('market_offer_groups');
+      if(error) throw error;
+      const m = {};
+      (data || []).forEach(g => { if(g.listing_id != null && g.group_id != null && String(g.group_id) !== '') m[String(g.listing_id)] = g; });
+      OFFER_GROUPS.map = m;
+    } catch(e){ console.warn('market_offer_groups', e); }
+    OFFER_GROUPS.t = Date.now();   // и при ошибке ждём TTL, чтобы не долбить сервер
+    OFFER_GROUPS.p = null;
+    return OFFER_GROUPS.map;
+  })();
+  return OFFER_GROUPS.p;
+}
+function mergeOfferRows(rows, groups){
+  const out = [], buckets = {};
+  rows.forEach(r => {
+    const g = groups && groups[String(r.listing_id)];
+    if(!g){ out.push(r); return; }
+    const key = r.variant_index + ':' + g.group_id;
+    if(!buckets[key]){ buckets[key] = []; out.push({ __bucket: key }); }
+    buckets[key].push({ r, g });
+  });
+  return out.map(x => {
+    if(!x.__bucket) return x;
+    const list = buckets[x.__bucket];
+    const main = list.find(e => e.g.is_primary) ||
+                 list.slice().sort((a, b) => Number(a.r.price_usd) - Number(b.r.price_usd))[0];
+    const titled = main.g.group_title ? main : list.find(e => e.g.group_title);
+    return Object.assign({}, main.r, {
+      offer_title: titled ? String(titled.g.group_title) : null,
+      merged_ids: list.map(e => Number(e.r.listing_id)).filter(id => id !== Number(main.r.listing_id))
+    });
+  });
+}
+// Свежие данные: из кэша, если он свежий, иначе запрос в сеть
+function fetchOfferMap(productId){
+  if(offerCacheFresh(productId)) return Promise.resolve(OFFER_CACHE[productId].map);
+  if(OFFER_INFLIGHT[productId]) return OFFER_INFLIGHT[productId];
+  const pr = (async () => {
+    const stale = peekOfferMap(productId);
+    if(!supabaseClient) return stale || {};
+    try {
+      const [{ data, error }, groups] = await Promise.all([
+        supabaseClient.rpc('market_offers_public', { p_product_id: productId, p_variant_index: null }),
+        fetchOfferGroups()
+      ]);
+      if(error) throw error;
+      const map = {};
+      mergeOfferRows(data || [], groups).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
+      OFFER_CACHE[productId] = { t: Date.now(), map };   // кэшируем только успешный ответ
+      saveOfferCache();
+      return map;
+    } catch(e){ console.warn('market_offers_public', e); return stale || {}; }
+  })().finally(() => { delete OFFER_INFLIGHT[productId]; });
+  OFFER_INFLIGHT[productId] = pr;
+  return pr;
+}
+// Фоновое обновление: onChange вызывается, только если данные реально изменились
+function revalidateOffers(productId, shown, onChange){
+  if(offerCacheFresh(productId)) return;
+  fetchOfferMap(productId).then(m => {
+    if(JSON.stringify(m) !== JSON.stringify(shown)) onChange(m);
+  });
+}
+// Предзагрузка предложений для всех товаров с номиналами (пулом по 6 запросов)
+async function prefetchAllOffers(){
+  const ids = new Set();
+  Object.keys(MORE_ITEM_CONFIG).forEach(k => { if((MORE_ITEM_CONFIG[k].plans || []).length) ids.add(k); });
+  Object.keys(LIST_CONFIG).forEach(k => (LIST_CONFIG[k].items || []).forEach(it => { if(it.id && it.variants) ids.add(it.id); }));
+  const all = [...ids];
+  const missing = all.filter(id => !peekOfferMap(id));
+  const run = async (list) => {
+    const q = list.slice();
+    await Promise.all(Array.from({ length: Math.min(window.__LITE ? 2 : 6, q.length) }, async () => {
+      while(q.length){ await fetchOfferMap(q.shift()); }
+    }));
+  };
+  const bg = run(all);                                   // обновляем всё в фоне
+  // если предложения пришли позже, перерисовываем список, чтобы появились цены
+  if(missing.length) bg.then(() => renderCatalogView());
+  if(missing.length) await Promise.race([bg, new Promise(r => setTimeout(r, 3000))]);  // первый запуск: ждём не дольше 3 с
+}
+
+// Все предложения выбранного номинала по возрастанию цены: альтернативные + стандартное, если оно доступно
+function offersForVariant(item, i){
+  const list = ((state.itemOfferMap || {})[i] || []).map(o => ({
+    id: String(o.listing_id), provider: 'alt', price: Number(o.price_usd),
+    stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
+    note: o.note == null ? null : String(o.note),
+    title: o.offer_title || null,
+  }));
+  if(!list.length) return [];   // альтернативных нет: выбирать нечего, покупка как раньше
+  const v = item.variants[i];
+  if(v && variantPrice(v) > 0 && stdOfferAvailable(item.stockInfo, i)){
+    list.push({ id: 'std', provider: 'std', price: variantPrice(v), stab: null, sec: null });
+  }
+  return list.sort((a, b) => a.price - b.price);
+}
+function selectedOffer(item){
+  if(!item || !item.variants || state.itemVariantSelected == null) return null;
+  return offersForVariant(item, state.itemVariantSelected).find(o => o.id === String(state.itemOfferId)) || null;
+}
+// Подпись справа в строке предложения. Берётся из market_offers.offer_note:
+// NULL -> стандартный текст, '' (пустая строка) -> ничего не показывать, иначе свой текст.
+// В тексте можно писать {sec} (скорость) и {stab} (процент успешных выдач).
+function offerMetaText(o){
+  if(o.provider === 'std') return '';
+  if(o.note != null){
+    return escapeHtml(String(o.note)
+      .split('{sec}').join(fmtOfferSec(o.sec) || '—')
+      .split('{stab}').join(fmtOfferStab(o.stab)));
+  }
+  if(o.stab == null && o.sec == null) return '⚡ автоматическая выдача';
+  return '⚡ ' + (fmtOfferSec(o.sec) || '—') + ' · ✅ ' + fmtOfferStab(o.stab) + ' выдач';
+}
+// Подпись предложения: части, разделённые «·», «|» или переносом, идут отдельными строками:
+// первая — крупнее, остальные — приглушённые. Без текста остаётся «автовыдача».
+function offerMetaHtml(meta){
+  const parts = String(meta || '').replace(/⚡\uFE0F?/g, '').split(/·|\||\n|\\n/).map(s => s.trim()).filter(Boolean);
+  if(!parts.length) parts.push('автовыдача');
+  return `<span class="om">${parts.map((s, i) => `<span class="${i ? 'om-sub' : 'om-main'}">${s}</span>`).join('')}</span>`;
+}
+function fmtOfferSec(s){ return s == null ? '' : (s < 60 ? '~' + s + ' с' : '~' + Math.round(s / 60) + ' мин'); }
+function fmtOfferStab(s){ return s == null ? 'нет данных' : (Math.round(s * 10) / 10) + '%'; }
+
+// ---- Страницы ----
+// Если элементов больше, чем помещается в PAGE_ROWS строк, лишние прячутся и под списком появляется переключатель страниц.
+// Страница запоминается по ключу (товар/номинал): перерисовка из-за пришедших предложений её не сбрасывает.
+const PAGE_ROWS = 6;
+const PAGER_STATE = {};   // id контейнера -> { key, page }
+function clearGridPager(container){
+  const old = document.getElementById(container.id + 'Pager');
+  if(old) old.remove();
+}
+function chipsPerPage(grid){
+  var long = !!grid.querySelector('.chip .amt.long'), cols = long ? 2 : 3;
+  // на ПК-сайте плитки в 4 колонки (3 при ширине до 1000px) — страница должна заканчиваться полной строкой
+  if(document.documentElement.classList.contains('web') && window.matchMedia('(min-width:860px)').matches && !long){
+    cols = window.matchMedia('(max-width:1000px)').matches ? 3 : 4;
+  }
+  return PAGE_ROWS * cols;
+}   // 2 колонки, если есть длинные названия (см. CSS)
+function applyPager(container, itemSel, perPage, key, mode){
+  clearGridPager(container);
+  const items = Array.from(container.querySelectorAll(itemSel));
+  const pages = Math.ceil(items.length / perPage);
+  if(pages <= 1){ delete PAGER_STATE[container.id]; return; }
+  let st = PAGER_STATE[container.id];
+  if(!st || st.key !== key) st = PAGER_STATE[container.id] = { key, page: 0 };
+  if(st.page >= pages) st.page = pages - 1;
+  const pager = document.createElement('div');
+  pager.id = container.id + 'Pager';
+  pager.className = 'grid-pager';
+  pager.innerHTML = '<button type="button" data-d="-1" aria-label="Назад">‹</button><span class="pg"></span><button type="button" data-d="1" aria-label="Вперёд">›</button>';
+  const prev = pager.querySelector('[data-d="-1"]'), next = pager.querySelector('[data-d="1"]'), label = pager.querySelector('.pg');
+  const show = () => {
+    items.forEach((el, k) => { el.style.display = Math.floor(k / perPage) === st.page ? '' : 'none'; });
+    prev.disabled = st.page <= 0;
+    next.disabled = st.page >= pages - 1;
+    label.textContent = (st.page + 1) + ' / ' + pages;
+  };
+  pager.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if(!b || b.disabled) return;
+    st.page = Math.max(0, Math.min(pages - 1, st.page + Number(b.dataset.d)));
+    show();
+  });
+  if(mode === 'inside') container.appendChild(pager); else container.insertAdjacentElement('afterend', pager);
+  show();
+}
+

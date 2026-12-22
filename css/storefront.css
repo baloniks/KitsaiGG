@@ -1,0 +1,56 @@
+#kgShelf[hidden],.kgGift[hidden],#kgReview[hidden],#kgProgress[hidden],#kgReward[hidden]{display:none!important}
+#kgShelf{margin:12px 0 20px;min-width:0}
+.kgTabs,.kgStrip{display:flex;gap:9px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3e506e transparent;scroll-snap-type:x proximity}
+.kgTabs{align-items:center;gap:16px;padding:0 0 10px;flex-wrap:wrap;row-gap:6px}
+#kgShelf button,.kgInfo button,#kgReview button{cursor:pointer;color:inherit;font:inherit;border:0;background:none;text-align:left}
+#kgShelf .kgTabs button{font:600 13px var(--font-display);color:var(--text-muted);white-space:nowrap;padding:5px 0;border-bottom:2px solid transparent}
+#kgShelf .kgTabs [aria-pressed=true]{color:#fff;border-color:#83aaff}
+.kgStrip{padding-bottom:6px}
+#kgShelf .kgTile{position:relative;flex:0 0 clamp(146px,40vw,192px);display:flex;flex-direction:column;padding:13px;border-radius:18px;gap:8px;border:1px solid #ffffff18;scroll-snap-align:start;background:radial-gradient(ellipse at 0 0,#416cce45,transparent 80%),#1c2233;transition:border-color .2s}
+#kgShelf .kgTile:nth-child(3n+2){background:radial-gradient(ellipse at 0 0,#16858148,transparent 80%),#192632}
+#kgShelf .kgTile:nth-child(3n){background:radial-gradient(ellipse at 0 0,#9c60e13b,transparent 80%),#232134}
+#kgShelf .kgTile:hover{border-color:#87adff}
+.kgTile em,.kgTile small{position:absolute;right:12px;font:700 11px var(--font-display);color:#ffda8c}
+.kgTile em{top:15px;border-radius:9px;background:#ffd88717;padding:4px 6px}
+.kgTile small{bottom:14px}
+.kgTile b{font:650 14px/1.25 var(--font-display);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.kgTile>span{margin-top:auto;padding-right:30px;color:#bad3ff;font-size:13px;font-weight:600}
+.kgInfo,.kgGift,#kgReview{display:block;margin:12px 0 16px;background:#899ffc0e;border:1px solid #99b4f426;padding:13px 15px;border-radius:17px;font-size:13px;line-height:1.45;text-align:left}
+#kgProgress>div{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.kgRating{color:#ffd78a}
+.kgGift small,#kgReview p{font-size:12px;color:var(--text-muted);overflow-wrap:anywhere}
+.kgGift{cursor:pointer;display:flex;align-items:center;gap:12px}
+.kgGift input{accent-color:#396df6;width:19px;height:19px;flex:none}
+.kgGift small{display:block;margin-top:3px}
+.kgGift:has(:checked){border-color:#759cff;background:#4d80ff22}
+#kgReview{max-width:570px;margin:16px auto;color:var(--text);font-size:16px}
+#kgReview .kgStars button{font-size:32px;min-width:42px;color:#69728b;padding:7px 0}
+#kgReview .kgStars button[aria-pressed=true]{color:#ffd380}
+#kgReview textarea{font:inherit;font-size:15px;width:100%;min-height:84px;border-radius:12px;color:var(--text);background:var(--surface);border:1px solid #ffffff27;padding:10px}
+#kgReview .kgPost{width:100%;background:#315ce4;border-radius:13px;text-align:center;font-size:14px;font-weight:600;padding:12px;margin-top:10px}
+#kgReview .kgPost:disabled{opacity:.45}
+#kgProgress{font-size:11px;line-height:1.55;padding:11px 12px 12px;margin-bottom:12px;background:#10277450;border-radius:14px}
+#kgProgress b{font-size:14px;color:#ffe3a0}
+#kgProgress p{margin:7px 0 3px;font-size:13px;font-weight:600}
+#kgProgress summary{cursor:pointer;color:#e1ebff}
+#kgProgress .kgTrack{position:relative;margin:10px 0 6px;background:#ffffff33;border-radius:8px;height:6px}
+.kgTrack i{height:100%;background:linear-gradient(90deg,#ffd06e,#fff0bf);border-radius:8px}
+.kgTrack:after{content:"";position:absolute;left:50%;height:10px;width:2px;background:#fff}
+#kgReward{margin:18px auto 0;display:flex;align-items:center;justify-content:center;gap:20px;max-width:330px;padding:14px 16px;border:1px solid #ffca691f;border-radius:24px;background:radial-gradient(circle at 24% 50%,#f3ad3930,transparent 45%),linear-gradient(120deg,#302a28,#1f2436);text-align:left}
+#kgReward b{display:block;color:#ffda86;font:750 24px var(--font-display)}
+#kgReward span{font-size:13px;color:#ede0cc}
+.kgBurst{position:relative;perspective:300px}
+.kgDisk,.pf-coin{border-radius:50%;background:center/contain no-repeat url("../assets/kcoin.svg");box-shadow:0 0 20px #ffbe4036}
+.kgDisk{width:54px;height:54px;overflow:hidden}
+.kgDisk:before{content:'';display:block;background:linear-gradient(110deg,transparent 32%,#fff9 48%,transparent 64%);height:100%;transform:translateX(-110%)}
+.kgBurst i{position:absolute;top:50%;left:50%;background:#ffe6a0;width:4px;height:4px;border-radius:50%;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .kgDisk{animation:kgFlip 1.1s cubic-bezier(.2,.75,.29,1) both}
+ .kgDisk:before{animation:kgShine .68s .85s both}
+ .kgBurst i{animation:kgDust .82s ease-out both}
+ #kgReward b{animation:kgEarn .5s .3s both}
+}
+@keyframes kgFlip{0%{transform:translateY(-26px) rotateY(-540deg) scale(.25);opacity:0}28%{opacity:1}60%{transform:translateY(4px) rotateY(-35deg) scale(1.15)}80%{transform:translateY(-3px) rotateY(12deg)}100%{transform:none}}
+@keyframes kgDust{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.35)}}
+@keyframes kgShine{to{transform:translateX(110%)}}
+@keyframes kgEarn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}

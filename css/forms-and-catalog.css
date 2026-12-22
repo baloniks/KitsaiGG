@@ -1,0 +1,256 @@
+  /* ---------- Способ оплаты (пополнение) ---------- */
+  .method-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:2px;}
+  .method-card{
+    border:1px solid var(--border); background:var(--surface);
+    border-radius:var(--radius-sm); padding:12px 10px;
+    text-align:center; cursor:pointer; transition:border-color .12s, background-color .12s, transform .12s;
+    box-shadow:var(--shadow-card);
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    min-height:56px; gap:3px;
+  }
+  .method-card * { pointer-events: none; }
+  .method-card:active{transform:scale(.96);}
+  .method-card .method-name{font-family:var(--font-display); font-weight:600; font-size:13.5px;}
+  .method-card .method-fee{font-size:10.5px; color:var(--text-faint);}
+  .method-card.selected{
+    border-color:var(--accent); background:var(--accent-soft);
+    box-shadow:0 0 0 1px var(--accent) inset;
+  }
+  .method-card.selected .method-name{color:var(--accent-2);}
+  .method-card.selected .method-fee{color:var(--accent-2);}
+  .method-card.locked{
+    cursor:not-allowed; opacity:.5; filter:grayscale(.4);
+  }
+  .method-card.locked .method-fee{color:var(--text-faint);}
+
+  /* ---------- Related products (кросс-ссылки на карточке товара) ---------- */
+  .related-links{
+    display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin-bottom:14px;
+    scrollbar-width:none;
+  }
+  .related-links::-webkit-scrollbar{display:none;}
+  .related-link{
+    flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    width:104px; padding:9px 6px; border:1px solid var(--border); border-radius:var(--radius-sm);
+    background:var(--surface); cursor:pointer; box-shadow:var(--shadow-card);
+  }
+  .related-link * { pointer-events:none; }
+  .related-link:active{transform:scale(.95);}
+  .related-link .ico{font-size:18px; line-height:1;}
+  .related-link .lbl{
+    font-size:9.5px; color:var(--text-muted); text-align:center; line-height:1.2;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word;
+  }
+  /* Текущая страница внутри панели переходов — подсвечивается синим и не кликабельна */
+  .related-link.selected{
+    border-color:var(--accent); background:var(--accent-soft);
+    box-shadow:0 0 0 1px var(--accent) inset; cursor:default;
+  }
+  .related-link.selected .lbl{color:var(--accent-2);}
+
+  /* ---------- Предупреждение над товаром (оранжевый баннер) ---------- */
+  .warning-box{
+    display:flex; align-items:flex-start; gap:10px;
+    background:rgba(245,158,11,.10); border:1px solid rgba(245,158,11,.35);
+    border-radius:var(--radius-sm); padding:12px 13px; margin-bottom:14px;
+    font-size:12.5px; color:#F5B843; line-height:1.5;
+    overflow-wrap:break-word; word-break:break-word;
+  }
+  /* Переносы строк из колонки warning_text (напр. пустая строка между
+     абзацами) должны сохраняться, а не схлопываться в один абзац. */
+  .warning-box > div:not(.ico){
+    white-space:pre-line;
+  }
+  .warning-box .ico{font-size:16px; line-height:1.4; flex-shrink:0;}
+
+  .field{margin-top:18px;}
+  .field label{font-size:12px; color:var(--text-muted); display:block; margin-bottom:7px;}
+  .field input[type=text], .field input[type=number]{
+    width:100%; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius-sm); padding:12px 13px; color:var(--text);
+    font-family:var(--font-mono); font-size:14px; outline:none;
+  }
+  .field input:focus{border-color:var(--accent);}
+  .field .hint, .hint{font-size:11px; color:var(--text-faint); margin-top:6px; line-height:1.4; overflow-wrap:break-word; word-break:break-word; white-space:pre-line;}
+
+  /* Кастомный выпадающий список для доп. полей (см. parseExtraFields2 —
+     "select:Вариант1,Вариант2" в username_format_2). Оформление повторяет
+     .field input, чтобы выглядеть как часть той же формы. */
+  .kg-select{position:relative;}
+  .kg-select-trigger{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:12px 13px; color:var(--text); font-family:var(--font-mono); font-size:14px;
+    font-weight:600; cursor:pointer; text-align:left;
+  }
+  .kg-select.open .kg-select-trigger{border-color:var(--accent);}
+  .kg-select-value.kg-select-placeholder{color:var(--text-muted); font-weight:400;}
+  .kg-select-chevron{color:var(--text-muted); font-size:12px; flex-shrink:0; transition:transform .15s;}
+  .kg-select.open .kg-select-chevron{transform:rotate(180deg);}
+  .kg-select-list{
+    position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:30;
+    background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm);
+    overflow:hidden; box-shadow:var(--shadow-card);
+  }
+  .kg-select-option{padding:12px 13px; font-size:14px; color:var(--text); cursor:pointer;}
+  .kg-select-option:hover, .kg-select-option.selected{background:var(--surface-3);}
+  .kg-select-option + .kg-select-option{border-top:1px solid var(--border);}
+
+  .note-box{
+    margin-top:16px; background:var(--surface); border:1px dashed var(--border);
+    border-radius:var(--radius-sm); padding:11px 12px; font-size:11.5px; color:var(--text-muted); line-height:1.5;
+    overflow-wrap:break-word; word-break:break-word;
+  }
+
+  .product-description{
+    margin-top:16px; margin-bottom:2px; padding:12px 13px;
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);
+    font-size:12.5px; color:var(--text-muted); line-height:1.55; white-space:pre-line;
+    overflow-wrap:break-word; word-break:break-word;
+  }
+  .product-description-block{
+    margin-top:22px; margin-bottom:2px; padding-top:20px;
+    border-top:1px solid var(--border);
+  }
+  .product-description-block .product-description{margin-top:0; margin-bottom:0;}
+  .product-description-label{
+    font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent-2);
+    font-family:var(--font-mono); font-weight:600; margin-bottom:10px; text-align:center; white-space:normal;
+  }
+
+  .product-description-title{
+    display:block; font-size:12.5px; letter-spacing:.2px; color:#F5B843;
+    font-family:var(--font-body); font-weight:600; margin-top:16px; margin-bottom:8px;
+    white-space:pre-line; line-height:1.5;
+    background:rgba(245,158,11,.10); border:1px solid rgba(245,158,11,.35);
+    border-radius:var(--radius-sm); padding:12px 13px;
+    overflow-wrap:break-word; word-break:break-word;
+  }
+  .product-description-title + .product-description{margin-top:0;}
+
+  /* ---------- FAQ (частые вопросы) — аккордеон на карточке товара ---------- */
+  .faq-block{
+    margin-top:22px; margin-bottom:2px; padding-top:20px;
+    border-top:1px solid var(--border);
+  }
+  .faq-title{
+    font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent-2);
+    font-family:var(--font-mono); font-weight:600; margin-bottom:10px; text-align:center; white-space:normal;
+  }
+  .faq-item{
+    border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface);
+    margin-bottom:8px; overflow:hidden;
+  }
+  .faq-item:last-child{margin-bottom:0;}
+  .faq-question{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:12px 13px; cursor:pointer; font-size:12.5px; color:var(--text); line-height:1.4;
+    font-weight:500; -webkit-tap-highlight-color:transparent;
+  }
+  .faq-question .faq-arrow{
+    flex:none; font-size:11px; color:var(--text-faint); transition:transform .2s ease;
+  }
+  .faq-item.open .faq-question .faq-arrow{ transform:rotate(180deg); color:var(--accent-2); }
+  .faq-answer{
+    max-height:0; overflow:hidden; transition:max-height .25s ease;
+  }
+  .faq-answer-inner{
+    padding:0 13px 13px; font-size:12.5px; color:var(--text-muted); line-height:1.55;
+    white-space:pre-line; overflow-wrap:break-word; word-break:break-word;
+  }
+  .faq-item.open .faq-answer{ max-height:800px; }
+
+  .consent-row{
+    display:flex; align-items:flex-start; gap:9px; margin-top:14px;
+    font-size:12px; color:var(--text-muted); line-height:1.45; cursor:pointer;
+  }
+  .consent-row input{
+    flex:none; width:18px; height:18px; margin-top:1px; accent-color:var(--accent); cursor:pointer;
+  }
+
+  /* ---------- Product list rows ---------- */
+  .prod-row{
+    display:flex; align-items:center; gap:12px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius-md); padding:12px 13px; margin-bottom:8px;
+    box-shadow:var(--shadow-card); transition:transform .12s;
+    cursor:pointer;
+  }
+  .prod-row:active{transform:scale(.98);}
+  .prod-row .glyph{
+    width:38px; height:38px; border-radius:10px; background:var(--surface-2);
+    display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0;
+    overflow:hidden;
+  }
+  .prod-row .glyph img, .cat-icon img, .order-item .glyph img{
+    width:100%; height:100%; object-fit:cover; border-radius:inherit;
+  }
+  .prod-row .info{flex:1; min-width:0;}
+  .prod-row .info h4{font-size:13.5px; font-weight:600; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .prod-row .info span{font-size:11px; color:var(--text-faint); line-height:1.4; display:block; margin-top:2px; white-space:normal; overflow-wrap:anywhere;}
+  .prod-row .price, .prod-row .buy-mini, .prod-row .go, .prod-row .glyph, .prod-row .tile{flex-shrink:0;}
+  /* Ярлык категории в результатах поиска: иконка + название цветом раздела */
+  .prod-row .info .cat-tag{
+    display:flex; align-items:center; gap:5px; margin:0 0 3px; max-width:100%;
+    font-family:var(--font-mono); font-size:9.5px; font-weight:600; line-height:1.2;
+    letter-spacing:.9px; text-transform:uppercase; color:rgb(var(--t));
+  }
+  .prod-row .info .cat-tag svg{
+    width:11px; height:11px; flex:none; fill:none; stroke:currentColor;
+    stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+  }
+  .prod-row .info .cat-tag i{font-style:normal; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .prod-row .info .cat-tag::after{
+    content:''; flex:1; height:1px; min-width:8px;
+    background:linear-gradient(90deg, rgba(var(--t),.35), transparent);
+  }
+  .prod-row .price{
+    font-family:var(--font-mono); font-weight:600; font-size:13.5px; white-space:nowrap;
+    display:flex; flex-direction:column; align-items:flex-end; gap:1px;
+  }
+  .price-old{
+    font-size:10.5px; font-weight:500; color:var(--text-faint);
+    text-decoration:line-through; white-space:nowrap;
+  }
+  .price-current.sale{ color:var(--danger); }
+  .prod-row .buy-mini{
+    margin-left:6px; background:var(--accent); color:#fff; border:none;
+    border-radius:8px; padding:8px 12px; font-size:12px; font-weight:600; cursor:pointer;
+  }
+
+  /* ---------- Stepper ---------- */
+  .stepper-row{display:flex; align-items:center; justify-content:space-between; margin-top:16px;}
+  .stepper{display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:6px 8px;}
+  .stepper button{
+    width:26px; height:26px; border-radius:50%; border:none; background:var(--surface-3); color:var(--text);
+    font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .stepper .n{font-family:var(--font-mono); font-weight:600; min-width:18px; text-align:center;}
+  .stepper button:disabled{opacity:.35; cursor:default;}
+
+  /* ---------- Order bar ---------- */
+  .order-bar{
+    margin-top:22px; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius-md); padding:14px;
+    box-shadow:var(--shadow-card);
+  }
+  .order-bar .row{display:flex; justify-content:space-between; align-items:baseline; font-size:12.5px; color:var(--text-muted); margin-bottom:6px;}
+  .order-bar .total{display:flex; justify-content:space-between; align-items:baseline; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);}
+  .order-bar .total .lbl{font-size:12.5px; color:var(--text-muted);}
+  .order-bar .total .val{font-family:var(--font-mono); font-weight:700; font-size:20px;}
+  .order-bar .total-sub{text-align:right; font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .order-bar .total-sub-row{display:flex; justify-content:space-between; align-items:baseline; font-size:11px; color:var(--text-faint); margin-top:2px;}
+
+  .btn-primary{
+    width:100%; margin-top:14px; border:none; border-radius:var(--radius-sm);
+    background:var(--grad-brand); color:#fff; font-family:var(--font-body); font-weight:600;
+    font-size:14.5px; padding:14px; cursor:pointer; transition:filter .1s, transform .1s;
+    box-shadow:0 6px 20px rgba(24,68,192,.35);
+  }
+  .btn-primary:active{transform:scale(.98); filter:brightness(.95);}
+  .btn-primary.disabled{background:var(--surface-3); color:var(--text-faint); cursor:default; box-shadow:none; pointer-events:none;}
+  .btn-secondary{
+    width:100%; margin-top:10px; border:1px solid var(--border); border-radius:var(--radius-sm);
+    background:transparent; color:var(--text); font-weight:600; font-size:13.5px; padding:12px; cursor:pointer;
+  }
+

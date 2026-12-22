@@ -1,0 +1,503 @@
+/* ---------------- BUY FLOW ---------------- */
+// Сопоставление id товара типа 'rate' (например, товары Stars/Robux в Supabase)
+// с новой схемой категорий заказов: 'services' | 'game' | 'key'.
+// Если в Supabase появятся новые id товаров этого типа — добавьте их сюда.
+const RATE_ORDER_CAT = { stars: 'services', robux: 'game' };
+// Аналогично — категория для локального отображения заказа сразу после покупки,
+// до того как список подтянется с сервера. Держим в синхроне с
+// MORE_ITEM_ORDER_CATEGORY в supabase/functions/create-order/index.ts.
+const MORE_ITEM_ORDER_CAT = { premium: 'services', 'giftcard-steam': 'key' };
+
+// Переводит категорию товара из Supabase ('games' | 'services') в категорию
+// заказа для чека ('game' | 'services'). Это основной источник правды —
+// словари выше (RATE_ORDER_CAT / MORE_ITEM_ORDER_CAT) используются только
+// как запасной вариант для старых товаров, у которых почему-то не заполнена
+// колонка category в таблице products.
+function orderCategoryFromProduct(productCategory, fallback){
+  if(productCategory === 'games') return 'game';
+  if(productCategory === 'services') return 'services';
+  return fallback;
+}
+
+function attemptBuy(type){
+  let purchase;
+  if(type === 'rate'){
+    if(state.rateSelected == null) return;
+    if(rateOutOfStock(RATE_CONFIG[state.currentCategory])){ showToast('Товара нет в наличии'); return; }
+    if(!document.getElementById('rateConsent').checked){ showToast('Отметьте согласие с условиями покупки'); return; }
+    const cfg = RATE_CONFIG[state.currentCategory];
+    let username = null;
+    if(cfg.needsField){
+      username = document.getElementById('rateUsername').value.trim();
+      if(!username){ showToast('Укажите получателя'); return; }
+      {
+        const check = checkRecipientFormat(username, cfg.usernameFormat);
+        if(!check.ok){ showToast(check.msg); return; }
+      }
+    }
+    const field2 = collectExtraFields2('rate', cfg.fields2);
+    if(!field2.ok){ showToast(field2.msg); return; }
+    const username2 = field2.joined;
+    const total = round2(state.rateSelected * rateForQty(cfg, state.rateSelected));
+    purchase = {
+      cat: orderCategoryFromProduct(cfg.category, RATE_ORDER_CAT[state.currentCategory] || 'game'), glyph: cfg.glyph || (cfg.unit==='⭐'?'⭐':'🟩'),
+      title: cfg.title + ' · ' + state.rateSelected.toLocaleString('ru-RU') + ' ' + cfg.unit,
+      recipient: username, recipient2: username2, field2Label: fields2LabelJoined(cfg.fields2), price: total,
+      // price выше — только для локального отображения чека до ответа сервера;
+      // реальную цену на бэкенде считает create-order по product_id + qty.
+      product_id: state.currentCategory,
+      qty: state.rateSelected
+    };
+  } else if(type === 'premium'){
+    if(state.premiumSelected == null) return;
+    if(!document.getElementById('premiumConsent').checked){ showToast('Отметьте согласие с условиями покупки'); return; }
+    const moreItemCfg = MORE_ITEM_CONFIG[state.currentCategory];
+    let username = null;
+    if(moreItemCfg.needsField){
+      username = document.getElementById('premiumUsername').value.trim();
+      if(!username){ showToast('Укажите получателя'); return; }
+      {
+        const check = checkRecipientFormat(username, moreItemCfg.usernameFormat);
+        if(!check.ok){ showToast(check.msg); return; }
+      }
+    }
+    const field2 = collectExtraFields2('premium', moreItemCfg.fields2);
+    if(!field2.ok){ showToast(field2.msg); return; }
+    const username2 = field2.joined;
+    const plan = moreItemCfg.plans[state.premiumSelected];
+    const offerSel = premiumSelectedOffer(moreItemCfg);
+    purchase = {
+      cat: orderCategoryFromProduct(moreItemCfg.category, MORE_ITEM_ORDER_CAT[state.currentCategory] || 'services'), glyph: moreItemCfg.glyph || '💎', title: moreItemCfg.title + ' · ' + plan.label,
+      recipient: username, recipient2: username2, field2Label: fields2LabelJoined(moreItemCfg.fields2),
+      price: offerSel ? offerSel.price : variantPrice(plan),
+      product_id: state.currentCategory,
+      plan_index: state.premiumSelected,
+      variant_index: state.premiumSelected,
+      offer_provider: offerSel ? offerSel.provider : null,
+      listing_id: offerSel && offerSel.provider === 'alt' ? offerSel.listingId : null,
+      quoted_price: offerSel ? offerSel.price : null
+    };
+  } else if(type === 'item'){
+    if(!document.getElementById('itemConsent').checked){ showToast('Отметьте согласие с условиями покупки'); return; }
+    const item = state.currentListItem;
+    if(item.variants && state.itemVariantSelected == null){ showToast('Выберите вариант'); return; }
+    let username = null;
+    if(item.needsField){
+      username = document.getElementById('itemUsername').value.trim();
+      if(!username){ showToast('Укажите получателя'); return; }
+      {
+        const check = checkRecipientFormat(username, item.usernameFormat);
+        if(!check.ok){ showToast(check.msg); return; }
+      }
+    }
+    const field2 = collectExtraFields2('item', item.fields2);
+    if(!field2.ok){ showToast(field2.msg); return; }
+    const username2 = field2.joined;
+    const variant = item.variants ? item.variants[state.itemVariantSelected] : null;
+    const offerSel = selectedOffer(item);
+    const unitPrice = offerSel ? offerSel.price : (variant ? variantPrice(variant) : item.price);
+    purchase = {
+      cat:'key', glyph:item.glyph,
+      title: item.title + (variant ? ' · ' + variant.label : '') + (state.itemQty>1 ? ' × '+state.itemQty : ''),
+      recipient: username, recipient2: username2, field2Label: fields2LabelJoined(item.fields2), price: unitPrice * state.itemQty,
+      product_id: item.id,
+      qty: state.itemQty,
+      variant_index: item.variants ? state.itemVariantSelected : null,
+      offer_provider: offerSel ? offerSel.provider : null,
+      listing_id: offerSel && offerSel.provider === 'alt' ? Number(offerSel.id) : null,
+      quoted_price: offerSel ? offerSel.price : null
+    };
+  }
+  purchase.gift=!kgBy(type+'Gift').hidden&&kgBy(type+'Gift').querySelector('input').checked;
+  if(purchase.gift&&!checkTelegramUsername(purchase.recipient||'').ok){showToast('Укажите @username получателя подарка');return}
+  purchase.eta=kgTime(type);
+  state.pendingPurchase = purchase;
+  renderCheckoutReceipt(purchase);
+  pushView('checkout', {sub:true, title:'Подтверждение'});
+}
+
+function receiptHTML(p, id, stamped){
+  const priceAfterPromo = stamped ? (p.priceAfterPromoFinal ?? p.price) : promoDiscountedPrice(p);
+  const kcoinUsed = stamped ? (p.kcoinUsedFinal ?? 0) : Math.max(0, Math.min(state.pendingKcoinToUse||0, priceAfterPromo, state.kcoinBalance));
+  const rubDue = Math.max(0, priceAfterPromo - kcoinUsed);
+  const balanceBefore = state.balance;
+  const balanceAfter = balanceBefore - rubDue;
+  const promoLabel = stamped ? p.promoCodeFinal : state.appliedPromo?.code;
+  const promoPercent = stamped ? p.promoDiscountPercentFinal : state.appliedPromo?.discountPercent;
+  return `
+    <div class="rmain">
+    <div class="rhead">
+      ${receiptMedalHTML(p, stamped ? 'ok' : '')}
+      <div class="k">KitsaiGG</div>
+      <div class="id">чек № ${id} · ${fmtDate()}</div>
+    </div>
+    <div class="receipt-row"><span>Товар</span><span class="fill"></span><span class="value">${p.title}</span></div>
+    ${p.recipient ? `<div class="receipt-row"><span>${p.gift?"🎁 Подарок для":"Получатель"}</span><span class="fill"></span><span class="value">${escapeHtml(p.recipient)}</span></div>` : ''}
+    ${p.eta&&!stamped?`<div class="receipt-row"><span>Выполнение</span><span class="fill"></span><span class="value">${escapeHtml(p.eta)}</span></div>`:''}
+    ${extraFieldRowsHtml(p.recipient2, p.field2Label)}
+    ${promoLabel ? `
+    <div class="receipt-row"><span>Цена</span><span class="fill"></span><span class="value">${rub(p.price)}</span></div>
+    <div class="receipt-row"><span>Промокод ${escapeHtml(promoLabel)}</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${promoPercent}%</span></div>
+    ` : ''}
+    <div class="receipt-row"><span>Способ оплаты</span><span class="fill"></span><span class="value">${kcoinUsed>0 ? (rubDue>0 ? 'Баланс + KCoin' : 'KCoin') : 'Баланс KitsaiGG'}</span></div>
+    ${kcoinUsed>0 ? `
+    <div class="receipt-row"><span>Оплачено KCoin</span><span class="fill"></span><span class="value" style="color:var(--gold)">− ${kcoinUsed.toLocaleString('ru-RU')} KC</span></div>
+    ` : ''}
+    ${!stamped ? `
+    <div class="receipt-row"><span>Баланс сейчас</span><span class="fill"></span><span class="value">${rub(balanceBefore)}</span></div>
+    <div class="receipt-row"><span>Спишется с баланса</span><span class="fill"></span><span class="value">− ${rub(rubDue)}</span></div>
+    <div class="receipt-row"><span>Останется</span><span class="fill"></span><span class="value" style="color:${balanceAfter<0?'var(--danger)':'var(--green)'}">${rub(Math.max(balanceAfter,0))}${balanceAfter<0?' · не хватает':''}</span></div>
+    ` : ''}
+    </div>
+    <div class="rstub">
+      <div class="rtotal"><span class="lbl">Итого к оплате</span><span class="val">${rub(rubDue)}</span></div>
+      ${stamped ? '<div class="stamp">✓ ОПЛАЧЕНО · СПИСАНО ТОЧНО</div>' : ''}
+      ${barcodeHTML(id)}
+    </div>
+  `;
+}
+
+// Считаем максимум KCoin, которым можно закрыть покупку: не больше цены и не больше баланса KCoin.
+// Раньше округлялось до целого (Math.floor), из-за чего минимальным шагом
+// списания фактически был 1 KCoin — теперь округляем только до 0.01 (копейки
+// KCoin), это и есть минимальная сумма списания.
+// Цена товара с учётом применённого промокода (если есть) — используется
+// как для расчёта максимума KCoin, так и для "Итого к оплате" в чеке.
+function promoDiscountedPrice(p){
+  if(!state.appliedPromo) return p.price;
+  return Math.max(0, round2(p.price * (1 - state.appliedPromo.discountPercent / 100)));
+}
+
+function maxKcoinFor(p){
+  return Math.max(0, roundKcoin(Math.min(promoDiscountedPrice(p), state.kcoinBalance || 0)));
+}
+
+// Округление суммы KCoin до 0.01 — минимального шага списания.
+function roundKcoin(n){
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+// Номер чека фиксируем один раз на весь чекаут, чтобы он не "прыгал" при пересчёте KCoin.
+function checkoutId(p){
+  if(!p.checkoutReceiptId) p.checkoutReceiptId = genId();
+  return p.checkoutReceiptId;
+}
+
+function renderKcoinBox(p){
+  const box = document.getElementById('kcoinBox');
+  const avail = document.getElementById('kcoinAvail');
+  const toggle = document.getElementById('kcoinToggle');
+  const row = document.getElementById('kcoinAmountRow');
+  const input = document.getElementById('kcoinAmountInput');
+  const max = maxKcoinFor(p);
+
+  if(max <= 0){
+    box.style.display = 'none';
+    state.pendingKcoinToUse = 0;
+    return;
+  }
+
+  box.style.display = 'block';
+  avail.textContent = fmtNum(state.kcoinBalance);
+
+  // По умолчанию KCoin не списываем — галочка выключена, пока пользователь сам её не включит.
+  if(state.pendingKcoinToUse == null){
+    state.pendingKcoinToUse = 0;
+  }
+  state.pendingKcoinToUse = Math.max(0, Math.min(state.pendingKcoinToUse, max));
+
+  toggle.checked = state.pendingKcoinToUse > 0;
+  row.style.display = toggle.checked ? 'flex' : 'none';
+  input.max = max;
+  input.min = 0;
+  input.value = state.pendingKcoinToUse;
+
+  const updateAndRerender = () => {
+    document.getElementById('checkoutReceipt').innerHTML = receiptHTML(p, checkoutId(p), false);
+    updateConfirmButton(p);
+  };
+
+  toggle.onchange = () => {
+    if(toggle.checked){
+      state.pendingKcoinToUse = state.pendingKcoinToUse > 0 ? state.pendingKcoinToUse : max;
+      row.style.display = 'flex';
+    } else {
+      state.pendingKcoinToUse = 0;
+      row.style.display = 'none';
+    }
+    input.value = state.pendingKcoinToUse;
+    updateAndRerender();
+  };
+
+  input.oninput = () => {
+    let v = roundKcoin(Number(input.value) || 0);
+    v = Math.max(0, Math.min(v, max));
+    state.pendingKcoinToUse = v;
+    updateAndRerender();
+  };
+
+  document.getElementById('kcoinMinus').onclick = () => {
+    state.pendingKcoinToUse = Math.max(0, roundKcoin((state.pendingKcoinToUse||0) - 0.01));
+    input.value = state.pendingKcoinToUse;
+    toggle.checked = state.pendingKcoinToUse > 0;
+    updateAndRerender();
+  };
+  document.getElementById('kcoinPlus').onclick = () => {
+    state.pendingKcoinToUse = Math.min(max, roundKcoin((state.pendingKcoinToUse||0) + 0.01));
+    input.value = state.pendingKcoinToUse;
+    toggle.checked = state.pendingKcoinToUse > 0;
+    updateAndRerender();
+  };
+  document.getElementById('kcoinMaxBtn').onclick = () => {
+    state.pendingKcoinToUse = max;
+    input.value = max;
+    toggle.checked = true;
+    updateAndRerender();
+  };
+}
+
+function updateConfirmButton(p){
+  const btn = document.getElementById('checkoutConfirmBtn');
+  const priceAfterPromo = promoDiscountedPrice(p);
+  const kcoinUsed = Math.max(0, Math.min(state.pendingKcoinToUse||0, priceAfterPromo, state.kcoinBalance));
+  const rubDue = Math.max(0, priceAfterPromo - kcoinUsed);
+  if(state.balance < rubDue){
+    btn.textContent = 'Недостаточно средств — пополнить';
+    btn.onclick = () => openTopup();
+  } else {
+    btn.textContent = 'Подтвердить и оплатить';
+    btn.onclick = confirmPurchase;
+  }
+}
+
+function renderCheckoutReceipt(p){
+  state.pendingKcoinToUse = null; // сбрасываем при заходе на новый чек, дефолт выставит renderKcoinBox
+  state.appliedPromo = null; // промокод не переносится между разными покупками
+  document.getElementById('checkoutReceipt').innerHTML = receiptHTML(p, checkoutId(p), false);
+  renderPromoBox(p);
+  renderKcoinBox(p);
+  updateConfirmButton(p);
+}
+
+// Полный пересчёт чека + блока KCoin + кнопки подтверждения после того, как
+// применили/убрали промокод или изменили сумму KCoin к списанию.
+function rerenderCheckout(p){
+  document.getElementById('checkoutReceipt').innerHTML = receiptHTML(p, checkoutId(p), false);
+  renderKcoinBox(p);
+  updateConfirmButton(p);
+}
+
+function renderPromoBox(p){
+  const input = document.getElementById('checkoutPromoInput');
+  const applyBtn = document.getElementById('promoApplyBtn');
+  const rowInput = document.getElementById('promoRowInput');
+  const appliedBox = document.getElementById('promoApplied');
+  const appliedText = document.getElementById('promoAppliedText');
+  const removeBtn = document.getElementById('promoRemoveBtn');
+
+  input.value = '';
+  let errorEl = document.getElementById('promoError');
+  if(errorEl) errorEl.remove();
+  rowInput.style.display = 'flex';
+  appliedBox.style.display = 'none';
+
+  applyBtn.onclick = () => applyCheckoutPromoCode(p);
+  input.onkeydown = (e) => { if(e.key === 'Enter') applyCheckoutPromoCode(p); };
+
+  removeBtn.onclick = () => {
+    state.appliedPromo = null;
+    renderPromoBox(p);
+    rerenderCheckout(p);
+  };
+
+  if(state.appliedPromo){
+    rowInput.style.display = 'none';
+    appliedBox.style.display = 'flex';
+    appliedText.textContent = `✓ Промокод ${state.appliedPromo.code} применён — скидка ${state.appliedPromo.discountPercent}%`;
+  }
+}
+
+function showPromoError(msg){
+  let errorEl = document.getElementById('promoError');
+  if(!errorEl){
+    errorEl = document.createElement('div');
+    errorEl.id = 'promoError';
+    errorEl.className = 'promo-error';
+    document.getElementById('promoBox').appendChild(errorEl);
+  }
+  errorEl.textContent = msg;
+}
+
+async function applyCheckoutPromoCode(p){
+  const input = document.getElementById('checkoutPromoInput');
+  const code = input.value.trim();
+  if(!code){ showPromoError('Введите промокод'); return; }
+
+  const initData = await waitForTelegramInitData();
+  if(!initData){
+    showPromoError('Откройте приложение через Telegram-бота');
+    return;
+  }
+
+  const btn = document.getElementById('promoApplyBtn');
+  const prevText = btn.textContent;
+  btn.textContent = '...';
+  btn.classList.add('disabled');
+
+  let errorEl = document.getElementById('promoError');
+  if(errorEl) errorEl.remove();
+
+  try {
+    const { data, error } = await invokeFast('validate-promo', {
+      body: { init_data: initData, code }
+    });
+
+    if(error || !data?.valid){
+      showPromoError(data?.message || 'Промокод недействителен');
+      return;
+    }
+
+    state.appliedPromo = { code: (data.code || code).toUpperCase(), discountPercent: Number(data.discount_percent) };
+    renderPromoBox(p);
+    rerenderCheckout(p);
+  } catch(e){
+    console.error('validate-promo error:', e);
+    showPromoError('Не удалось проверить промокод. Попробуйте ещё раз');
+  } finally {
+    btn.textContent = prevText;
+    btn.classList.remove('disabled');
+  }
+}
+
+async function confirmPurchase(){
+  if(kg.busy)return;
+  kg.busy=true;
+  try{await kgConfirm()}finally{kg.busy=false}
+}
+async function kgConfirm(){
+  const p = state.pendingPurchase;
+  if(!p) return;
+
+  const btn = document.getElementById('checkoutConfirmBtn');
+  const prevText = btn.textContent;
+  btn.textContent = 'Обрабатываем...';
+  btn.classList.add('disabled');
+
+  const initData = await waitForTelegramInitData();
+  if(!initData){
+    showToast('Откройте приложение через Telegram-бота');
+    btn.textContent = prevText;
+    btn.classList.remove('disabled');
+    return;
+  }
+
+  const kcoinToUse = Math.max(0, Math.min(roundKcoin(state.pendingKcoinToUse||0), roundKcoin(promoDiscountedPrice(p)), roundKcoin(state.kcoinBalance||0)));
+  const promoCode = state.appliedPromo?.code || null;
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('create-order', {
+      body: {
+        gift: !!p.gift,
+        init_data: initData,
+        product_id: p.product_id,
+        qty: p.qty,
+        plan_index: p.plan_index,
+        variant_index: p.variant_index,
+        offer_provider: p.offer_provider,
+        listing_id: p.listing_id,
+        quoted_price: p.quoted_price,
+        recipient: p.recipient,
+        recipient2: p.recipient2,
+        kcoin_to_use: kcoinToUse,
+        promo_code: promoCode
+      },
+      region: 'eu-central-1'   // запускаем функцию рядом с базой (Франкфурт)
+    });
+
+    if(error || data?.error){
+      let code = data?.error;
+      // supabase-js при ответе не-2xx отдаёт data = null, а тело лежит в error.context
+      if(!code && error && error.context && typeof error.context.json === 'function'){
+        try { code = (await error.context.json())?.error; } catch(_){}
+      }
+      console.error('create-order failed:', code, error);
+      if(code !== 'insufficient_funds') logClientError('order_failed', String(code || (error && error.message) || 'unknown'));
+      const messages = {
+        gift_unavailable: 'Проверьте @username. Получатель должен открыть бота и обновить профиль. Дарить себе нельзя.',
+        insufficient_funds: 'Недостаточно средств',
+        offer_unavailable: 'Выбранное предложение больше недоступно, выберите другое',
+        price_changed: 'Цена предложения изменилась, откройте товар заново',
+        unauthorized: 'Не удалось подтвердить пользователя Telegram',
+        invalid_params: 'Некорректные данные заказа',
+        profile_not_found: 'Профиль не найден',
+        invalid_promo: 'Промокод недействителен или уже использован',
+        banned: 'Аккаунт заблокирован. Обратитесь в поддержку',
+        recipient_banned: 'Заказ для этого получателя невозможен',
+        not_subscribed: 'Подпишитесь на наш канал, чтобы оформить заказ'
+      };
+      showToast(messages[code] || 'Не удалось оформить заказ. Попробуйте ещё раз');
+      return;
+    }
+
+    // Баланс и KCoin теперь берём из ответа сервера, а не считаем сами —
+    // это единственный источник правды.
+    state.balance = Number(data.balance);
+    state.kcoinBalance = Number(data.kcoin_balance);
+    renderBalance();
+
+    const id = data.order_id;
+    const kcoinUsedFinal = Number(data.kcoin_used || 0);
+    const cashbackFinal = Number(data.cashback || 0);
+    p.kcoinUsedFinal = kcoinUsedFinal; // сколько реально списал сервер — источник правды для чека
+    // Итоговая цена/промокод — берём из ответа сервера, если он их прислал
+    // (после обновления create-order), иначе показываем то, что посчитали
+    // на клиенте, чтобы чек не сломался, пока функция ещё не обновлена.
+    p.priceAfterPromoFinal = data.price != null ? Number(data.price) : promoDiscountedPrice(p);
+    p.promoCodeFinal = data.promo_code || promoCode || null;
+    p.promoDiscountPercentFinal = data.promo_discount_percent != null ? Number(data.promo_discount_percent) : state.appliedPromo?.discountPercent || null;
+    state.pendingKcoinToUse = 0;
+    state.appliedPromo = null;
+    state.orders.unshift({
+      id, gift:!!data.gift, processingMinutes:Number(data.processing_minutes)||kgEta(p.product_id), cat:p.cat, productId:p.product_id || null, glyph:p.glyph, title:p.title, recipient:p.recipient,
+      recipient2:p.recipient2, field2Label:p.field2Label,
+      price:p.priceAfterPromoFinal, kcoinUsed:kcoinUsedFinal, cashback:cashbackFinal,
+      status:'processing', reviewDismissed:false, createdAt:new Date().toISOString(), date:fmtDate(),
+      variantIndex:p.variant_index ?? null
+    });
+    const newOrder = state.orders[0];
+    // Настоящее состояние (в т.ч. статус/возврат) подтянется из Supabase
+    // при следующем открытии вкладки «Заказы» — форсируем перезапрос.
+    state.ordersLoaded = false;
+
+    const successReceipt = document.getElementById('successReceipt');
+    successReceipt.innerHTML = receiptHTML(p, id, true) + repeatCardHtml(newOrder);
+    successReceipt.querySelector('.repeat-card')?.addEventListener('click', () => {
+      goTab('catalog'); // чтобы «Назад» вело в каталог, а не на экран успеха
+      repeatOrder(newOrder);
+    });
+    state.navStack = ['catalog','success'];
+    state.itemDetailStack = [];
+    state.categoryStack = [];
+    kgBy('kgSuccess').textContent=(data.moderation==='pending'?'Заказ на проверке. Срок может увеличиться.':(data.gift?'Подарок в обработке. ':'Заказ принят. ')+'Обычно до '+fmtEtaMinutes(newOrder.processingMinutes)+'.')+' Чек в разделе «Заказы».';
+    kgCelebrate(cashbackFinal);
+    showView('success', {sub:true, title:'Готово'});
+    renderReviewBanner();
+
+    const boughtGuide = GUIDES.some(g => g.productId && g.productId === p.product_id);
+    if(boughtGuide && data.moderation !== 'pending'){
+      showToast('Инструкция придёт в чат с ботом в течение минуты');
+    } else if(data.moderation === 'pending'){
+      showToast('Заказ отправлен на проверку модератору — выдача может занять больше времени');
+
+    }
+
+  } catch(e){
+    console.error('create-order error:', e);
+    logClientError('order_exception', e);
+    showToast('Не удалось оформить заказ. Попробуйте ещё раз');
+  } finally {
+    btn.textContent = prevText;
+    btn.classList.remove('disabled');
+  }
+}
+

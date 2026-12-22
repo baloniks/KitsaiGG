@@ -1,0 +1,176 @@
+/* ---------------- CONSENT CHECKBOX (согласие с описанием / отсутствием возврата) ---------------- */
+function consentText(title, hasDescription){
+  return hasDescription
+    ? `Я ознакомился с выбранным способом доставки «${title}» и его описанием. Понимаю, что после оплаты возврат средств невозможен.`
+    : `Я ознакомился с условиями покупки «${title}». Понимаю, что после оплаты возврат средств невозможен.`;
+}
+
+// Настраивает чекбокс согласия под конкретный товар: подставляет текст,
+// сбрасывает отметку при каждом открытии и вешает пересчёт кнопки при клике.
+// customText — значение поля consent_text из таблицы products; если задано,
+// используется как есть (плейсхолдер {title} подставляется автоматически),
+// иначе текст собирается по стандартному шаблону.
+function setupConsent(prefix, title, hasDescription, onChange, customText){
+  const text = customText && customText.trim()
+    ? customText.replace(/\{title\}/g, title)
+    : consentText(title, hasDescription);
+  document.getElementById(prefix + 'ConsentText').textContent = text;
+  const checkbox = document.getElementById(prefix + 'Consent');
+  checkbox.checked = false;
+  checkbox.onchange = onChange;
+  // Блок согласия скрыт, пока пользователь не начал что-то вводить в поля
+  // этого товара (юзернейм/количество) — см. revealConsent/initConsentReveal ниже.
+  const wrap = document.getElementById(prefix + 'ConsentWrap');
+  if(wrap) wrap.style.display = 'none';
+}
+
+// Показывает блок согласия для указанного префикса ('rate' | 'premium' | 'item'),
+// как только пользователь начал вводить что-то в одно из полей этого товара.
+function revealConsent(prefix){
+  const wrap = document.getElementById(prefix + 'ConsentWrap');
+  if(wrap) wrap.style.display = '';
+}
+
+// Вешает разовые обработчики на текстовые/числовые поля указанных префиксов —
+// при первом же вводе символа показывается соответствующий блок согласия.
+function initConsentReveal(){
+  // rateUsername2/premiumUsername2/itemUsername2 больше не фиксированные —
+  // сколько их и есть ли они вообще, зависит от товара (см. fields2 /
+  // renderExtraFields2 ниже), поэтому слушатель на них вешается прямо там,
+  // в момент создания полей, а не здесь по фиксированному списку id.
+  const fieldsByPrefix = {
+    rate: ['rateCustomInput', 'rateUsername'],
+    premium: ['premiumUsername'],
+    item: ['itemUsername']
+  };
+  Object.keys(fieldsByPrefix).forEach(prefix => {
+    fieldsByPrefix[prefix].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('input', () => revealConsent(prefix));
+    });
+  });
+}
+
+// Строит N доп. полей получателя (label+input) внутри контейнера
+// containerId, по массиву fields (см. parseExtraFields2 — {label,
+// placeholder, formats}). Инпуты получают id вида `${prefix}Username2_0`,
+// `${prefix}Username2_1` и т.д. — по порядку, в том же порядке, в каком
+// строки перечислены в field_label_2 у товара. Если полей 0 — контейнер
+// просто остаётся пустым (никаких лишних отступов, т.к. у самого
+// контейнера нет класса field — margin даёт только каждое созданное поле).
+function renderExtraFields2(containerId, prefix, fields){
+  const container = document.getElementById(containerId);
+  if(!container) return;
+  container.innerHTML = '';
+  fields.forEach((f, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    const label = document.createElement('label');
+    label.textContent = f.label;
+    wrap.appendChild(label);
+
+    if(f.type === 'select'){
+      // Кастомный выпадающий список (см. .kg-select в CSS) — выбранное
+      // значение хранится в data-value на самом контейнере, а не в input,
+      // поэтому collectExtraFields2 читает его именно оттуда.
+      const sel = document.createElement('div');
+      sel.className = 'kg-select';
+      sel.id = prefix + 'Field2Select_' + i;
+      sel.dataset.value = '';
+      sel.innerHTML =
+        '<button type="button" class="kg-select-trigger">' +
+          '<span class="kg-select-value kg-select-placeholder">' + escapeHtml(f.placeholder) + '</span>' +
+          '<span class="kg-select-chevron">⌄</span>' +
+        '</button>' +
+        '<div class="kg-select-list" hidden>' +
+          f.options.map(o => '<div class="kg-select-option" data-value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</div>').join('') +
+        '</div>';
+      wrap.appendChild(sel);
+
+      const trigger = sel.querySelector('.kg-select-trigger');
+      const list = sel.querySelector('.kg-select-list');
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAllKgSelects(sel);
+        const willOpen = !sel.classList.contains('open');
+        sel.classList.toggle('open', willOpen);
+        list.hidden = !willOpen;
+      });
+      sel.querySelectorAll('.kg-select-option').forEach(opt => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sel.dataset.value = opt.dataset.value;
+          sel.querySelectorAll('.kg-select-option').forEach(o => o.classList.toggle('selected', o === opt));
+          const valueEl = sel.querySelector('.kg-select-value');
+          valueEl.textContent = opt.dataset.value;
+          valueEl.classList.remove('kg-select-placeholder');
+          sel.classList.remove('open');
+          list.hidden = true;
+          revealConsent(prefix);
+        });
+      });
+    } else {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.id = prefix + 'Username2_' + i;
+      input.placeholder = f.placeholder || '';
+      input.addEventListener('input', () => revealConsent(prefix));
+      wrap.appendChild(input);
+    }
+    container.appendChild(wrap);
+  });
+}
+
+// Собирает и валидирует значения полей, созданных renderExtraFields2.
+// Возвращает { ok:true, joined:'знач1\nзнач2\n...' } или { ok:false, msg }.
+// joined — то, что уходит в recipient2 (склеено переносом строки, в том же
+// порядке, что и подписи в field_label_2 — так бэкенд разбирает обратно).
+function collectExtraFields2(prefix, fields){
+  if(!fields.length) return { ok:true, joined:null };
+  const values = [];
+  for(let i=0; i<fields.length; i++){
+    const f = fields[i];
+    if(f.type === 'select'){
+      const sel = document.getElementById(prefix + 'Field2Select_' + i);
+      const val = sel ? sel.dataset.value : '';
+      if(!val){ return { ok:false, msg:'Выберите «' + f.label + '»' }; }
+      values.push(val);
+      continue;
+    }
+    const el = document.getElementById(prefix + 'Username2_' + i);
+    const val = el ? el.value.trim() : '';
+    if(!val){ return { ok:false, msg:'Заполните поле «' + f.label + '»' }; }
+    const check = checkRecipientFormat(val, f.formats);
+    if(!check.ok){ return { ok:false, msg:check.msg }; }
+    values.push(val);
+  }
+  return { ok:true, joined: values.join('\n') };
+}
+
+// Склеенные подписи доп. полей для сохранения в заказе (field2Label) — те же
+// строки, что были в field_label_2 у товара, в том же порядке, что и
+// значения из collectExtraFields2 (recipient2). Бэкенд трактует их как
+// пары по индексу строки.
+function fields2LabelJoined(fields){
+  return fields.map(f => f.label).join('\n');
+}
+
+// Строки чека/уведомления для доп. полей — каждая пара label/значение своей
+// строкой. recipient2 и field2Label — оба склеены переносом строки, в одном
+// порядке (см. fields2LabelJoined/collectExtraFields2 выше).
+function extraFieldRowsHtml(recipient2, field2Label){
+  if(!recipient2) return '';
+  const labels = String(field2Label || '').split('\n').map(s => s.trim());
+  const values = String(recipient2).split('\n');
+  return values.map((v, i) => `<div class="receipt-row"><span>${labels[i] || 'Доп. поле'}</span><span class="fill"></span><span class="value">${v}</span></div>`).join('');
+}
+
+// То же самое, но в одну компактную строку через " · " — для карточки
+// заказа в списке (там и так ellipsis подрежет, если не влезет).
+function extraFieldSummaryLine(recipient2, field2Label){
+  if(!recipient2) return '';
+  const labels = String(field2Label || '').split('\n').map(s => s.trim());
+  const values = String(recipient2).split('\n');
+  return values.map((v, i) => (labels[i] || 'Доп. поле') + ': ' + v).join(' · ');
+}
+

@@ -1,0 +1,105 @@
+  /* ---------- Вход на сайт (вне Telegram) ---------- */
+  .auth-chip{
+    display:none; align-items:center; gap:6px; padding:8px 14px; border:0; border-radius:14px;
+    background:var(--grad-brand); color:#fff; font-family:var(--font-body); font-weight:600; font-size:13px; cursor:pointer;
+  }
+  .auth-chip.show{display:inline-flex;}
+  .topbar-right{display:flex; align-items:center; gap:8px;}
+  .auth-overlay{
+    position:fixed; inset:0; z-index:210; display:none; align-items:center; justify-content:center; padding:20px;
+    background:rgba(5,6,10,.78); backdrop-filter:blur(6px);
+  }
+  .auth-overlay.show{display:flex; animation:subFade .25s ease;}
+  .auth-card{
+    position:relative; width:100%; max-width:360px; padding:24px 20px 18px; border-radius:24px;
+    background:linear-gradient(160deg, rgba(24,68,192,.25), var(--surface) 60%);
+    border:1px solid rgba(24,68,192,.35); box-shadow:var(--shadow-lift);
+  }
+  .auth-close{position:absolute; top:10px; right:14px; background:none; border:0; color:var(--text-muted); font-size:20px; cursor:pointer;}
+  .auth-card h2{font-family:var(--font-display); font-size:20px; font-weight:600; text-align:center;}
+  .auth-card .auth-sub{font-size:12.5px; color:var(--text-muted); text-align:center; margin:6px 0 16px; line-height:1.45;}
+  .auth-btn{
+    display:block; width:100%; padding:13px; border:0; border-radius:14px; background:var(--grad-brand); color:#fff;
+    font-family:var(--font-body); font-weight:600; font-size:14.5px; cursor:pointer; text-align:center; text-decoration:none;
+  }
+  .auth-btn:active{transform:scale(.98);}
+  .auth-btn[disabled], .auth-btn.disabled{background:var(--surface-3); color:var(--text-faint); pointer-events:none;}
+  .auth-btn.ghost{background:var(--surface-2); border:1px solid var(--border); color:var(--text);}
+  .auth-or{display:flex; align-items:center; gap:10px; color:var(--text-faint); font-size:12px; margin:14px 0;}
+  .auth-or::before, .auth-or::after{content:''; flex:1; height:1px; background:var(--border);}
+  .auth-input{
+    width:100%; box-sizing:border-box; padding:13px 14px; margin-bottom:10px; border-radius:14px;
+    border:1px solid var(--border); background:var(--surface-2); color:var(--text);
+    font-family:var(--font-body); font-size:15px; outline:none;
+  }
+  .auth-input:focus{border-color:var(--accent-2);}
+  .auth-err{min-height:16px; margin:2px 0 8px; font-size:12.5px; color:var(--danger); text-align:center;}
+  .auth-hint{font-size:12px; color:var(--text-muted); text-align:center; margin-top:10px; line-height:1.4;}
+  .auth-step{display:none;} .auth-step.show{display:block;}
+  .auth-acc{font-size:13px; color:var(--text-muted); text-align:center; margin:8px 0 16px; word-break:break-all;}
+
+  /* ---------- Гость в профиле: приглашение войти ---------- */
+  .guest-card{
+    display:none; position:relative; overflow:hidden; margin:2px 0 18px; padding:20px 18px 18px;
+    border-radius:22px; border:1px solid rgba(24,68,192,.35);
+    background:
+      radial-gradient(120% 120% at 0% 0%, rgba(96,146,250,.22), transparent 60%),
+      linear-gradient(160deg, rgba(24,68,192,.22), var(--surface) 65%);
+    box-shadow:var(--shadow-card);
+  }
+  .guest-card.show{display:block;}
+  .guest-top{display:flex; align-items:center; gap:14px;}
+  .guest-ava{
+    flex:none; width:56px; height:56px; border-radius:18px; background:var(--grad-brand);
+    display:flex; align-items:center; justify-content:center; box-shadow:0 6px 20px rgba(24,68,192,.45);
+  }
+  .guest-ava svg{width:28px; height:28px; stroke:#fff; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+  .guest-card h3{font-family:var(--font-display); font-size:17px; font-weight:600; line-height:1.25;}
+  .guest-card p{font-size:12.5px; color:var(--text-muted); margin-top:3px; line-height:1.4;}
+  .guest-perks{display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 14px;}
+  .guest-perks span{
+    font-size:11.5px; color:var(--text-muted); padding:5px 10px; border-radius:999px;
+    background:rgba(255,255,255,.04); border:1px solid var(--border);
+  }
+  .guest-actions{display:flex; gap:8px;}
+  .guest-actions .auth-btn{flex:1; display:flex; align-items:center; justify-content:center; gap:7px; padding:12px 10px; font-size:14px;}
+  .guest-actions .auth-btn svg{width:16px; height:16px; fill:currentColor;}
+  .profile-logout{
+    margin-left:auto; padding:8px 12px; border-radius:12px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--text-muted); font-family:var(--font-body); font-size:12px; cursor:pointer;
+  }
+
+  ::-webkit-scrollbar{display:none;}
+
+  /* ---------- Приглашение подписаться на канал (первый заход) ---------- */
+  .sub-overlay{
+    position:fixed; inset:0; z-index:200; display:none;
+    align-items:center; justify-content:center; padding:20px;
+    background:rgba(5,6,10,.78); backdrop-filter:blur(6px);
+  }
+  .sub-overlay.show{display:flex; animation:subFade .25s ease;}
+  @keyframes subFade{from{opacity:0}to{opacity:1}}
+  .sub-card{
+    width:100%; max-width:340px; text-align:center; padding:28px 22px 18px;
+    border-radius:24px; background:linear-gradient(160deg, rgba(24,68,192,.25), var(--surface) 60%);
+    border:1px solid rgba(24,68,192,.35); box-shadow:var(--shadow-lift);
+  }
+  .sub-icon{
+    width:64px; height:64px; margin:0 auto 14px; border-radius:50%;
+    background:var(--grad-brand); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 20px rgba(24,68,192,.5);
+  }
+  .sub-icon svg{width:30px; height:30px; fill:#fff;}
+  .sub-card h2{font-family:var(--font-display); font-size:20px; font-weight:600; line-height:1.25;}
+  .sub-card p{font-size:13px; color:var(--text-muted); margin-top:8px; line-height:1.45;}
+  .sub-btn{
+    display:block; width:100%; margin-top:20px; padding:14px; border:0; border-radius:14px;
+    background:var(--grad-brand); color:#fff; font-family:var(--font-body); font-weight:600; font-size:15px;
+    cursor:pointer; transition:transform .12s;
+  }
+  .sub-btn:active{transform:scale(.97);}
+  .sub-skip{
+    display:block; width:100%; margin-top:6px; padding:12px; border:0; background:none;
+    color:var(--text-faint); font-family:var(--font-body); font-size:13px; cursor:pointer;
+  }
+

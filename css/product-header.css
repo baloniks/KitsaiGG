@@ -1,0 +1,9 @@
+#subHeader{align-items:center;justify-content:flex-start;text-align:left;flex-shrink:0}
+#subHeaderTitle{min-width:0;line-height:1.24;overflow-wrap:anywhere;text-align:left}
+#btnBack{padding:0;line-height:0;display:grid;place-items:center}
+#btnBack svg{width:22px;height:22px}
+@media(min-width:860px){
+ html.web #subHeader.product-header{max-width:var(--product-width);margin-inline:auto;padding:26px 0 0;gap:14px}
+ html.web #webTgLink{padding:0;width:44px;min-width:44px;height:44px;justify-content:center;align-items:center;line-height:0;flex:none}
+ html.web #webTgLink svg{width:24px;height:24px;display:block;overflow:visible}
+}
