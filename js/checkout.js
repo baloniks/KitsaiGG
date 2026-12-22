@@ -116,12 +116,19 @@ function attemptBuy(type){
   pushView('checkout', {sub:true, title:'Подтверждение'});
 }
 
+// Считаем в копейках, чтобы при точном балансе не возникал дробный долг.
+function checkoutAmounts(p, stamped = false){
+  const price = stamped ? (p.priceAfterPromoFinal ?? p.price) : promoDiscountedPrice(p);
+  const kcoinUsed = stamped ? (p.kcoinUsedFinal ?? 0)
+    : Math.max(0, Math.min(roundKcoin(state.pendingKcoinToUse), maxKcoinFor(p)));
+  const due = Math.max(0, Math.round(price * 100) - Math.round(kcoinUsed * 100));
+  const remaining = Math.round(state.balance * 100) - due;
+  return { kcoinUsed, rubDue: due / 100, balanceAfter: remaining / 100 };
+}
+
 function receiptHTML(p, id, stamped){
-  const priceAfterPromo = stamped ? (p.priceAfterPromoFinal ?? p.price) : promoDiscountedPrice(p);
-  const kcoinUsed = stamped ? (p.kcoinUsedFinal ?? 0) : Math.max(0, Math.min(state.pendingKcoinToUse||0, priceAfterPromo, state.kcoinBalance));
-  const rubDue = Math.max(0, priceAfterPromo - kcoinUsed);
+  const { kcoinUsed, rubDue, balanceAfter } = checkoutAmounts(p, stamped);
   const balanceBefore = state.balance;
-  const balanceAfter = balanceBefore - rubDue;
   const promoLabel = stamped ? p.promoCodeFinal : state.appliedPromo?.code;
   const promoPercent = stamped ? p.promoDiscountPercentFinal : state.appliedPromo?.discountPercent;
   return `
@@ -258,10 +265,7 @@ function renderKcoinBox(p){
 
 function updateConfirmButton(p){
   const btn = document.getElementById('checkoutConfirmBtn');
-  const priceAfterPromo = promoDiscountedPrice(p);
-  const kcoinUsed = Math.max(0, Math.min(state.pendingKcoinToUse||0, priceAfterPromo, state.kcoinBalance));
-  const rubDue = Math.max(0, priceAfterPromo - kcoinUsed);
-  if(state.balance < rubDue){
+  if(checkoutAmounts(p).balanceAfter < 0){
     btn.textContent = 'Недостаточно средств — пополнить';
     btn.onclick = () => openTopup();
   } else {
@@ -391,7 +395,7 @@ async function kgConfirm(){
     return;
   }
 
-  const kcoinToUse = Math.max(0, Math.min(roundKcoin(state.pendingKcoinToUse||0), roundKcoin(promoDiscountedPrice(p)), roundKcoin(state.kcoinBalance||0)));
+  const kcoinToUse = checkoutAmounts(p).kcoinUsed;
   const promoCode = state.appliedPromo?.code || null;
 
   try {
