@@ -24,23 +24,10 @@ function rateMaxQty(cfg){
   return m;
 }
 // «Нет в наличии» в ленте: у всех номиналов нет стандартного остатка и нет альтернативных предложений.
-// Альтернативные предложения проверяем (через market_offers_public) только у товаров, где стандартный остаток уже нулевой.
-let ALT_OFFERS = {};   // product_id -> { variant_index: [предложения] }
 function listItemAllStdOut(item){
   if(!item) return false;
   if(item.variants && item.variants.length) return item.variants.every((v, i) => isOutOfStock(item.stockInfo, i));
   return isOutOfStock(item.stockInfo, 0);
-}
-async function loadAltAvail(){
-  ALT_OFFERS = {};
-  if(!supabaseClient) return;
-  await prefetchAllOffers();   // все предложения грузятся один раз при запуске, карточки потом открываются мгновенно
-  Object.keys(LIST_CONFIG).forEach(k => (LIST_CONFIG[k].items || []).forEach(it => {
-    if(it.id && listItemAllStdOut(it)){ const m = peekOfferMap(it.id); if(m) ALT_OFFERS[it.id] = m; }
-  }));
-  Object.keys(MORE_ITEM_CONFIG).forEach(k => {
-    if(moreItemAllStdOut(MORE_ITEM_CONFIG[k])){ const m = peekOfferMap(k); if(m) ALT_OFFERS[k] = m; }
-  });
 }
 // У всех тарифов стандартный остаток нулевой (альтернативных предложений здесь не учитываем).
 function moreItemAllStdOut(cfg){
@@ -48,7 +35,7 @@ function moreItemAllStdOut(cfg){
 }
 // Есть ли у какого-нибудь из n номиналов предложение другого поставщика. null — данных о предложениях нет.
 function anyAltOffer(id, n){
-  const offers = peekOfferMap(id) || ALT_OFFERS[id];
+  const offers = catalogOfferMap(id);
   if(!offers) return null;
   for(let i = 0; i < n; i++){ if((offers[i] || []).length) return true; }
   return false;
@@ -168,7 +155,7 @@ async function loadProductsInner(){
   }
   await extrasPromise;
   renderCatalogView();          // услуги и инструкции показываем сразу после загрузки…
-  await loadAltAvail();         // …а предложения поставщиков (до 3 с) дорисуем следом
+  if(supabaseClient) await prefetchCatalogOffers();         // …а предложения поставщиков (до 3 с) дорисуем следом
   renderCatalogView();
 }
 // Каталог пуст из-за сети: повторяем в фоне и сразу, когда вернулась связь
@@ -232,7 +219,7 @@ function rateForQtyRub(cfg, qty){
 // Минимальная цена по номиналам. Если в variants цены нет, берём самое дешёвое
 // предложение поставщика для этого номинала (из кэша market_offers_public).
 function minVariantPrice(productId, variants){
-  const offers = peekOfferMap(productId) || {};
+  const offers = catalogOfferMap(productId) || {};
   const prices = variants.map((v, i) => {
     const own = variantPrice(v);
     if(own > 0) return own;
