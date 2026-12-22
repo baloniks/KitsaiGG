@@ -48,7 +48,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=60e0f0d03ceba609">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=fe759d55c13529f6">
 </head>
 <body>
 <div class="phone">
@@ -153,6 +153,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="filter-row" id="subcategoryRow" style="display:none;"></div>
 
       <div class="section-label" id="catalogSectionLabel" style="margin-top:0;display:none;">Каталог</div>
+      <p class="catalog-connection" id="catalogConnection" role="status" hidden></p>
       <div id="catalogList"></div>
 
       <div class="empty-state" id="catalogEmpty" style="display:none;">
@@ -417,6 +418,11 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <h1>Мои заказы</h1>
         <p>История покупок и чеки</p>
       </div>
+      <section id="orderRecovery" class="order-recovery" aria-labelledby="orderRecoveryTitle" hidden>
+        <div><strong id="orderRecoveryTitle">Заказ ожидает проверки</strong>
+          <p id="orderRecoveryMessage" role="status">Ответ об оплате не получен. Можно проверить статус без новой покупки.</p></div>
+        <button id="orderRecoveryBtn" type="button">Проверить статус</button>
+      </section>
       <div class="filter-row" id="ordersFilterRow">
         <div class="filter-pill active" data-f="all"><span class="pill-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l1.9 5 5.1 1.9-5.1 1.9-1.9 5-1.9-5L3 10.4l5.1-1.9z"/><path d="M18.5 15l.8 2.1 2.2.9-2.2.9-.8 2.1-.8-2.1-2.2-.9 2.2-.9z"/></svg></span><span>Все</span></div>
         <div class="filter-pill" data-f="services"><span class="pill-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><span>Сервисы</span></div>
@@ -1085,7 +1091,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=8fef8533221bc2f4"></script>
+<script defer src="./bundles/shop.min.js?v=897645f62a5000e9"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

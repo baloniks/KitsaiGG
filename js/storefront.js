@@ -61,13 +61,14 @@ function kgShelf(){
  const markup='<div class="kgTabs">'+groups.map(([title])=>'<button type="button" aria-pressed="'+(title===active)+'">'+title+'</button>').join('')+'</div><div class="kgStrip">'+shown.map((e,i)=>{
   const pct=kgDiscount(e), stars=kgRating(kgId(e));
   const tag=active==='Акции'?(catalogItemSale(e)?'−':'до −')+pct+'%':active==='Популярное'?'№ '+(i+1):'';
-  return '<button class="kgTile" type="button">'+tileHtml(e.glyph,e.imageUrl,['blue','green','gold'][i%3],40)+(tag?'<em>'+tag+'</em>':'')+'<b>'+escapeHtml(e.title)+'</b><span>'+escapeHtml(catalogItemPriceLabel(e))+'</span>'+(stars?'<small>'+stars.split(' ·')[0]+'</small>':'')+'</button>';
+  const href=catalogWebRouting()?catalogLink('product',kgId(e)):'';
+  return (href?'<a class="kgTile" href="'+escapeHtml(href)+'">':'<button class="kgTile" type="button">')+tileHtml(e.glyph,e.imageUrl,['blue','green','gold'][i%3],40)+(tag?'<em>'+tag+'</em>':'')+'<b>'+escapeHtml(e.title)+'</b><span>'+escapeHtml(catalogItemPriceLabel(e))+'</span>'+(stars?'<small>'+stars.split(' ·')[0]+'</small>':'')+(href?'</a>':'</button>');
  }).join('')+'</div>';
  const sig=JSON.stringify(shown.map(kgId))+markup;
  if(sig===kg.sig)return;
  kg.sig=sig;box.innerHTML=markup;
  box.querySelectorAll('.kgTabs button').forEach(b=>b.onclick=()=>{kg.tab=b.textContent;kgShelf()});
- box.querySelectorAll('.kgTile').forEach((b,i)=>b.onclick=()=>openCatalogItem(shown[i]));
+ box.querySelectorAll('.kgTile').forEach((b,i)=>b.onclick=e=>catalogEntryClick(e,b.getAttribute('href'),()=>openCatalogItem(shown[i])));
 }
 function kgProgress(){
  const box=kgBy('kgProgress'), l=kg.loyalty;

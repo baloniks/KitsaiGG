@@ -209,3 +209,8 @@
     .section-back, .filter-pill{transition:none;}
   }
 
+
+.order-recovery {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px;margin:0 0 14px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);}
+.order-recovery[hidden]{display:none}.order-recovery p{margin:4px 0 0;color:var(--text-muted);font-size:13px;}
+.order-recovery button{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer;}
+.order-recovery button:disabled{cursor:wait;}

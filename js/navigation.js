@@ -1,5 +1,6 @@
 /* ---------------- CORE ROUTING (VIEW MANAGEMENT) ---------------- */
 function showView(name, {sub=false, title=''} = {}){
+  catalogRouteBefore(name);
   closeStockSheet();
   const views = document.querySelectorAll('.view');
   views.forEach(v => v.classList.remove('active'));
@@ -40,6 +41,7 @@ function renderCategoryView(view, cat){
 }
 
 function goBack(){
+  if(catalogRouteGoBack())return;
   if (state.navStack.length > 1) {
     const leaving = state.navStack.pop();
     // Уходя с item-detail, снимаем этот товар со стека — иначе после

@@ -15,7 +15,7 @@ function renderListProduct(cat){
   const wrap = document.getElementById('listProductRows');
   wrap.innerHTML = `<div class="section-label" style="margin-top:0;">${cfg.title}</div>`;
   cfg.items.forEach(item => {
-    const row = document.createElement('div');
+    const row = catalogEntryControl('product',item.id,()=>openItemDetail(item));
     row.className = 'prod-row';
     row.innerHTML = `
       <div class="glyph">${glyphHtml(item.glyph, item.imageUrl)}</div>
@@ -23,7 +23,6 @@ function renderListProduct(cat){
       <div class="price">${renderPriceCell(listItemPriceLabel(item), listItemSale(item))}</div>
       <div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`;
     
-    row.addEventListener('click', () => openItemDetail(item));
     wrap.appendChild(row);
   });
 }

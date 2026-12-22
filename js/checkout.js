@@ -382,7 +382,7 @@ async function applyCheckoutPromoCode(p){
 async function confirmPurchase(){
   if(kg.busy)return;
   kg.busy=true;
-  try{await kgConfirm()}finally{kg.busy=false}
+  try{await kgConfirm()}finally{kg.busy=false;renderOrderRecovery();}
 }
 // Сохраняем только UUID попытки, без токена и данных получателя.
 function checkoutKey(){
@@ -421,6 +421,45 @@ async function checkoutRequest(body){
   } finally { clearTimeout(timer); }
 }
 
+// Status-only path: no fresh request_id, recipient, amount or product is sent.
+async function resolveSavedOrder(key,store,id,auth){
+  if(!key || !store || !id || !auth || checkoutKey()!==key || store.getItem(key)!==id)
+    throw new Error('unknown_status');
+  const {data,error}=await checkoutRequest({action:'resolve',request_id:id,init_data:auth});
+  if(error || !data || checkoutKey()!==key || store.getItem(key)!==id)throw new Error('unknown_status');
+  if(data.state==='closed'){
+    store.removeItem(key);showToast('Заказ не создан. Деньги не списаны.');return 'closed';
+  }
+  if(data.state!=='paid'||!data.order_id)throw new Error('unknown_status');
+  if(data.balance!=null && Number.isFinite(Number(data.balance)))state.balance=Number(data.balance);
+  if(data.kcoin_balance!=null && Number.isFinite(Number(data.kcoin_balance)))state.kcoinBalance=Number(data.kcoin_balance);
+  state.ordersLoaded=false;
+  store.removeItem(key);
+  renderBalance();showToast('Оплата прошла. Заказ в разделе «Заказы».');return 'paid';
+}
+async function checkOrderFromHistory(){
+  if(kg.busy)return;
+  const key=checkoutKey(), store=checkoutStore(key), id=store?.getItem(key);
+  if(!id){renderOrderRecovery();return;}
+  kg.busy=true;renderOrderRecovery();
+  try{
+    const auth=await waitForTelegramInitData();
+    const result=await resolveSavedOrder(key,store,id,auth);
+    if(result==='paid'){
+      if(state.pendingPurchase?._attemptId===id)state.pendingPurchase.checkoutPaid=true;
+      await loadOrders();
+    }
+  }catch(_){if(checkoutKey()===key)showToast('Статус пока неизвестен. Попробуйте позже: новая оплата не производится.');}
+  finally{kg.busy=false;renderOrderRecovery();}
+}
+function renderOrderRecovery(){
+  const box=document.getElementById('orderRecovery'), btn=document.getElementById('orderRecoveryBtn');
+  if(!box||!btn)return;
+  box.hidden=!checkoutPending();
+  btn.disabled=!!kg.busy;btn.textContent=kg.busy?'Проверяем…':'Проверить статус';btn.onclick=checkOrderFromHistory;
+}
+window.addEventListener('storage',e=>{if(!e.key || e.key===checkoutKey())renderOrderRecovery();});
+
 async function kgConfirm(){
   const p=state.pendingPurchase;
   if(!p || p.checkoutPaid) return;
@@ -433,23 +472,13 @@ async function kgConfirm(){
     if(store.getItem(key)===attemptId) store.removeItem(key);
   }
   async function resolveAttempt(){
-    btn.textContent='Проверяем статус заказа…';
-    const {data,error}=await checkoutRequest({action:'resolve',request_id:attemptId,init_data:initData});
-    if(error || !data || checkoutKey()!==key) throw new Error('unknown_status');
-    if(data.state==='closed'){
-      finish();
-      showToast('Заказ не создан. Деньги не списаны.');
-      return;
+    const result=await resolveSavedOrder(key, store, attemptId, initData);
+    if(result==='paid'){
+      // A saved attempt can be from a completely different basket after reload.
+      if(p._attemptId===attemptId)p.checkoutPaid=true;
+      else if(state.pendingPurchase===p)state.pendingPurchase=null; // no accidental second submit
+      goTab('orders');
     }
-    if(data.state!=='paid' || !data.order_id) throw new Error('unknown_status');
-    state.balance=Number(data.balance);
-    state.kcoinBalance=Number(data.kcoin_balance);
-    state.ordersLoaded=false;
-    renderBalance();
-    goTab('orders');
-    p.checkoutPaid=true;
-    finish();
-    showToast('Оплата прошла. Заказ в разделе «Заказы».');
   }
   try {
     initData=await waitForTelegramInitData();
@@ -465,6 +494,7 @@ async function kgConfirm(){
     attemptId=crypto.randomUUID();
     store.setItem(key,attemptId);
     if(store.getItem(key)!==attemptId) throw new Error('checkout_storage');
+    p._attemptId=attemptId;
     submitted=true;
     const {data,error}=await checkoutRequest({
         request_id:attemptId,

@@ -8,6 +8,7 @@ async function initWebAuth(){
   let session = null;
   try{ session = (await supabaseClient.auth.getSession()).data.session; }catch(e){}
   window.__webUid = (session && session.user && session.user.id) || 0;
+  renderOrderRecovery();
   refreshNotifyKeys();
   if(session) initStockInbox();
   const chip = document.getElementById('btnAuth');

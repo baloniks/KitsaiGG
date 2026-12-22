@@ -357,6 +357,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnRefTop').addEventListener('click', openRefTop);
 
   // Начальная отрисовка
+  startCatalogRoutes();
   kgStats();
   loadProducts(); // подтягиваем товары из таблицы products в Supabase и строим каталог
   renderBalance();

@@ -21,6 +21,7 @@ for(const file of readdirSync(new URL('../assets/',import.meta.url))){
   assert.ok((html+styles.map(read).join('')).includes('assets/'+file),file);
 }
 const noop=()=>{};
+const handlers={};const listen=(name,fn)=>(handlers[name]??=[]).push(fn);
 const node=()=>({
   style:{setProperty:noop},dataset:{},children:[],classList:{contains:()=>false,add:noop,remove:noop,toggle:noop},
   addEventListener:noop,querySelector:()=>null,querySelectorAll:()=>[],closest:()=>null,
@@ -32,11 +33,11 @@ function by(id){
   return nodes.get(id);
 }
 const storage={getItem:()=>null,setItem:noop};
-const doc={...node(),documentElement:node(),getElementById:by,createElement:node};
+const doc={...node(),addEventListener:listen,documentElement:node(),getElementById:by,createElement:node};
 const ctx=createContext({
   document:doc,localStorage:storage,sessionStorage:storage,navigator:{userAgent:''},location:{search:'',hash:''},
   URL,URLSearchParams,console,performance,matchMedia:()=>({matches:false,addEventListener:noop}),
-  setInterval:noop,setTimeout:noop,clearTimeout:noop,clearInterval:noop,addEventListener:noop,
+  setInterval:noop,setTimeout:noop,clearTimeout:noop,clearInterval:noop,addEventListener:listen,
   supabase:{createClient:()=>({auth:{getSession:async()=>({data:{session:null}})}})}
 });
 ctx.window=ctx;
@@ -177,4 +178,62 @@ const guideOrders=[
 assert.equal(guideOrder('guide',guideOrders).id,'allowed');
 assert.equal(guideOrder('guide',guideOrders.slice(0,3)),undefined);
 assert.equal(guideOrder('',guideOrders),undefined);
+// «Заказы» проверяют старую попытку отдельно от корзины, в том числе после reload.
+evaluate('state.pendingPurchase=null; loadOrders=async()=>{}');
+const key='kg:checkout:web:web-customer', prior=String(sequence);
+attempts.set(key,'saved-id');
+evaluate('renderOrderRecovery()');
+assert.equal(by('orderRecovery').hidden,false);
+const beforeCheck=requests.length;
+let resolveReply;
+evaluate('supabaseClient').functions.invoke=async(_, {body})=>{
+  requests.push(body);
+  return await new Promise(resolve=>{resolveReply=resolve;});
+};
+const checkOld=()=>by('orderRecoveryBtn').onclick();
+const firstCheck=checkOld();await new Promise(resolve=>setImmediate(resolve));await checkOld();
+assert.equal(requests.length,beforeCheck+1);
+assert.deepEqual({...requests.at(-1)},{action:'resolve',request_id:'saved-id',init_data:'web:example'});
+assert.equal(by('orderRecoveryBtn').disabled,true);
+resolveReply({data:{state:'unknown'}});await firstCheck;assert.equal(attempts.get(key),'saved-id');
+assert.equal(by('orderRecoveryBtn').disabled,false);
+let switched=checkOld();await new Promise(resolve=>setImmediate(resolve));ctx.__webUid='other';
+const oldBalance=evaluate('state.balance');
+resolveReply({data:{state:'paid',order_id:'another',balance:3,kcoin_balance:0}});await switched;
+assert.equal(evaluate('state.balance'),oldBalance);assert.equal(attempts.get(key),'saved-id');assert.equal(by('orderRecovery').hidden,true);
+ctx.__webUid='web-customer';
+let recovered=checkOld();await new Promise(resolve=>setImmediate(resolve));resolveReply({data:{state:'paid',order_id:'saved',balance:22,kcoin_balance:4}});await recovered;
+assert.equal(evaluate('state.balance'),22);assert.equal(by('orderRecovery').hidden,true);assert(!attempts.has(key));
+attempts.set(key,'closed-id');let closed=checkOld();await new Promise(resolve=>setImmediate(resolve));resolveReply({data:{state:'closed'}});await closed;
+assert(!attempts.has(key));assert.equal(String(sequence),prior);
+assert(requests.slice(beforeCheck).every(body=>body.action==='resolve' && !('product_id' in body)));
+
+// Старый кэш виден, но не мешает перегрузить каталог при возвращении сети.
+const records={products_cache_v1:JSON.stringify({rows:[{id:'one',title:'Старый'}],merges:{}}),catalog_extras_v1:'{}'};
+ctx.localStorage={getItem:k=>records[k]||null,setItem:(k,v)=>{records[k]=v;}};
+ctx.mockFresh=null;ctx.lastRows=null;ctx.catalogCalls=0;
+evaluate(`fetchProductsWithRetry=async()=>{window.catalogCalls++;if(!window.mockFresh)throw Error('test-offline');return window.mockFresh;};
+  loadCatalogExtras=async()=>false;buildProductConfigs=(rows)=>{window.lastRows=rows;};
+  renderCatalogView=()=>{};prefetchCatalogOffers=async()=>{};logClientError=()=>{};`);
+ctx.navigator.onLine=false; const savedError=ctx.console;ctx.console={...console,error:noop};
+await evaluate('loadProducts()');assert.equal(ctx.lastRows[0].title,'Старый');assert.equal(evaluate('PRODUCTS_LOADED'),false);
+assert.match(by('catalogConnection').textContent,/сохранённого/);const beforeOnline=ctx.catalogCalls;
+let scheduled;ctx.setTimeout=(fn,delay)=>{scheduled={fn,delay};return 1};ctx.clearTimeout=()=>{scheduled=null};
+ctx.navigator.onLine=true;ctx.mockFresh={rows:[{id:'one',title:'Новый'}],merges:{}};
+handlers.online.forEach(fn=>fn());assert.equal(scheduled.delay,0);scheduled.fn();await new Promise(resolve=>setImmediate(resolve));
+assert.equal(ctx.catalogCalls,beforeOnline+1);assert.equal(ctx.lastRows[0].title,'Новый');
+assert.equal(evaluate('PRODUCTS_LOADED'),true);assert.equal(by('catalogConnection').hidden,true);
+handlers.online.forEach(fn=>fn());assert.equal(ctx.catalogCalls,beforeOnline+1);ctx.console=savedError;
+// Публичный URL содержит только тип и id, а не query/hash текущей сессии.
+ctx.location={pathname:'/shop/',search:'?debug=1',hash:''};
+assert.equal(evaluate("catalogLink('product','карта&1')"),'/shop/?product=%D0%BA%D0%B0%D1%80%D1%82%D0%B0%261');
+let intercepted=0,opened=0;
+ctx.tap={button:0,ctrlKey:true,preventDefault:()=>intercepted++};ctx.openCard=()=>opened++;
+evaluate("catalogEntryClick(tap,true,openCard)");assert.equal(opened,0);assert.equal(intercepted,0);
+ctx.tap.ctrlKey=false;evaluate("catalogEntryClick(tap,true,openCard)");assert.equal(opened,1);assert.equal(intercepted,1);
+doc.documentElement.classList.contains=v=>v==='web';ctx.history={state:null};
+ctx.location.search='?inv=abcd&product=p';assert.equal(evaluate('catalogWebRouting()'),false);
+ctx.location.search='?product=p';ctx.Telegram={WebApp:{initData:'mini-app'}};assert.equal(evaluate('catalogWebRouting()'),false);
+ctx.Telegram=undefined;assert.equal(evaluate('catalogLocation().id'),'p');
+ctx.location.hash='#access_token=placeholder';assert.equal(evaluate('catalogWebRouting()'),false);
 console.log('OK',bundled?'bundle':'sources',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');

@@ -234,6 +234,7 @@ function ordersEmptyText(filter){
 }
 
 function renderOrders(filter='all'){
+  renderOrderRecovery();
   state.currentOrdersFilter = filter;
   const list = document.getElementById('ordersList');
 

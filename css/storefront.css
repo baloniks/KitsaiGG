@@ -6,6 +6,7 @@
 #kgShelf .kgTabs button{font:600 13px var(--font-display);color:var(--text-muted);white-space:nowrap;padding:5px 0;border-bottom:2px solid transparent}
 #kgShelf .kgTabs [aria-pressed=true]{color:#fff;border-color:#83aaff}
 .kgStrip{padding-bottom:6px}
+#kgShelf a.kgTile{color:inherit;text-decoration:none;text-align:left;}
 #kgShelf .kgTile{position:relative;flex:0 0 clamp(146px,40vw,192px);display:flex;flex-direction:column;padding:13px;border-radius:18px;gap:8px;border:1px solid #ffffff18;scroll-snap-align:start;background:radial-gradient(ellipse at 0 0,#416cce45,transparent 80%),#1c2233;transition:border-color .2s}
 #kgShelf .kgTile:nth-child(3n+2){background:radial-gradient(ellipse at 0 0,#16858148,transparent 80%),#192632}
 #kgShelf .kgTile:nth-child(3n){background:radial-gradient(ellipse at 0 0,#9c60e13b,transparent 80%),#232134}

@@ -30,6 +30,7 @@
     "js/product-data.js",
     "js/format-and-fields.js",
     "js/referrals.js",
+    "js/catalog-routes.js",
     "js/navigation.js",
     "js/purchase-fields.js",
     "js/rate-product.js",

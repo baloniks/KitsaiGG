@@ -100,15 +100,28 @@ async function fetchProductsWithRetry(){
   }
   throw lastErr;
 }
-let PRODUCTS_LOADING = false, PRODUCTS_LOADED = false;
+// Отрисованный кэш не означает, что сервер подтвердил цены или наличие.
+let PRODUCTS_LOADING = false, PRODUCTS_LOADED = false, productsReconnectQueued = false;
+let productsRetryTimer = null, productsRetryCount = 0, productsNextTry = 0;
+function catalogConnection(message=''){
+  const label=document.getElementById('catalogConnection');
+  if(label){label.textContent=message;label.hidden=!message;}
+}
 async function loadProducts(){
   if(PRODUCTS_LOADING) return;
   PRODUCTS_LOADING = true;
-  try { await loadProductsInner(); } finally { PRODUCTS_LOADING = false; }
+  try { await loadProductsInner(); } finally {
+    PRODUCTS_LOADING = false;
+    if(productsReconnectQueued){
+      productsReconnectQueued=false;
+      if(!PRODUCTS_LOADED && navigator.onLine!==false) scheduleProductsRetry(0);
+    }
+  }
 }
 async function loadProductsInner(){
   const wrap = document.getElementById('catalogList');
   const cached = supabaseClient ? readProductsCache() : null;
+  catalogConnection(cached ? 'Показан сохранённый каталог. Обновляем цены и наличие…' : '');
   if(wrap && !cached){
     wrap.innerHTML = '<div class="empty-state">' + hourglassLoader() + '<h3>Загружаем каталог…</h3><p>Это займёт пару секунд</p></div>';
   }
@@ -126,10 +139,9 @@ async function loadProductsInner(){
   // Есть кэш с прошлого запуска: показываем каталог мгновенно, свежие данные подтянем в фоне
   if(cached){
     buildProductConfigs(cached.rows, cached.merges || {});
-    PRODUCTS_LOADED = true;
     // кэш разделов/услуг уже применён синхронно; ждём сеть, только если кэша ещё нет (первый запуск)
     if(!readExtrasCache()) await Promise.race([extrasPromise, sleepMs(1200)]);
-    renderCatalogView();
+    renderCatalogView();catalogOpenLocation();
     // свежие разделы/услуги перерисовываем сразу, не дожидаясь предложений поставщиков
     extrasPromise.then(changed => { if(changed) renderCatalogView(); }).catch(() => {});
   }
@@ -147,36 +159,44 @@ async function loadProductsInner(){
                     JSON.stringify(cached.merges || {}) !== JSON.stringify(fresh.merges);
     saveProductsCache(fresh.rows, fresh.merges);
     if(changed){ buildProductConfigs(fresh.rows, fresh.merges); }
-    PRODUCTS_LOADED = true;
-  } else if(!cached){
-    buildProductConfigs([]);
-    showToast('Не удалось загрузить каталог. Пробуем ещё раз…');
+    PRODUCTS_LOADED = true; productsRetryCount=0; productsNextTry=0;
+    clearTimeout(productsRetryTimer); productsRetryTimer=null; catalogConnection();
+  } else {
+    PRODUCTS_LOADED=false;
+    if(!cached)buildProductConfigs([]);
+    catalogConnection(cached ? 'Нет свежих данных. Цены и наличие из сохранённого каталога могут измениться.' :
+      'Не удалось загрузить каталог. Проверьте подключение к интернету.');
     scheduleProductsRetry();
   }
   await extrasPromise;
-  renderCatalogView();          // услуги и инструкции показываем сразу после загрузки…
+  renderCatalogView();catalogOpenLocation(!!fresh);          // услуги и инструкции показываем сразу после загрузки…
   if(supabaseClient) await prefetchCatalogOffers();         // …а предложения поставщиков (до 3 с) дорисуем следом
   renderCatalogView();
 }
-// Каталог пуст из-за сети: повторяем в фоне и сразу, когда вернулась связь
-let productsRetryTimer = null, productsRetryCount = 0;
-function scheduleProductsRetry(){
-  if(PRODUCTS_LOADED || productsRetryCount >= 6) return;
+// Не более шести фоновых повторов. Новое соединение начинает новый цикл.
+function scheduleProductsRetry(delay){
+  if(PRODUCTS_LOADED || productsRetryCount>=6 || navigator.onLine===false)return;
+  if(productsRetryTimer!=null && delay!==0)return;
   clearTimeout(productsRetryTimer);
-  productsRetryTimer = setTimeout(async () => {
-    productsRetryCount++;
-    await loadProducts();
-    if(!PRODUCTS_LOADED) scheduleProductsRetry();
-  }, 4000 * (productsRetryCount + 1));
+  const wait=delay ?? 4000*(productsRetryCount+1);
+  productsNextTry=Date.now()+wait;
+  productsRetryTimer=setTimeout(()=>{
+    productsRetryTimer=null;
+    if(PRODUCTS_LOADED || navigator.onLine===false)return;
+    if(PRODUCTS_LOADING){productsReconnectQueued=true;return;}
+    productsRetryCount++;loadProducts();
+  },wait);
 }
-window.addEventListener('online', () => {
-  if(!PRODUCTS_LOADED){ productsRetryCount = 0; loadProducts(); }
-  if(typeof state !== 'undefined' && !state.ordersLoaded) loadOrders();
-});
-document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState === 'visible'){
-    if(!PRODUCTS_LOADED && !PRODUCTS_LOADING){ productsRetryCount = 0; loadProducts(); }
+window.addEventListener('online',()=>{
+  if(!PRODUCTS_LOADED){
+    productsRetryCount=0;
+    if(PRODUCTS_LOADING)productsReconnectQueued=true;else scheduleProductsRetry(0);
   }
+  if(typeof state!=='undefined' && !state.ordersLoaded)loadOrders();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && !PRODUCTS_LOADED && !PRODUCTS_LOADING
+      && productsRetryTimer==null && Date.now()>=productsNextTry)scheduleProductsRetry();
 });
 
 // Возвращает цену за 1 единицу для конкретного количества qty, с учётом

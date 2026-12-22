@@ -303,7 +303,9 @@ function renderCatalogList(){
   empty.style.display = 'none';
 
   entries.forEach(e => {
-    const row = document.createElement('div');
+    const x=e.kind==='product'?e.item:e.kind==='guide'?e.guide:e.offer;
+    const row=catalogEntryControl(e.kind,e.kind==='product'?kgId(x):x.id,()=>
+      e.kind==='product'?openCatalogItem(x):e.kind==='guide'?openGuide(x):openOffer(x));
     row.className = 'prod-row';
     const tag = e.tag ? catTagHtml(e) : '';
     if(e.kind === 'product'){
@@ -315,7 +317,6 @@ function renderCatalogList(){
         <div class="info">${tag}<h4>${escapeHtml(entry.title)}</h4><span>${escapeHtml(entry.sub)}</span><small class="kgRating">${kgRating(kgId(entry))}</small></div>
         ${out ? '<div class="price txt">Нет в наличии</div>'
               : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`}`;
-      row.addEventListener('click', () => openCatalogItem(entry));
     } else {
       const x = e.kind === 'guide' ? e.guide : e.offer;
       row.innerHTML = `
@@ -323,7 +324,6 @@ function renderCatalogList(){
         <div class="info">${tag}<h4>${escapeHtml(x.title)}</h4><span>${escapeHtml(x.sub)}</span>${e.kind==='guide' && x.productId ? `<small class="kgRating">${kgRating(x.productId)}</small>` : ''}</div>
         ${entryPriceHtml(x)}
         <div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`;
-      row.addEventListener('click', () => e.kind === 'guide' ? openGuide(x) : openOffer(x));
     }
     wrap.appendChild(row);
   });
