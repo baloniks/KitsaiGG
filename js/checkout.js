@@ -427,14 +427,14 @@ async function kgConfirm(){
   const btn=document.getElementById('checkoutConfirmBtn');
   btn.textContent='Обрабатываем...';
   btn.classList.add('disabled');
-  let store, key, id, initData;
+  let store, key, attemptId, initData;
   let submitted=false;
   function finish(){
-    if(store.getItem(key)===id) store.removeItem(key);
+    if(store.getItem(key)===attemptId) store.removeItem(key);
   }
   async function resolveAttempt(){
     btn.textContent='Проверяем статус заказа…';
-    const {data,error}=await checkoutRequest({action:'resolve',request_id:id,init_data:initData});
+    const {data,error}=await checkoutRequest({action:'resolve',request_id:attemptId,init_data:initData});
     if(error || !data || checkoutKey()!==key) throw new Error('unknown_status');
     if(data.state==='closed'){
       finish();
@@ -458,16 +458,16 @@ async function kgConfirm(){
     if(state.pendingPurchase!==p) return;
     store=checkoutStore(key);
     if(!store){ showToast('Для оплаты разреши хранение данных в браузере.'); return; }
-    id=store.getItem(key);
-    if(id){ await resolveAttempt(); return; }
+    attemptId=store.getItem(key);
+    if(attemptId){ await resolveAttempt(); return; }
     const kcoinToUse=checkoutAmounts(p).kcoinUsed;
     const promoCode=state.appliedPromo?.code || null;
-    id=crypto.randomUUID();
-    store.setItem(key,id);
-    if(store.getItem(key)!==id) throw new Error('checkout_storage');
+    attemptId=crypto.randomUUID();
+    store.setItem(key,attemptId);
+    if(store.getItem(key)!==attemptId) throw new Error('checkout_storage');
     submitted=true;
     const {data,error}=await checkoutRequest({
-        request_id:id,
+        request_id:attemptId,
         gift: !!p.gift,
         init_data: initData,
         product_id: p.product_id,
