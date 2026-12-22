@@ -89,23 +89,89 @@ function revalidateOffers(productId, shown, onChange){
     if(JSON.stringify(m) !== JSON.stringify(shown)) onChange(m);
   });
 }
-// Предзагрузка предложений для всех товаров с номиналами (пулом по 6 запросов)
-async function prefetchAllOffers(){
+// Для каталога нужны только цены и наличие. Карточки читают исключительно
+// полный OFFER_CACHE, чтобы сокращённые строки не попали в выбор поставщика.
+const CATALOG_OFFERS_KEY = 'kg_catalog_offers_v1';
+const catalogOffers = (() => {
+  try { return JSON.parse(localStorage.getItem(CATALOG_OFFERS_KEY) || '{}') || {}; }
+  catch(_) { return {}; }
+})();
+function catalogOfferEntry(id){
+  const full = OFFER_CACHE[id], summary = catalogOffers[id];
+  return !summary || (full && full.t >= summary.t) ? full : summary;
+}
+function catalogOfferMap(id){
+  return catalogOfferEntry(id)?.map;
+}
+function catalogNeedsOffers(variants, stock){
+  if(!variants?.length) return false;
+  // minVariantPrice, kgDiscount и catalogEntryOut — три потребителя на витрине.
+  return variants.some(v => variantPrice(v) <= 0 || Number(v.old_price) > variantPrice(v))
+    || variants.every((_,i) => isOutOfStock(stock,i));
+}
+function catalogOfferIds(){
   const ids = new Set();
-  Object.keys(MORE_ITEM_CONFIG).forEach(k => { if((MORE_ITEM_CONFIG[k].plans || []).length) ids.add(k); });
-  Object.keys(LIST_CONFIG).forEach(k => (LIST_CONFIG[k].items || []).forEach(it => { if(it.id && it.variants) ids.add(it.id); }));
-  const all = [...ids];
-  const missing = all.filter(id => !peekOfferMap(id));
-  const run = async (list) => {
-    const q = list.slice();
-    await Promise.all(Array.from({ length: Math.min(window.__LITE ? 2 : 6, q.length) }, async () => {
-      while(q.length){ await fetchOfferMap(q.shift()); }
-    }));
-  };
-  const bg = run(all);                                   // обновляем всё в фоне
-  // если предложения пришли позже, перерисовываем список, чтобы появились цены
-  if(missing.length) bg.then(() => renderCatalogView());
-  if(missing.length) await Promise.race([bg, new Promise(r => setTimeout(r, 3000))]);  // первый запуск: ждём не дольше 3 с
+  for(const [id,cfg] of Object.entries(MORE_ITEM_CONFIG)){
+    if(catalogNeedsOffers(cfg.plans,cfg.stockInfo)) ids.add(id);
+  }
+  for(const list of Object.values(LIST_CONFIG)){
+    for(const item of list.items || []){
+      if(item.id && catalogNeedsOffers(item.variants,item.stockInfo)) ids.add(item.id);
+    }
+  }
+  return [...ids];
+}
+
+async function fetchCatalogOffers(ids){
+  const started = Date.now();
+  let fallback = ids;
+  try {
+    const [{data,error},groups] = await Promise.all([
+      supabaseClient.rpc('catalog_offer_prices_v1',{p_product_ids:ids}),
+      fetchOfferGroups()
+    ]);
+    if(error || !data) throw error || new Error('empty catalog response');
+    fallback = [];
+    for(const id of ids){
+      const rows = data[id];
+      if(!Array.isArray(rows) || rows.some(r => r?.variant_index == null || r.price_usd == null)){
+        fallback.push(id);
+        continue;
+      }
+      const map = {};
+      for(const row of mergeOfferRows(rows,groups)){
+        (map[row.variant_index] ||= []).push(row);
+      }
+      catalogOffers[id] = {t:started,map};
+    }
+    try { localStorage.setItem(CATALOG_OFFERS_KEY, JSON.stringify(catalogOffers)); } catch(_) {}
+  } catch(e){
+    console.warn('catalog_offer_prices_v1',e);
+    fallback = ids;
+  }
+  // Совместимость до установки SQL и при частичном ответе.
+  const queue = fallback.slice();
+  await Promise.all(Array.from({length:Math.min(window.__LITE ? 2 : 6,queue.length)},async()=>{
+    while(queue.length) await fetchOfferMap(queue.shift());
+  }));
+}
+
+async function prefetchCatalogOffers(){
+  const ids = catalogOfferIds().filter(id => {
+    const entry = catalogOfferEntry(id);
+    return !entry || Date.now() - entry.t >= OFFER_TTL_MS;
+  });
+  if(!ids.length) return;
+  const refresh = (async()=>{
+    for(let i=0; i<ids.length; i+=64) await fetchCatalogOffers(ids.slice(i,i+64));
+  })();
+  const ready = ids.every(id => catalogOfferMap(id));
+  if(!ready){
+    const done = await Promise.race([refresh.then(()=>true), sleepMs(3000)]);
+    if(done) return;
+  }
+  // Если уже показали кеш или истекло ожидание, обновляем витрину по готовности.
+  refresh.then(()=>renderCatalogView()).catch(e=>console.warn('catalog offers',e));
 }
 
 // Все предложения выбранного номинала по возрастанию цены: альтернативные + стандартное, если оно доступно
