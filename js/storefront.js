@@ -25,7 +25,7 @@ function kgDiscount(e){
  if(!cfg)return 0;
  const pct=(old,now)=>now>0&&old>now?Math.min(99,Math.round(100*(1-now/old))):0;
  if(sale)return pct(sale.oldPrice,catalogItemPrice(e));
- const offers=peekOfferMap(id)||{};
+ const offers=catalogOfferMap(id)||{};
  return Math.max(0,...(cfg.variants||cfg.plans||[]).map((v,i)=>offers[i]?.length||isOutOfStock(cfg.stockInfo,i)?0:pct(v.old_price,variantPrice(v))));
 }
 function kgShelf(){
