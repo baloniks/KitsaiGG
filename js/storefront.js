@@ -1,17 +1,19 @@
 const kgBy=id=>document.getElementById(id);
 const kgId=e=>e.itemId||e.key;
-const kg={stats:new Map(), rows:new Map(), loyalty:null, enabled:false, tab:'', sig:'',loaded:0};
+const kg={statsReady:false,stats:new Map(), rows:new Map(), loyalty:null, enabled:false, tab:'', sig:'',loaded:0};
 function kgRating(id){
  const s=kg.stats.get(id);
  return s?.votes>0?'★ '+Number(s.rating).toFixed(1).replace('.',',')+' · '+s.votes:'';
 }
 async function kgStats(){
- if(!supabaseClient)return;
+ if(!supabaseClient){kg.statsReady=true;kgShelf();return}
  try{
-  const {data,error}=await supabaseClient.rpc('kg_storefront');
+  const {data,error}=await Promise.race([
+   supabaseClient.rpc('kg_storefront'),
+   sleepMs(8000).then(()=>({error:true}))
+  ]);
   if(error||!Array.isArray(data))return;
   kg.stats=new Map(data.map(x=>[x.pid,x]));
-  kgShelf();
   if(catalogHasQuery()||state.catalogSection)renderCatalogList();
   const active=document.querySelector('.view.active')?.dataset.view;
   const prefix={'rate-product':'rate','premium-product':'premium','item-detail':'item'}[active];
@@ -19,6 +21,7 @@ async function kgStats(){
   document.querySelectorAll('[data-kg-stars]').forEach(n=>n.innerHTML=rvScore(n.dataset.kgStars));
   if(active==='reviews')rvRender();
  }catch(e){console.warn('Нет статистики витрины',e)}
+ finally{kg.statsReady=true;kgShelf()}
 }
 function kgDiscount(e){
  const id=kgId(e), cfg=productCfgById(id), sale=catalogItemSale(e);
@@ -34,6 +37,16 @@ function kgShelf(){
  box.hidden=true;
  if(catalogHasQuery()||(state.catalogSection&&(!web||state.catalogSection!=='topup'||state.catalogCategory!=='all'))||!CATALOG_SECTIONS.some(s=>s.id==='topup'))return;
  const all=CATALOG_ITEMS.filter(e=>!LINKED_PRODUCT_IDS.has(kgId(e))&&!catalogEntryOut(e));
+ if(!kg.statsReady){
+  if(all.length){
+   box.hidden=false;
+   box.setAttribute('aria-busy','true');
+   box.innerHTML='<div class="kgWaiting" role="status">Загружаем подборки…</div>';
+   kg.sig='';
+  }
+  return;
+ }
+ box.removeAttribute('aria-busy');
  const seen=new Map(all.map(x=>[kgId(x),x]));
  const recent=[...new Set(state.orders.filter(o=>o.status==='completed').map(o=>o.productId))].map(id=>seen.get(id)).filter(Boolean);
  const count=e=>Number(kg.stats.get(kgId(e))?.popularity)||0;

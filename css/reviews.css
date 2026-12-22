@@ -106,3 +106,17 @@ html:has(#rvDialog[open]),body:has(#rvDialog[open]){overflow:hidden}
 .rvByline .rvFive{margin-top:3px}
 .rvVerified{color:#89cbb9}
 .kgComments article{padding:18px 0}
+.kgInfo[hidden],#guideRate[hidden]{display:none!important}
+#guideRate{margin:0 14px;padding:16px 0;border-top:1px solid #ffffff19;text-align:center}
+#guideInfo summary>span:nth-child(2){font-size:13px;color:#c1cde3}
+.view>.rvTime{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0;border:0;margin:10px 0 16px}
+.view>.rvTime small{font-size:12px}
+.view>.rvTime b{font-size:13px}
+.buy-card+.kgInfo{margin:18px 0}
+.buy-card+.kgInfo summary{min-height:60px}
+.buy-card+.kgInfo .rvScore{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.buy-card+.kgInfo .rvScore small{font-size:13px}
+.buy-card+.kgInfo .kgComments,#guideInfo .kgComments{max-height:none;overflow:visible}
+.kgComments button,.rvPicker button,.rvClose{min-height:44px}
+.rvPrivacy{min-height:48px}
+@media(max-width:400px){.rvByline{gap:8px}.rvByline time{font-size:11px}.rvByline bdi{font-size:14px}}

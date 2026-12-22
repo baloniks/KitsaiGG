@@ -451,4 +451,35 @@
     html.web .view.active[data-view="item-detail"], html.web .view.active[data-view="rate-product"], html.web .view.active[data-view="premium-product"]{ grid-template-columns:minmax(0,1fr) 320px; column-gap:28px; }
     html.web #itemVariants, html.web #premiumChips, html.web #rateChips{ grid-template-columns:repeat(3,1fr) !important; }
   }
-
+@media(min-width:860px){
+ html.web #webSectionTabs{scroll-margin-top:calc(var(--web-hdr,76px) + 12px)}
+ html.web .web-hero{margin:18px 0}
+ html.web .wh-main{padding:22px 30px}
+ html.web .wh-main h1{font-size:clamp(30px,2.7vw,38px);margin-top:12px}
+ html.web .wh-main p{margin-top:10px;line-height:1.4}
+ html.web .wh-cta{margin-top:16px}
+ html.web .wh-side{gap:8px;padding:10px}
+ html.web .wh-feat{min-height:70px}
+}
+@media(max-width:389px){
+ #mainHeader{gap:6px;padding-inline:12px}
+ #mainHeader .brand{gap:7px}
+ #mainHeader .brand-mark{width:36px;height:36px}
+ #mainHeader .brand-text{font-size:16px}
+ #mainHeader .brand-sub{display:none}
+ #mainHeader .topbar-right{gap:5px}
+ #mainHeader .auth-chip{padding-inline:10px}
+ #mainHeader .balance-chip{padding-left:10px;gap:6px}
+}
+@media(max-width:859px){
+ #mainHeader .auth-chip{min-height:40px}
+ #mainHeader .balance-chip .val{max-width:24vw;overflow:auto;white-space:nowrap}
+ #catalogSearch{font-size:16px}
+ .search-bar{min-height:44px}
+}
+@media(max-width:359px){
+ #mainHeader .brand-mark{width:30px;height:30px}
+ #mainHeader .auth-chip{padding-inline:8px}
+ #mainHeader .balance-chip{padding-inline:7px}
+ #mainHeader .balance-chip .val{max-width:16vw}
+}

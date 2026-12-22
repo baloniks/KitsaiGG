@@ -76,7 +76,7 @@
 
   /* ===== Профиль: редизайн  ===== */
   .view.active[data-view="profile"]{ display:flex !important; flex-direction:column; gap:14px; column-count:auto; }
-  ]{ display:flex !important; flex-direction:column; gap:14px; column-count:auto; }
+  /* Дублирующий фрагмент исходного правила: ]{ display:flex !important; flex-direction:column; gap:14px; column-count:auto; } */
   .pf-head{ display:flex; align-items:center; gap:14px; padding:2px 2px 4px; }
   .pf-head .avatar{ width:56px; height:56px; border-radius:18px; font-size:20px; flex:none; box-shadow:0 0 0 3px rgba(96,146,250,.25); }
   .pf-head .avatar{ font-size:0; line-height:0; color:transparent; }

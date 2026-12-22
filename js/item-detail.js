@@ -30,10 +30,18 @@ function renderItemChips(item){
   const vv = variantView(item.variants, state.itemVarGroup);
   state.itemVarGroup = vv.active;
   renderVarTabs('itemVarTabs', vv, g => { state.itemVarGroup = g; renderItemChips(item); });
-  vv.order.forEach(i => {
+  // Меняем только порядок отображения. Индексы заказа и остатков остаются исходными.
+  const order=vv.order.slice();
+  const robux=i=>String(item.variants[i].label||'').trim().match(/^([\d\s]+)\s+Robux$/i);
+  if(order.every(i=>robux(i))){
+    const amount=i=>Number(robux(i)[1].replace(/\s/g,''));
+    order.sort((a,b)=>amount(a)-amount(b));
+  }
+  order.forEach(i => {
     const v = item.variants[i];
     const offers = offersForVariant(item, i);
     const chip = document.createElement('div');
+    chip.dataset.variantIndex=String(i);
     chip.className = 'chip' + (state.itemVariantSelected === i ? ' selected' : '');
     const hasSale = v.old_price != null && !offers.length;
     const sl = offers.length ? '' : stockLabelFor(item.stockInfo, i);

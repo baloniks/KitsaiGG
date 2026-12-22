@@ -48,8 +48,8 @@
     padding:5px 9px; border-radius:999px; margin:0; white-space:nowrap;
   }
   .chip .sub.stock{
-    font-family:var(--font-body); font-size:10px; font-weight:500;
-    color:var(--text-faint); background:none; border:none; padding:0; margin-top:-3px; opacity:.9;
+    font-family:var(--font-body); font-size:12px; font-weight:500; line-height:1.3;
+    color:#b6c2da; background:none; border:none; padding:0; margin-top:-3px; white-space:normal;
   }
   .chip .sub.stock.out{color:#e5484d; opacity:1; font-weight:600;}
   /* Чип со скидкой: бейдж в углу, новая цена крупно, старая под ней */
@@ -245,4 +245,10 @@
   #premiumChips[style*="visibility: hidden"] + .grid-pager,
   #itemVariants[style*="visibility: hidden"] + .grid-pager,
   #itemVariants[style*="display: none"] + .grid-pager{display:none;}
-
+@media(max-width:440px){
+  #itemVariants .chip,#premiumChips .chip{padding-inline:5px}
+  .chip .sub.stock{font-size:11.5px;text-wrap:balance}
+}
+@media(max-width:359px){
+  #itemVariants,#premiumChips{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+}

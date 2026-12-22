@@ -48,6 +48,7 @@ function openOffer(o){
 
 function openGuide(g){
   state.currentGuide = g;
+  rvGuideInfo(g);
   document.getElementById('guideGlyph').innerHTML = tileHtml(g.glyph, g.imageUrl, catTone(g.accent), 68);
   document.getElementById('guideTitle').textContent = g.title;
   document.getElementById('guidePrice').textContent = entryPriceText(g);

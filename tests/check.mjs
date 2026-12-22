@@ -162,4 +162,19 @@ assert.deepEqual(offerCalls.filter(([name])=>name==='market_offers_public').map(
 await evaluate("Promise.all([fetchOfferMap('sample'),fetchOfferMap('sample')])");
 assert.equal(evaluate("peekOfferMap('sample')[0][0].delivery_seconds"),60);
 assert.equal(offerCalls.filter(([name])=>name==='market_offers_public').length,2);
+// Инструкции и подписи отзывов. Скрытая подпись не отправляет имя.
+const signature=evaluate('rvSignature');
+assert.equal(signature({full:'Reviewer'},false).preview,'Reviewer');
+assert.deepEqual(Object.keys(signature({full:'Reviewer'},true)),[]);
+assert.deepEqual(Object.keys(signature(null,false)),[]);
+const guideOrder=evaluate('rvGuideOrder');
+const guideOrders=[
+  {productId:'guide',status:'processing'},
+  {productId:'guide',status:'completed',reviewed:true},
+  {productId:'other',status:'completed'},
+  {productId:'guide',status:'completed',id:'allowed'}
+];
+assert.equal(guideOrder('guide',guideOrders).id,'allowed');
+assert.equal(guideOrder('guide',guideOrders.slice(0,3)),undefined);
+assert.equal(guideOrder('',guideOrders),undefined);
 console.log('OK',bundled?'bundle':'sources',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');

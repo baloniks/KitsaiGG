@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KitsaiGG — цифровой магазин</title>
 <link rel="icon" type="image/png" sizes="128x128" href="./assets/favicon.png">
 <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
@@ -48,7 +48,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=a0ed882dc94d053a">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=60e0f0d03ceba609">
 </head>
 <body>
 <div class="phone">
@@ -131,7 +131,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <span class="search-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </span>
-        <input type="text" id="catalogSearch" placeholder="Найти игру, сервис или инструкцию" autocomplete="off" enterkeyhint="search">
+        <input type="text" id="catalogSearch" aria-label="Поиск по каталогу" placeholder="Игра, сервис, инструкция…" autocomplete="off" enterkeyhint="search">
         <button type="button" class="search-clear" id="catalogSearchClear" aria-label="Очистить">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
@@ -226,6 +226,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="note-box" id="guideDeliveryNote" style="display:none;">📩 После оплаты инструкция автоматически придёт вам в чат с ботом.</div>
       <button class="btn-primary" id="guideBuyBtn">Купить инструкцию</button>
       <button class="btn-secondary" id="guideAskBtn">Задать вопрос менеджеру</button>
+      <div class="kgInfo" id="guideInfo" hidden></div>
       <button class="btn-secondary" id="guideBackBtn">Назад</button>
     </section>
 
@@ -1081,10 +1082,10 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <button class="sub-skip" id="subSkip">Не сейчас</button>
     </div>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=b5784c629e8e4e37"></script>
+<script defer src="./bundles/shop.min.js?v=8fef8533221bc2f4"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

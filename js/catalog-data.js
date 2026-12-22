@@ -149,6 +149,7 @@ function applyCatalogExtras(secRows, filterRows, guideRows, offerRows){
   OFFERS = (offerRows || []).map(r => ({ ...base(r), accent:r.accent || 'gold', includes:toStrArr(r.includes), term:r.term || '', addons:toAddons(r.addons) }));
 
   [...GUIDES, ...OFFERS].forEach(x => { if(x.productId) LINKED_PRODUCT_IDS.add(x.productId); });
+  if(state.navStack.at(-1)==='reviews')rvRender();
 }
 
 // Сначала мгновенно применяем кэш прошлого запуска (разделы, инструкции и услуги видны сразу),

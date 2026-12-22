@@ -49,3 +49,14 @@
 @keyframes kgDust{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.35)}}
 @keyframes kgShine{to{transform:translateX(110%)}}
 @keyframes kgEarn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+#kgShelf .kgTabs button{min-height:44px;font-size:14px;padding-inline:3px}
+#kgShelf .kgTabs{padding-bottom:8px}
+.kgWaiting{min-height:126px;color:var(--text-muted);font-size:14px;padding-top:14px}
+#kgShelf .kgTile:only-child{display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:5px 12px;flex-basis:min(100%,420px)}
+#kgShelf .kgTile:only-child>:first-child{grid-column:1;grid-row:1/3}
+#kgShelf .kgTile:only-child b{grid-column:2;grid-row:1}
+#kgShelf .kgTile:only-child>span:not(:first-child){grid-column:2;grid-row:2}
+#kgShelf .kgTile:only-child em,#kgShelf .kgTile:only-child small{position:static;grid-column:3;justify-self:end;font-size:12px}
+#kgShelf .kgTile:only-child em{grid-row:1}
+#kgShelf .kgTile:only-child small{grid-row:2}
+#kgShelf button:focus-visible,.hub-card:focus-visible,.kgInfo summary:focus-visible{outline:2px solid #91baff;outline-offset:-3px}

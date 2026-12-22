@@ -203,6 +203,7 @@ async function loadOrders(){
       date: fmtDateFrom(row.created_at)
     }));
     state.ordersLoaded = true;
+    rvGuidePrompt();
     kgShelf();
   } catch(e){
     console.error('loadOrders error:', e);
@@ -222,7 +223,7 @@ function orderTab(o){
   const cat = String(o.cat || '').toLowerCase();
   if(o.isInvoice || ['invoice','invoices','custom','offer','bill'].includes(cat)) return 'invoice';
   if(['guide','guides','instruction','instructions'].includes(cat)) return 'guides';
-  if(typeof GUIDES !== 'undefined' && Array.isArray(GUIDES) && GUIDES.some(g => g && g.title === o.title)) return 'guides';
+  if(typeof GUIDES !== 'undefined' && Array.isArray(GUIDES) && GUIDES.some(g => g && ((g.productId && g.productId === o.productId) || g.title === o.title))) return 'guides';
   return cat;
 }
 
@@ -394,8 +395,9 @@ function repeatOrder(o){
       else if(ref.type === 'list-item'){ chipsSel = '#itemVariants .chip'; userSel = '#itemUsername'; }
       else if(ref.type === 'rate'){ userSel = '#rateUsername'; }
       if(chipsSel && o.variantIndex != null){
-        const chip = document.querySelectorAll(chipsSel)[o.variantIndex];
-        if(chip) chip.click();
+        // После сортировки номиналов позиция на экране может отличаться от индекса в заказе.
+        const chip = Array.from(document.querySelectorAll(chipsSel)).find(el=>el.dataset.variantIndex===String(o.variantIndex));
+        if(chip && !chip.classList.contains('notify')) chip.click();
       }
       if(o.gift&&userSel){
         const giftBox=kgBy(userSel.slice(1).replace('Username','Gift'));

@@ -37,7 +37,8 @@ function renderCatalogView(){
   if(showHub){
     hub.innerHTML = '';
     CATALOG_SECTIONS.forEach(sec => {
-      const card = document.createElement('div');
+      const card = document.createElement('button');
+      card.type = 'button';
       card.className = 'hub-card tone-' + toneOf(catTone(sec.accent));
       const n = sectionCount(sec.id);
       card.innerHTML = tileHtml(sec.glyph, sec.imageUrl, catTone(sec.accent), 62) +
@@ -319,7 +320,7 @@ function renderCatalogList(){
       const x = e.kind === 'guide' ? e.guide : e.offer;
       row.innerHTML = `
         ${tileHtml(x.glyph, x.imageUrl, catTone(x.accent))}
-        <div class="info">${tag}<h4>${escapeHtml(x.title)}</h4><span>${escapeHtml(x.sub)}</span></div>
+        <div class="info">${tag}<h4>${escapeHtml(x.title)}</h4><span>${escapeHtml(x.sub)}</span>${e.kind==='guide' && x.productId ? `<small class="kgRating">${kgRating(x.productId)}</small>` : ''}</div>
         ${entryPriceHtml(x)}
         <div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`;
       row.addEventListener('click', () => e.kind === 'guide' ? openGuide(x) : openOffer(x));

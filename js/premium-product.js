@@ -149,6 +149,7 @@ function renderPremiumChips(cfg){
     const p = cfg.plans[i];
     const offers = premiumOffersFor(cfg, i);
     const chip = document.createElement('div');
+    chip.dataset.variantIndex=String(i);
     chip.className = 'chip' + (state.premiumSelected === i ? ' selected' : '');
     const hasSale = p.old_price != null && !offers.length;
     // Длинные названия тарифов (>16 символов) уменьшаем, см. .chip .amt.long в CSS
