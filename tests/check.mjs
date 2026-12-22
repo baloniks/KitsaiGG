@@ -134,4 +134,28 @@ assert.equal(evaluate('state.orders[0].id'),'web-order');
 assert.equal(evaluate('state.pendingPurchase.checkoutPaid'),true);
 assert.equal(attempts.size,0);
 assert.match(by('successReceipt').innerHTML,/web-order/);
+
+// Только товары, для которых альтернативы влияют на цену, скидку или остаток.
+assert.equal(evaluate('catalogNeedsOffers([{price:2}],null)'),false);
+assert.equal(evaluate('catalogNeedsOffers([{price:0}],null)'),true);
+assert.equal(evaluate('catalogNeedsOffers([{price:2,old_price:4}],null)'),true);
+assert.equal(evaluate('catalogNeedsOffers([{price:2}],{updated_at:new Date(),variants:[0]})'),true);
+const offerCalls=[];
+const offerRows=[{listing_id:81,variant_index:0,price_usd:1},{listing_id:82,variant_index:0,price_usd:2}];
+evaluate('supabaseClient').rpc=async(name,args)=>{
+  offerCalls.push([name,args]);
+  if(name==='market_offer_groups')return {data:[{listing_id:81,group_id:9},{listing_id:82,group_id:9,is_primary:true}]};
+  if(name==='catalog_offer_prices_v1')return {data:{sample:offerRows,empty:[]}};
+  return {data:offerRows.map(r=>({...r,delivery_seconds:60}))};
+};
+await evaluate("fetchCatalogOffers(['sample','empty','partial'])");
+assert.equal(evaluate("minVariantPrice('sample',[{}])"),2);
+assert.equal(evaluate("anyAltOffer('empty',1)"),false);
+assert.equal(evaluate("anyAltOffer('sample',1)"),true);
+assert.equal(evaluate("peekOfferMap('sample')"),null);
+assert.equal(offerCalls.filter(([name])=>name==='catalog_offer_prices_v1').length,1);
+assert.deepEqual(offerCalls.filter(([name])=>name==='market_offers_public').map(([,args])=>args.p_product_id),['partial']);
+await evaluate("Promise.all([fetchOfferMap('sample'),fetchOfferMap('sample')])");
+assert.equal(evaluate("peekOfferMap('sample')[0][0].delivery_seconds"),60);
+assert.equal(offerCalls.filter(([name])=>name==='market_offers_public').length,2);
 console.log('OK',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
