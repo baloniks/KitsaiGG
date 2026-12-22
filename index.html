@@ -2231,7 +2231,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       overflow:visible; background:transparent;
       padding-top:var(--web-hdr);
     }
-    html.web{ --web-hdr:76px; --web-w:1240px; --web-gut:max(28px, calc((100% - var(--web-w)) / 2 + 28px)); }
+    html.web{ --product-width:1120px; --web-hdr:76px; --web-w:1240px; --web-gut:max(28px, calc((100% - var(--web-w)) / 2 + 28px)); }
 
     /* ---------- Шапка ---------- */
     html.web .topbar{
@@ -2551,7 +2551,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     /* Страница товара на ПК: слева выбор, справа липкая карточка «Ваш заказ» */
     html.web .view[data-view="item-detail"],
     html.web .view[data-view="rate-product"],
-    html.web .view[data-view="premium-product"]{ max-width:1120px; padding:36px 40px 40px; }
+    html.web .view[data-view="premium-product"]{ max-width:var(--product-width); padding:36px 40px 40px; }
     html.web .view.active[data-view="item-detail"],
     html.web .view.active[data-view="rate-product"],
     html.web .view.active[data-view="premium-product"]{
@@ -2867,6 +2867,132 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   .lg-body li{ margin:0 0 6px; font-size:14px; line-height:1.65; }
   .lg-link{ color:var(--accent-2); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 </style>
+<style>
+#kgShelf[hidden],.kgGift[hidden],#kgReview[hidden],#kgProgress[hidden],#kgReward[hidden]{display:none!important}
+#kgShelf{margin:12px 0 20px;min-width:0}
+.kgTabs,.kgStrip{display:flex;gap:9px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3e506e transparent;scroll-snap-type:x proximity}
+.kgTabs{align-items:center;gap:16px;padding:0 0 10px;flex-wrap:wrap;row-gap:6px}
+#kgShelf button,.kgInfo button,#kgReview button{cursor:pointer;color:inherit;font:inherit;border:0;background:none;text-align:left}
+#kgShelf .kgTabs button{font:600 13px var(--font-display);color:var(--text-muted);white-space:nowrap;padding:5px 0;border-bottom:2px solid transparent}
+#kgShelf .kgTabs [aria-pressed=true]{color:#fff;border-color:#83aaff}
+.kgStrip{padding-bottom:6px}
+#kgShelf .kgTile{position:relative;flex:0 0 clamp(146px,40vw,192px);display:flex;flex-direction:column;padding:13px;border-radius:18px;gap:8px;border:1px solid #ffffff18;scroll-snap-align:start;background:radial-gradient(ellipse at 0 0,#416cce45,transparent 80%),#1c2233;transition:border-color .2s}
+#kgShelf .kgTile:nth-child(3n+2){background:radial-gradient(ellipse at 0 0,#16858148,transparent 80%),#192632}
+#kgShelf .kgTile:nth-child(3n){background:radial-gradient(ellipse at 0 0,#9c60e13b,transparent 80%),#232134}
+#kgShelf .kgTile:hover{border-color:#87adff}
+.kgTile em,.kgTile small{position:absolute;right:12px;font:700 11px var(--font-display);color:#ffda8c}
+.kgTile em{top:15px;border-radius:9px;background:#ffd88717;padding:4px 6px}
+.kgTile small{bottom:14px}
+.kgTile b{font:650 14px/1.25 var(--font-display);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.kgTile>span{margin-top:auto;padding-right:30px;color:#bad3ff;font-size:13px;font-weight:600}
+.kgInfo,.kgGift,#kgReview{display:block;margin:12px 0 16px;background:#899ffc0e;border:1px solid #99b4f426;padding:13px 15px;border-radius:17px;font-size:13px;line-height:1.45;text-align:left}
+#kgProgress>div{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.kgRating{color:#ffd78a}
+.kgGift small,#kgReview p{font-size:12px;color:var(--text-muted);overflow-wrap:anywhere}
+.kgGift{cursor:pointer;display:flex;align-items:center;gap:12px}
+.kgGift input{accent-color:#396df6;width:19px;height:19px;flex:none}
+.kgGift small{display:block;margin-top:3px}
+.kgGift:has(:checked){border-color:#759cff;background:#4d80ff22}
+#kgReview{max-width:570px;margin:16px auto;color:var(--text);font-size:16px}
+#kgReview .kgStars button{font-size:32px;min-width:42px;color:#69728b;padding:7px 0}
+#kgReview .kgStars button[aria-pressed=true]{color:#ffd380}
+#kgReview textarea{font:inherit;font-size:15px;width:100%;min-height:84px;border-radius:12px;color:var(--text);background:var(--surface);border:1px solid #ffffff27;padding:10px}
+#kgReview .kgPost{width:100%;background:#315ce4;border-radius:13px;text-align:center;font-size:14px;font-weight:600;padding:12px;margin-top:10px}
+#kgReview .kgPost:disabled{opacity:.45}
+#kgProgress{font-size:11px;line-height:1.55;padding:11px 12px 12px;margin-bottom:12px;background:#10277450;border-radius:14px}
+#kgProgress b{font-size:14px;color:#ffe3a0}
+#kgProgress p{margin:7px 0 3px;font-size:13px;font-weight:600}
+#kgProgress summary{cursor:pointer;color:#e1ebff}
+#kgProgress .kgTrack{position:relative;margin:10px 0 6px;background:#ffffff33;border-radius:8px;height:6px}
+.kgTrack i{height:100%;background:linear-gradient(90deg,#ffd06e,#fff0bf);border-radius:8px}
+.kgTrack:after{content:"";position:absolute;left:50%;height:10px;width:2px;background:#fff}
+#kgReward{margin:18px auto 0;display:flex;align-items:center;justify-content:center;gap:20px;max-width:330px;padding:14px 16px;border:1px solid #ffca691f;border-radius:24px;background:radial-gradient(circle at 24% 50%,#f3ad3930,transparent 45%),linear-gradient(120deg,#302a28,#1f2436);text-align:left}
+#kgReward b{display:block;color:#ffda86;font:750 24px var(--font-display)}
+#kgReward span{font-size:13px;color:#ede0cc}
+.kgBurst{position:relative;perspective:300px}
+.kgDisk,.pf-coin{border-radius:50%;background:center/contain no-repeat url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CjxkZWZzPgogPGxpbmVhckdyYWRpZW50IGlkPSJlZGdlIiB4Mj0iLjI1IiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2ZmZTlhMCIvPjxzdG9wIG9mZnNldD0iLjQ0IiBzdG9wLWNvbG9yPSIjZmZjZTYyIi8+PHN0b3Agb2Zmc2V0PSIuNzgiIHN0b3AtY29sb3I9IiNiMDViMGUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4ZjQ3MDkiLz48L2xpbmVhckdyYWRpZW50PgogPGxpbmVhckdyYWRpZW50IGlkPSJyaW0iIHgxPSIuMTgiIHkxPSIuMDUiIHgyPSIuODIiIHkyPSIuOTgiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmZiZDQiLz48c3RvcCBvZmZzZXQ9Ii4yMyIgc3RvcC1jb2xvcj0iI2ZmZTg5NyIvPjxzdG9wIG9mZnNldD0iLjQ1IiBzdG9wLWNvbG9yPSIjZjVhMjMyIi8+PHN0b3Agb2Zmc2V0PSIuNjQiIHN0b3AtY29sb3I9IiNmZmUyOGIiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNlNzhkMWQiLz48L2xpbmVhckdyYWRpZW50PgogPGxpbmVhckdyYWRpZW50IGlkPSJmaWVsZCIgeDE9Ii4yIiB5MT0iMCIgeDI9Ii43NyIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmU3OGEiLz48c3RvcCBvZmZzZXQ9Ii40OSIgc3RvcC1jb2xvcj0iI2ZmYmY0NyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2VkOGQxOSIvPjwvbGluZWFyR3JhZGllbnQ+CgoKPC9kZWZzPgo8Y2lyY2xlIGN4PSI2NCIgY3k9IjY0IiByPSI2MyIgZmlsbD0idXJsKCNlZGdlKSIvPgo8Y2lyY2xlIGN4PSI2NCIgY3k9IjYyIiByPSI2MC41IiBmaWxsPSJ1cmwoI3JpbSkiIHN0cm9rZT0iI2ZmZjBiMiIgc3Ryb2tlLXdpZHRoPSIxLjYiLz4KPGNpcmNsZSBjeD0iNjQiIGN5PSI2MyIgcj0iNTEuNiIgZmlsbD0iI2ZmZTI5NyIvPgo8Y2lyY2xlIGN4PSI2NCIgY3k9IjYxLjUiIHI9IjUxLjQiIGZpbGw9InVybCgjZWRnZSkiIHRyYW5zZm9ybT0icm90YXRlKDE4MCA2NCA2MS41KSIvPgo8Y2lyY2xlIGN4PSI2NCIgY3k9IjYzIiByPSI0OC44IiBmaWxsPSJ1cmwoI2ZpZWxkKSIvPgo8cGF0aCBkPSJNMTMgMzhBNTYgNTYgMCAwIDEgNTQgNyIgc3Ryb2tlPSIjZmZmY2UwIiBzdHJva2Utd2lkdGg9IjMuMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik04MyAxMTVBNTYgNTYgMCAwIDAgMTE1IDg2IiBzdHJva2U9IiNmZmY0YjQiIHN0cm9rZS13aWR0aD0iMi41IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjQgNjMpIHNjYWxlKC41MTYpIHRyYW5zbGF0ZSgtMTEzIC04MikiPgo8cGF0aCBmaWxsPSIjZmZkZjg1IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDMpIiBkPSJNMTEzIDUzUTEwOCA1MyAxMDQgNTRROTUgMzcgNzIgMTVRNTcgNDkgNjggODFMNjAgMTAyTDY5IDEwMkw2MyAxMDhMNzkgMTE3TDcyIDExOFE5NSAxMjUgMTAxIDEzOVExMDYgMTQ5IDExMyAxNDlRMTIwIDE0OSAxMjUgMTM5UTEzMSAxMjUgMTU0IDExOEwxNDcgMTE3TDE2MyAxMDhMMTU3IDEwMkwxNjYgMTAyTDE1OCA4MVExNjkgNDkgMTU0IDE1UTEzMSAzNyAxMjIgNTRRMTE4IDUzIDExMyA1M1oiLz4KPHBhdGggZmlsbD0iIzYyMzAwZCIgZD0iTTExMyA1M1ExMDggNTMgMTA0IDU0UTk1IDM3IDcyIDE1UTU3IDQ5IDY4IDgxTDYwIDEwMkw2OSAxMDJMNjMgMTA4TDc5IDExN0w3MiAxMThROTUgMTI1IDEwMSAxMzlRMTA2IDE0OSAxMTMgMTQ5UTEyMCAxNDkgMTI1IDEzOVExMzEgMTI1IDE1NCAxMThMMTQ3IDExN0wxNjMgMTA4TDE1NyAxMDJMMTY2IDEwMkwxNTggODFRMTY5IDQ5IDE1NCAxNVExMzEgMzcgMTIyIDU0UTExOCA1MyAxMTMgNTNaIi8+CjxnIGZpbGw9IiNmZmNlNjUiPjxwYXRoIGQ9Ik03MyAyNFE5OCA1MCA5NSA3M0w4MSA0NiA4NCA2MCA3NiA1MSA4MiA3MSA3NCA2NCA3OSA4MVE2NyA2MCA3MyAyNFoiLz4KPHBhdGggZD0iTTc3IDkxQzg0IDEwMSAxMDMgOTggMTA2IDEyOEM5NyAxMDkgODQgMTIzIDc3IDkxWiIvPgo8cGF0aCBkPSJNODcgODBDODkgOTYgMTA3IDkyIDEwNiAxMTJDMTAyIDEwMSA4NCAxMDIgODcgODBaIi8+CjxwYXRoIGQ9Ik03MSAxMDNRNzggMTA0IDgzIDExMkw3NyAxMTFROTYgMTE3IDEwMSAxMzNROTQgMTIxIDgwIDExNkw4NSAxMTZaIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjI2IDApIHNjYWxlKC0xIDEpIj48cGF0aCBkPSJNNzMgMjRROTggNTAgOTUgNzNMODEgNDYgODQgNjAgNzYgNTEgODIgNzEgNzQgNjQgNzkgODFRNjcgNjAgNzMgMjRaIi8+CjxwYXRoIGQ9Ik03NyA5MUM4NCAxMDEgMTAzIDk4IDEwNiAxMjhDOTcgMTA5IDg0IDEyMyA3NyA5MVoiLz4KPHBhdGggZD0iTTg3IDgwQzg5IDk2IDEwNyA5MiAxMDYgMTEyQzEwMiAxMDEgODQgMTAyIDg3IDgwWiIvPgo8cGF0aCBkPSJNNzEgMTAzUTc4IDEwNCA4MyAxMTJMNzcgMTExUTk2IDExNyAxMDEgMTMzUTk0IDEyMSA4MCAxMTZMODUgMTE2WiIvPjwvZz4KPHBhdGggZD0iTTEwNSA3M0ExMyAxMyAwIDAgMCAxMTAgOTdMMTEzIDEwNkwxMTYgOTdBMTMgMTMgMCAwIDAgMTIxIDczQTkuNSA5LjUgMCAxIDEgMTA1IDczWiIvPgo8cGF0aCBkPSJNMTEzIDY1UTExNCA2OCAxMTcgNzFBNCA0IDAgMSAxIDEwOSA3MVExMTIgNjggMTEzIDY1WiIvPgo8cGF0aCBkPSJNMTA2IDEzOFExMDkgMTM2IDExMyAxMzlRMTE3IDEzNiAxMjAgMTM4UTExOCAxNDQgMTEzIDE0NFExMDggMTQ0IDEwNiAxMzhaIi8+CjwvZz48L2c+PC9zdmc+");box-shadow:0 0 20px #ffbe4036}
+.kgDisk{width:54px;height:54px;overflow:hidden}
+.kgDisk:before{content:'';display:block;background:linear-gradient(110deg,transparent 32%,#fff9 48%,transparent 64%);height:100%;transform:translateX(-110%)}
+.kgBurst i{position:absolute;top:50%;left:50%;background:#ffe6a0;width:4px;height:4px;border-radius:50%;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .kgDisk{animation:kgFlip 1.1s cubic-bezier(.2,.75,.29,1) both}
+ .kgDisk:before{animation:kgShine .68s .85s both}
+ .kgBurst i{animation:kgDust .82s ease-out both}
+ #kgReward b{animation:kgEarn .5s .3s both}
+}
+@keyframes kgFlip{0%{transform:translateY(-26px) rotateY(-540deg) scale(.25);opacity:0}28%{opacity:1}60%{transform:translateY(4px) rotateY(-35deg) scale(1.15)}80%{transform:translateY(-3px) rotateY(12deg)}100%{transform:none}}
+@keyframes kgDust{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.35)}}
+@keyframes kgShine{to{transform:translateX(110%)}}
+@keyframes kgEarn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+</style>
+<style>
+#btnBack svg,.prod-row .go svg,.faq-arrow svg,#linkReviews .r svg{display:block}
+#btnBack{width:40px;height:40px;border-radius:14px;background:#ffffff0a;border:1px solid #ffffff16;color:#dbe7ff}
+.prod-row .go,.faq-question .faq-arrow,#linkReviews .r{color:#91a3c1}
+.kgInfo,.rvProduct,#kgReview,#reviewBanner{border:1px solid #ffffff14;background:linear-gradient(115deg,#202637,#181d29 84%);border-radius:20px;box-shadow:0 5px 18px #03060d12}
+.kgInfo{padding:0;margin:14px 0 18px}
+.kgInfo summary,.rvProduct summary,.rvLine,.rvVerified,.rvScore b,.rvTime b,.rvFive,.rvDone,.rvFormTitle,.rvCaption,.rvHead,.rvHead button{display:flex;align-items:center}
+.kgInfo summary,.rvProduct summary{cursor:pointer;list-style:none;gap:12px;padding:14px 15px;min-height:72px;border-radius:19px;line-height:1.3}
+.kgInfo summary::-webkit-details-marker,.rvProduct summary::-webkit-details-marker{display:none}
+.rvScore,.rvTime{display:grid;gap:4px;min-width:0}
+.kgInfo .rvScore{flex:1}
+.rvScore b,.rvTime b{gap:6px;color:#f1f5ff;font-size:15px;font-weight:650}
+.rvScore b svg,.rvFive .lit,.rvEmblem{color:#ffcb62}
+.rvScore small,.rvTime small,.rvVerified,.rvLine time,.rvCaption,#kgReview p{font-size:12px;color:#aab5cb;line-height:1.4}
+.rvTime{flex:1.5;border-left:1px solid #ffffff19;padding-left:16px}
+.rvTime b{font-size:13px}.rvTime svg{color:#8bb2ff;flex:none}
+.rvDown,.rvEmblem{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#ffffff0b;color:#abc3ee}
+.rvDown svg{transition:transform .22s ease}
+details[open]>summary .rvDown{background:#457ded30;color:#a7c6ff}
+details[open]>summary .rvDown svg{transform:rotate(180deg)}
+.kgComments{margin:0 15px;max-height:min(53vh,480px);overflow:auto;scrollbar-width:thin;scrollbar-color:#4b5d7c transparent;overflow-wrap:anywhere}
+.kgComments article,.rvStatus{border-top:1px solid #ffffff14;padding:16px 2px;line-height:1.5}
+.rvLine,.rvCaption,.rvHead{justify-content:space-between;gap:8px}
+.rvFive{gap:2px;color:#465069}.rvFive i{display:flex}.rvFive svg{width:16px;height:16px}
+.kgComments article p{white-space:pre-wrap;font:400 14px/1.55 var(--font-body);color:#ecf0f9;margin:10px 0 0}
+.rvVerified{gap:5px;margin-top:9px;font-size:11px}.rvVerified svg,.rvDone svg{color:#54d6ae}
+.rvStatus{font-size:13px;color:#adb9cf;text-align:center;padding:22px 8px}.rvStatus strong{display:block;font-size:14px;color:#f0f4ff;margin-bottom:5px}
+.kgInfo .kgComments button,.rvProduct .kgComments button,.rvHead button{cursor:pointer;border:0;border-radius:12px;background:#497ce920;color:#a6c6ff;padding:11px 14px;font:600 13px var(--font-body);gap:6px}
+.kgComments button{margin-bottom:14px;width:100%;text-align:center!important}
+.rvHead{margin:6px 0 20px;flex-wrap:wrap}.rvHead h2{font-size:20px}.rvProduct{margin:10px 0}.rvName{font-size:14px;font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}.rvProduct .rvScore{flex:none}
+#kgReview{padding:20px;background:radial-gradient(ellipse at 15% 0%,#ffbe4610,transparent 54%),#191e2a}
+.rvFormTitle{gap:12px;font-size:17px}.rvEmblem,#reviewBanner .review-banner-icon{color:#ffcd73;background:#ffce7518;width:40px;height:40px;border-radius:13px;box-shadow:none}
+.rvFormTitle small{display:block;font-size:12px;color:#b3bed2;font-weight:400;overflow-wrap:anywhere;margin-top:2px}
+#kgReview .kgStars{display:flex;justify-content:center;gap:clamp(1px,1.4vw,9px);margin:16px 0 4px}
+#kgReview .kgStars button{display:grid;place-items:center;color:#62708c;min-width:0;width:46px;height:46px;padding:0;border-radius:14px;background:#ffffff07;transition:transform .16s,background .16s}
+#kgReview .kgStars button svg{width:27px;height:27px}
+#kgReview .kgStars button.on{background:#ffbf4619;color:#ffca61}
+#kgReview .kgStars button:active{transform:scale(.9)}
+#kgReview .rvHint{font-size:13px;text-align:center;margin:7px 0 16px;color:#ffda92}
+#kgReview textarea{font-size:16px;line-height:1.45;border-radius:14px;padding:13px;min-height:104px;resize:vertical;background:#10151f;border-color:#ffffff18;display:block}
+#kgReview textarea:focus{outline:2px solid #76a6ff}
+.rvCaption{margin:9px 0 14px;align-items:flex-start}.rvCaption span{flex:none}
+#kgReview .kgPost,#reviewBanner .review-banner-btn{background:linear-gradient(115deg,#2554dc,#497ff0);border-radius:14px;color:white;padding:13px 16px;margin:0}
+.rvDone{gap:10px;font-size:14px;font-weight:600}.rvDone svg{height:23px;width:23px}
+#reviewBanner::after{display:none}#reviewBanner .review-banner-body{margin-bottom:14px;align-items:center}
+#reviewBanner .review-banner-close{background:none;border:0;color:#a2b2ce;width:32px;height:32px}
+#reviewBanner .review-banner-text p,#reviewBanner .rb-order{color:#a6b3cb}
+.kgGift{padding:14px 16px;background:#1a2030;border-color:#ffffff12;border-radius:17px;gap:12px;align-items:center}
+.kgGift b{font-size:14px}.kgGift small{color:#acb8cf}.kgGift input{order:2;appearance:none;-webkit-appearance:none;margin-left:auto;width:41px;height:24px;background:#3c465d;border-radius:14px;cursor:pointer;padding:3px;border:0}
+.kgGift input:before{content:'';display:block;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .18s}
+.kgGift input:checked{background:#407df7}.kgGift input:checked:before{transform:translateX(17px)}
+.buy-card .order-bar .total .val{background:none;color:#adcbff}
+.buy-card .order-bar .total .lbl{color:#adb9ce}
+:is([data-view="item-detail"],[data-view="rate-product"],[data-view="premium-product"]) .chip.selected{background:linear-gradient(140deg,#264480,#192847);box-shadow:inset 0 0 0 1.5px #76a3ff,0 5px 14px #0a173e30}
+@media(max-width:400px){.kgInfo summary,.rvProduct summary{gap:8px;padding:12px 10px}.rvTime{padding-left:10px}.rvScore small,.rvTime small{font-size:11px}.rvTime b{font-size:12px}.rvDown{width:26px;height:26px}#kgReview{padding:15px}.rvProduct summary .tile{display:none}}
+@media(prefers-reduced-motion:reduce){.rvDown svg,#kgReview .kgStars button,.kgGift input:before{transition:none}}
+</style>
+<style>
+#subHeader{align-items:center;justify-content:flex-start;text-align:left;flex-shrink:0}
+#subHeaderTitle{min-width:0;line-height:1.24;overflow-wrap:anywhere;text-align:left}
+#btnBack{padding:0;line-height:0;display:grid;place-items:center}
+#btnBack svg{width:22px;height:22px}
+@media(min-width:860px){
+ html.web #subHeader.product-header{max-width:var(--product-width);margin-inline:auto;padding:26px 0 0;gap:14px}
+ html.web #webTgLink{padding:0;width:44px;min-width:44px;height:44px;justify-content:center;align-items:center;line-height:0;flex:none}
+ html.web #webTgLink svg{width:24px;height:24px;display:block;overflow:visible}
+}
+</style>
 </head>
 <body>
 <div class="phone">
@@ -2887,7 +3013,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <button type="button" class="ws-clear" id="webSearchClear" aria-label="Очистить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </label>
     <div class="topbar-right">
-      <a class="web-tg web-only" id="webTgLink" href="#" target="_blank" rel="noopener" title="Открыть Telegram-бота"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 15.6l-.4 4.1c.6 0 .8-.3 1.2-.6l2.8-2.6 5.8 4.2c1.1.6 1.8.3 2.1-1l3.8-17.8c.4-1.6-.6-2.2-1.6-1.8L1.2 10.6c-1.5.6-1.5 1.5-.3 1.9l5.6 1.7 13-8.2c.6-.4 1.2-.2.7.2z"/></svg><span>Telegram бот</span></a>
+      <a class="web-tg web-only" id="webTgLink" aria-label="Открыть Telegram-бота" href="#" target="_blank" rel="noopener" title="Открыть Telegram-бота"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10.4 19.9 4c1.4-.55 2.3.06 2.01 1.8l-2.6 13.04c-.24 1.22-1 1.64-2.1.9l-6.36-4.68c-.71-.51-.67-1.01.02-1.69l6.74-6.2c.47-.45.17-.78-.44-.39l-8.6 5.48c-.7.45-1.24.52-2.12.26l-2.97-.91c-1.15-.35-1.1-.82.12-1.21Z"/></svg><span>Telegram бот</span></a>
       <button class="auth-chip" id="btnAuth" type="button">Войти</button>
       <div class="balance-chip" id="btnHeaderBalance">
         <span class="val" id="balanceTop">0 $</span>
@@ -2898,7 +3024,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 
   <!-- ============ SUB-VIEW HEADER (back button) ============ -->
   <div class="back-header" id="subHeader" style="display:none;">
-    <div class="back-btn" id="btnBack">‹</div>
+    <button type="button" class="back-btn" id="btnBack" aria-label="Назад"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
     <div class="back-title" id="subHeaderTitle">—</div>
   </div>
 
@@ -2907,9 +3033,9 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     <!-- ===================== CATALOG ===================== -->
     <section class="view active" data-view="catalog">
       <div class="review-banner" id="reviewBanner">
-        <div class="review-banner-close" id="reviewBannerClose" aria-label="Закрыть">✕</div>
+        <button type="button" class="review-banner-close" id="reviewBannerClose" aria-label="Закрыть"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         <div class="review-banner-body">
-          <div class="review-banner-icon">⭐</div>
+          <div class="review-banner-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg></div>
           <div class="review-banner-text">
             <h4>Понравился заказ?</h4>
             <p>Заказ <span class="rb-order" id="reviewBannerOrderNum"></span> · <span id="reviewBannerTitle"></span> · <span id="reviewBannerSum"></span> — будем рады отзыву в нашей группе.</p>
@@ -2934,7 +3060,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <h1>Игры, подписки и сервисы — <em>в пару кликов</em></h1>
           <p>Пополнение игр и сервисов, инструкции и услуги. Баланс и заказы — в одном месте.</p>
           <div class="wh-cta">
-            <a class="wh-btn primary" id="whBot" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 15.6l-.4 4.1c.6 0 .8-.3 1.2-.6l2.8-2.6 5.8 4.2c1.1.6 1.8.3 2.1-1l3.8-17.8c.4-1.6-.6-2.2-1.6-1.8L1.2 10.6c-1.5.6-1.5 1.5-.3 1.9l5.6 1.7 13-8.2c.6-.4 1.2-.2.7.2z"/></svg>Открыть в Telegram</a>
+            <a class="wh-btn primary" id="whBot" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10.4 19.9 4c1.4-.55 2.3.06 2.01 1.8l-2.6 13.04c-.24 1.22-1 1.64-2.1.9l-6.36-4.68c-.71-.51-.67-1.01.02-1.69l6.74-6.2c.47-.45.17-.78-.44-.39l-8.6 5.48c-.7.45-1.24.52-2.12.26l-2.97-.91c-1.15-.35-1.1-.82.12-1.21Z"/></svg>Открыть в Telegram</a>
             <button class="wh-btn" id="whCatalog" type="button">Смотреть каталог</button>
           </div>
         </div>
@@ -2958,7 +3084,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="web-sections web-only" id="webSectionTabs" role="tablist"></div>
 
       <!-- Разделы: пока ни один не выбран, список товаров скрыт -->
-      <div class="hub" id="catalogHub"></div>
+      <div class="hub" id="catalogHub"></div><section id="kgShelf" hidden aria-label="Подборки"></section>
 
       <div class="section-bar" id="catalogSectionBar" style="display:none;">
         <button type="button" class="section-back" id="catalogSectionBack">
@@ -3055,13 +3181,13 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       </div>
       <div class="rate-stock" id="rateStock" style="display:none;"></div>
       <div class="related-links" id="rateRelatedLinks" style="display:none;"></div>
-      <div class="warning-box" id="rateWarning" style="display:none;"><div class="ico">⚠️</div><div id="rateWarningText"></div></div>
+      <div class="kgInfo" id="rateInfo"></div><div class="warning-box" id="rateWarning" style="display:none;"><div class="ico">⚠️</div><div id="rateWarningText"></div></div>
       <div class="chip-grid" id="rateChips"></div>
       <div class="field" id="rateCustomWrap" style="display:none;">
         <label id="rateCustomLabel">Своё количество</label>
         <input type="number" id="rateCustomInput" min="1" step="1" inputmode="numeric" placeholder="Введите количество">
       </div>
-      <div class="field" id="rateFieldWrap">
+      <label class="kgGift" id="rateGift" hidden><input type="checkbox"><span><b>Купить в подарок</b><small>Введите @username другого пользователя бота. Проверьте имя перед оплатой.</small></span></label><div class="field" id="rateFieldWrap">
         <label id="rateFieldLabel">Юзернейм получателя</label>
         <input type="text" id="rateUsername" placeholder="@username">
       </div>
@@ -3094,11 +3220,11 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     <!-- ===================== PREMIUM ===================== -->
     <section class="view" data-view="premium-product">
       <div class="related-links" id="premiumRelatedLinks" style="display:none;"></div>
-      <div class="warning-box" id="premiumWarning" style="display:none;"><div class="ico">⚠️</div><div id="premiumWarningText"></div></div>
+      <div class="kgInfo" id="premiumInfo"></div><div class="warning-box" id="premiumWarning" style="display:none;"><div class="ico">⚠️</div><div id="premiumWarningText"></div></div>
       <div class="var-tabs" id="premiumVarTabs" style="display:none;"></div>
       <div class="chip-grid" id="premiumChips"></div>
       <div id="premiumOffers" style="display:none; margin-top:12px;"></div>
-      <div class="field" id="premiumFieldWrap">
+      <label class="kgGift" id="premiumGift" hidden><input type="checkbox"><span><b>Купить в подарок</b><small>Введите @username другого пользователя бота. Проверьте имя перед оплатой.</small></span></label><div class="field" id="premiumFieldWrap">
         <label id="premiumFieldLabel">Юзернейм получателя</label>
         <input type="text" id="premiumUsername" placeholder="@username">
       </div>
@@ -3143,8 +3269,8 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <span style="font-size:12px; color:var(--text-faint);" id="itemSubtitle">—</span>
         </div>
       </div>
-      <div class="warning-box" id="itemWarning" style="display:none; margin-top:12px;"><div id="itemWarningText"></div></div>
-      <div class="field" id="itemFieldWrap">
+      <div class="kgInfo" id="itemInfo"></div><div class="warning-box" id="itemWarning" style="display:none; margin-top:12px;"><div id="itemWarningText"></div></div>
+      <label class="kgGift" id="itemGift" hidden><input type="checkbox"><span><b>Купить в подарок</b><small>Введите @username другого пользователя бота. Проверьте имя перед оплатой.</small></span></label><div class="field" id="itemFieldWrap">
         <label id="itemFieldLabel">Куда доставить</label>
         <input type="text" id="itemUsername" placeholder="@username или ник в игре">
       </div>
@@ -3220,7 +3346,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="success-wrap">
         <div class="success-icon">✓</div>
         <h2>Готово</h2>
-        <p>Товар выдан. Чек сохранён в разделе «Заказы».</p>
+        <p id="kgSuccess"></p><div id="kgReward" role="status" hidden></div>
       </div>
       <div class="receipt-wrap">
         <div class="receipt" id="successReceipt"></div>
@@ -3248,7 +3374,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     <!-- ===================== ORDER DETAIL (ЧЕК) ===================== -->
     <section class="view" data-view="order-detail">
       <div class="receipt-wrap">
-        <div class="receipt" id="orderDetailReceipt"></div>
+        <div class="receipt" id="orderDetailReceipt"></div><section id="kgReview" hidden></section>
       </div>
       <button class="btn-secondary btn-support" id="btnOrderSupport" type="button">
         <span class="bs-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>
@@ -3258,6 +3384,10 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     </section>
 
     <!-- ===================== PROFILE ===================== -->
+    <section class="view" data-view="reviews">
+      <div class="rvHead"><h2>Оценки покупателей</h2><button id="rvTelegram" type="button">Отзывы в Telegram <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></button></div>
+      <div id="rvProducts"></div>
+    </section>
     <section class="view" data-view="profile">
       <div class="guest-card" id="guestCard">
         <div class="guest-top">
@@ -3291,11 +3421,11 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <div class="pf-wl">Доступный баланс</div>
           <div class="pf-bal" id="balanceProfile">0 $</div>
           <div class="pf-kc">
-            <span class="pf-coin" aria-hidden="true"><svg viewBox="0 0 32 32"><defs><linearGradient id="kcCoinG" x1="6" y1="3" x2="26" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFEBB0"/><stop offset=".55" stop-color="#F5B843"/><stop offset="1" stop-color="#E0862B"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#kcCoinG)"/><circle cx="16" cy="16" r="11.8" fill="none" stroke="#A8621A" stroke-opacity=".5" stroke-width="1.2"/><path d="M8.6 9.2l4.5 2.8a8.6 8.6 0 0 1 5.8 0l4.5-2.8-1 7.6c-.4 3.4-3 5.7-6.4 7-3.4-1.3-6-3.6-6.4-7z" fill="#7C4308"/><path d="M11.4 16.5l2.2.9M20.6 16.5l-2.2.9" stroke="#FFEBB0" stroke-width="1.7" stroke-linecap="round"/><path d="M14.6 20.3h2.8L16 21.9z" fill="#FFEBB0"/><path d="M6.5 11.5A11 11 0 0 1 12 6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+            <span class="pf-coin" aria-hidden="true"></span>
             <span class="pf-kc-name">Кэшбек KCoin</span>
             <span class="pf-kc-val" id="kcoinVal">0 KC</span>
           </div>
-          <button class="pf-topup" id="btnProfileTopup" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Пополнить баланс</button>
+          <div id="kgProgress" hidden></div><button class="pf-topup" id="btnProfileTopup" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Пополнить баланс</button>
         </div>
         <div class="pf-promo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
@@ -3338,7 +3468,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="pf-group">
         <div class="pf-group-label">Сообщество</div>
         <div class="pf-list">
-          <div class="pf-row" id="linkReviews"><div class="l"><span class="pf-ic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>Посмотреть отзывы</div><div class="r">›</div></div>
+          <div class="pf-row" id="linkReviews" tabindex="0" role="button"><div class="l"><span class="pf-ic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span>Отзывы о товарах</div><div class="r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div></div>
           <div class="pf-row" id="linkOurChannel"><div class="l"><span class="pf-ic green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>Наш канал</div><div class="r">›</div></div>
         </div>
       </div>
@@ -3865,7 +3995,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <h5>Связь</h5>
           <a data-act="url" data-v="bot">Telegram бот</a>
           <a data-act="url" data-v="https://t.me/KitsaiGG">Telegram канал</a>
-          <a data-act="url" data-v="https://t.me/KitsaiReviews">Отзывы</a>
+          <a data-act="click" data-v="linkReviews">Отзывы</a>
           <a data-act="url" data-v="https://t.me/Manager_KitsaiGG">Менеджер</a>
         </div>
       </div>
@@ -3888,7 +4018,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 
   <div class="sub-overlay" id="subOverlay" role="dialog" aria-modal="true">
     <div class="sub-card">
-      <div class="sub-icon"><svg viewBox="0 0 24 24"><path d="M9.8 15.6l-.4 4.1c.6 0 .8-.3 1.2-.6l2.8-2.6 5.8 4.2c1.1.6 1.8.3 2.1-1l3.8-17.8c.4-1.6-.6-2.2-1.6-1.8L1.2 10.6c-1.5.6-1.5 1.5-.3 1.9l5.6 1.7 13-8.2c.6-.4 1.2-.2.7.2z"/></svg></div>
+      <div class="sub-icon"><svg viewBox="0 0 24 24"><path d="M3.6 10.4 19.9 4c1.4-.55 2.3.06 2.01 1.8l-2.6 13.04c-.24 1.22-1 1.64-2.1.9l-6.36-4.68c-.71-.51-.67-1.01.02-1.69l6.74-6.2c.47-.45.17-.78-.44-.39l-8.6 5.48c-.7.45-1.24.52-2.12.26l-2.97-.91c-1.15-.35-1.1-.82.12-1.21Z"/></svg></div>
       <h2>Подпишись на наш канал</h2>
       <p>Новости, акции и промокоды — первыми узнаёшь в Telegram-канале KitsaiGG.</p>
       <button class="sub-btn" id="subJoin">Подписаться</button>
@@ -4151,7 +4281,7 @@ function renderReviewBanner(){
   const dismissedLocally = getLocalDismissedReviews();
   const order = (state.orders || []).find(o =>
     o.status === 'completed' &&
-    !o.reviewDismissed &&
+    !o.reviewed && !o.reviewDismissed &&
     !dismissedLocally.includes(String(o.id))
   );
   if(!order){
@@ -4244,6 +4374,251 @@ const CATALOG_SUBCATEGORIES = {
 // type:'rate'      → открывает выбор количества (Stars/Robux); key указывает на RATE_CONFIG
 // type:'more-item' → открывает выбор срока/варианта (например Telegram Premium)
 // type:'list-item' → открывает карточку конкретного товара; listKey/itemId указывают на LIST_CONFIG
+// Поиск. Точное совпадение важнее синонима и опечатки.
+const kgAliases = ['telegram телеграм телеграмм телега тг tg','premium премиум','stars звезды старс','steam стим','roblox роблокс','robux робуксы','pubg пабг','playstation пс psn','spotify спотифай','discord дискорд','youtube ютуб','netflix нетфликс','chatgpt чатгпт gpt','genshin геншин','brawl бравл','minecraft майнкрафт','valorant валорант','tiktok тикток'].map(x=>x.split(' '));
+const kgNorm=x=>String(x??'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim();
+function kgNear(a,b){
+ const k=a.length>=8?2:1;
+ if(a.length<4||a.length>40||Math.abs(a.length-b.length)>k)return false;
+ let last=Array.from({length:b.length+1},(_,i)=>i), prev;
+ for(let i=1;i<=a.length;i++){
+  const row=[i];
+  for(let j=1;j<=b.length;j++){
+   row[j]=Math.min(row[j-1]+1,last[j]+1,last[j-1]+Number(a[i-1]!==b[j-1]));
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],prev[j-2]+1);
+  }
+  if(Math.min(...row)>k)return false;
+  prev=last; last=row;
+ }
+ return last[b.length]<=k;
+}
+function kgRank(raw,...texts){
+ const q=kgNorm(raw), title=kgNorm(texts[0]);
+ if(q.length>100)return Infinity;
+ if(!q)return String(raw).trim()&&!texts.some(t=>String(t).includes(raw))?Infinity:0;
+ if(q===title)return 0;
+ if(title.includes(q))return 1;
+ const hay=kgNorm(texts.join(' '));
+ if(hay.includes(q))return 2;
+ const words=hay.split(' '), packed=hay.replaceAll(' ','');
+ if(q.length>=4&&packed.includes(q.replaceAll(' ','')))return 3;
+ let score=3;
+ for(const t of q.split(' ')){
+  if(words.some(w=>w.startsWith(t)))continue;
+  const alias=kgAliases.find(g=>g.includes(t));
+  if(alias?.some(w=>words.includes(w))){score+=1;continue}
+  if(words.slice(0,40).some(w=>kgNear(t,w))||kgAliases.some(g=>g.some(w=>words.includes(w))&&g.some(w=>kgNear(t,w)))){score+=3;continue}
+  return Infinity;
+ }
+ return score;
+}
+function kgOrderRank(e){
+ const x=e.item||e.guide||e.offer;
+ return kgRank(state.catalogQuery,x.title,x.sub,x.desc,...(e.guide?.highlights||e.offer?.includes||[]));
+}
+const kgBy=id=>document.getElementById(id);
+const kgId=e=>e.itemId||e.key;
+const kg={stats:new Map(), rows:new Map(), loyalty:null, enabled:false, tab:'', sig:'',loaded:0};
+function kgRating(id){
+ const s=kg.stats.get(id);
+ return s?.votes>0?'★ '+Number(s.rating).toFixed(1).replace('.',',')+' · '+s.votes:'';
+}
+async function kgStats(){
+ if(!supabaseClient)return;
+ try{
+  const {data,error}=await supabaseClient.rpc('kg_storefront');
+  if(error||!Array.isArray(data))return;
+  kg.stats=new Map(data.map(x=>[x.pid,x]));
+  kgShelf();
+  if(catalogHasQuery()||state.catalogSection)renderCatalogList();
+  const active=document.querySelector('.view.active')?.dataset.view;
+  const prefix={'rate-product':'rate','premium-product':'premium','item-detail':'item'}[active];
+  if(prefix)kgTime(prefix);
+  document.querySelectorAll('[data-kg-stars]').forEach(n=>n.innerHTML=rvScore(n.dataset.kgStars));
+  if(active==='reviews')rvRender();
+ }catch(e){console.warn('Нет статистики витрины',e)}
+}
+function kgDiscount(e){
+ const id=kgId(e), cfg=productCfgById(id), sale=catalogItemSale(e);
+ if(!cfg)return 0;
+ const pct=(old,now)=>now>0&&old>now?Math.min(99,Math.round(100*(1-now/old))):0;
+ if(sale)return pct(sale.oldPrice,catalogItemPrice(e));
+ const offers=peekOfferMap(id)||{};
+ return Math.max(0,...(cfg.variants||cfg.plans||[]).map((v,i)=>offers[i]?.length||isOutOfStock(cfg.stockInfo,i)?0:pct(v.old_price,variantPrice(v))));
+}
+function kgShelf(){
+ const box=kgBy('kgShelf');
+ const web=document.documentElement.classList.contains('web')&&matchMedia('(min-width:860px)').matches;
+ box.hidden=true;
+ if(catalogHasQuery()||(state.catalogSection&&(!web||state.catalogSection!=='topup'||state.catalogCategory!=='all'))||!CATALOG_SECTIONS.some(s=>s.id==='topup'))return;
+ const all=CATALOG_ITEMS.filter(e=>!LINKED_PRODUCT_IDS.has(kgId(e))&&!catalogEntryOut(e));
+ const seen=new Map(all.map(x=>[kgId(x),x]));
+ const recent=[...new Set(state.orders.filter(o=>o.status==='completed').map(o=>o.productId))].map(id=>seen.get(id)).filter(Boolean);
+ const count=e=>Number(kg.stats.get(kgId(e))?.popularity)||0;
+ const popular=all.filter(count).sort((a,b)=>count(b)-count(a));
+ const sale=all.filter(kgDiscount).sort((a,b)=>kgDiscount(b)-kgDiscount(a));
+ const groups=[['Популярное',popular],['Акции',sale],['Вы покупали ранее',recent]].filter(x=>x[1].length);
+ if(!groups.length&&all.length)groups.push(['Подборка магазина',all]);
+ if(!groups.length)return;
+ const [active,items]=groups.find(x=>x[0]===kg.tab)||groups[0];
+ box.hidden=false;
+ const shown=items.slice(0,10);
+ const markup='<div class="kgTabs">'+groups.map(([title])=>'<button type="button" aria-pressed="'+(title===active)+'">'+title+'</button>').join('')+'</div><div class="kgStrip">'+shown.map((e,i)=>{
+  const pct=kgDiscount(e), stars=kgRating(kgId(e));
+  const tag=active==='Акции'?(catalogItemSale(e)?'−':'до −')+pct+'%':active==='Популярное'?'№ '+(i+1):'';
+  return '<button class="kgTile" type="button">'+tileHtml(e.glyph,e.imageUrl,['blue','green','gold'][i%3],40)+(tag?'<em>'+tag+'</em>':'')+'<b>'+escapeHtml(e.title)+'</b><span>'+escapeHtml(catalogItemPriceLabel(e))+'</span>'+(stars?'<small>'+stars.split(' ·')[0]+'</small>':'')+'</button>';
+ }).join('')+'</div>';
+ const sig=JSON.stringify(shown.map(kgId))+markup;
+ if(sig===kg.sig)return;
+ kg.sig=sig;box.innerHTML=markup;
+ box.querySelectorAll('.kgTabs button').forEach(b=>b.onclick=()=>{kg.tab=b.textContent;kgShelf()});
+ box.querySelectorAll('.kgTile').forEach((b,i)=>b.onclick=()=>openCatalogItem(shown[i]));
+}
+function kgProgress(){
+ const box=kgBy('kgProgress'), l=kg.loyalty;
+ box.hidden=!l;
+ if(!l)return;
+ const paid=Number(l.spent),next=paid<50?50:paid<150?150:0;
+ const percent=paid<50?paid:Math.min(100,50+(paid-50)/2);
+ box.innerHTML='<div><b>'+String(l.rate).replace('.',',')+'% кешбэка</b><span>Покупки на '+rub(paid)+'</span></div><div class="kgTrack"><i style="width:'+percent+'%"></i></div><div><span>1% · 0 $</span><span>1,5% · 50 $</span><span>2% · 150 $</span></div><p>'+(next?'До '+(next===50?'1,5':'2')+'% осталось '+rub(Math.ceil((next-paid)*100-1e-7)/100):'У вас максимальный кешбэк')+'</p><details><summary>Как начисляются KCoin</summary>Уровень зависит от выполненных покупок за всё время без возвратов и части, оплаченной KCoin. Новая ставка действует со следующей покупки. Кешбэк начисляется за полные доллары и округляется до 0,01 KC.</details>';
+}
+function kgEta(id){
+ return Number(kg.stats.get(id)?.minutes)||Number(kg.rows.get(id)?.processing_minutes)||ORDER_ETA_DEFAULT_MIN;
+}
+function kgTime(prefix){
+ const el=kgBy(prefix+'Time');
+ if(!el)return;
+ const id=prefix==='item'?state.currentListItem?.id:state.currentCategory;
+ const cfg=productCfgById(id);
+ if(!cfg)return;
+ const offer=prefix==='item'?selectedOffer(cfg):prefix==='premium'&&state.premiumSelected!=null?premiumSelectedOffer(cfg):null;
+ const label=offer?.sec>0?'Около '+(offer.sec<60?Math.ceil(offer.sec)+' с':fmtEtaMinutes(Math.ceil(offer.sec/60))):'Обычно до '+fmtEtaMinutes(kgEta(id));
+ el.textContent=label;
+ return label;
+}
+const rvSvg=(path,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const rvStar=rvSvg('<path fill="currentColor" stroke-width="1.1" d="M12 2.1l3 6.4 7 .9-5.1 4.9 1.3 7-6.2-3.4-6.2 3.4 1.3-7-5.1-4.9 7-.9z"/>',20);
+const rvCheck=rvSvg('<circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16 9"/>',15);
+const rvDown='<span class="rvDown">'+rvSvg('<path d="m6 9 6 6 6-6"/>')+'</span>';
+const rvClock=rvSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',17);
+function rvCount(n){
+ const suffix=n%100>=11&&n%100<=14?'ов':n%10===1?'':n%10>=2&&n%10<=4?'а':'ов';
+ return n.toLocaleString('ru-RU')+' отзыв'+suffix;
+}
+function rvScore(id){
+ const s=kg.stats.get(id);
+ return s?.votes>0?'<b>'+rvStar+Number(s.rating).toFixed(1).replace('.',',')+'</b><small>'+rvCount(Number(s.votes))+'</small>':'<b>Отзывы</b><small>Пока нет оценок</small>';
+}
+function rvList(details,id){
+ const list=details.querySelector('.kgComments');
+ let offset=0,loading=false;
+ async function read(){
+  if(loading)return;
+  loading=true;
+  list.querySelector('button')?.remove();
+  const info=document.createElement('div');info.className='rvStatus';list.append(info);info.textContent='Загружаем отзывы…';
+  let failed=false;
+  try{
+   const {data,error}=await supabaseClient.rpc('kg_comments',{pid:id,skip_count:offset});
+   if(error||!Array.isArray(data))throw Error();
+   info.remove();
+   if(!offset&&!data.length)list.innerHTML='<div class="rvStatus"><strong>Здесь появится первый отзыв</strong>После выполнения заказа оценку можно оставить в чеке.</div>';
+   data.forEach(r=>{
+    const article=document.createElement('article');
+    const date=new Date(r.day+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+    article.innerHTML=`<div class="rvLine"><span class="rvFive" role="img" aria-label="${Number(r.stars)} из 5">${[1,2,3,4,5].map(i=>'<i class="'+(i<=r.stars?'lit':'')+'">'+rvStar+'</i>').join('')}</span><time>${date}</time></div>${r.body?'<p>'+escapeHtml(r.body)+'</p>':''}<div class="rvVerified">${rvCheck}Покупка подтверждена</div>`;
+    list.append(article);
+   });
+   offset+=data.length;
+   if(data.length<5||offset>=Number(kg.stats.get(id)?.votes??Infinity))return;
+  }catch{failed=true;info.textContent='Не удалось загрузить отзывы.'}
+  finally{loading=false}
+  const more=document.createElement('button');more.type='button';more.textContent=failed?'Повторить':'Показать ещё';more.onclick=()=>{info.remove();read()};list.append(more);
+ }
+ details.ontoggle=()=>{if(details.open&&!list.childNodes.length)read()};
+}
+function rvRender(){
+ const out=kgBy('rvProducts');
+ const products=[...kg.stats.entries()].filter(([id,s])=>s.votes>0&&kg.rows.has(id)).sort((a,b)=>b[1].votes-a[1].votes);
+ out.replaceChildren();
+ if(!products.length){
+  out.innerHTML='<div class="rvStatus"><strong>Пока нет отзывов о товарах</strong>После покупки можно оставить отзыв в чеке заказа.</div>';
+  return;
+ }
+ for(const [id] of products){
+  const item=kg.rows.get(id),d=document.createElement('details');
+  d.className='rvProduct';
+  d.innerHTML=`<summary>${tileHtml(item.glyph,item.image_url,'blue',40)}<span class="rvName">${escapeHtml(item.title)}</span><span class="rvScore">${rvScore(id)}</span>${rvDown}</summary><div class="kgComments" aria-live="polite"></div>`;
+  out.append(d);rvList(d,id);
+ }
+}
+function rvOpen(){
+ if(state.navStack.at(-1)!=='reviews')pushView('reviews',{sub:true,title:'Отзывы'});
+ rvRender();
+ if(!kg.stats.size)kgStats();
+}
+
+function kgProduct(prefix,id,cfg){
+ const box=kgBy(prefix+'Info'), gift=kgBy(prefix+'Gift');
+ const canGift=cfg.needsField&&cfg.usernameFormat.includes('telegram');
+ gift.hidden=!canGift||!kg.enabled;
+ const check=gift.querySelector('input'), field=kgBy(prefix+'Username');
+ check.checked=false;
+ check.onchange=()=>{
+  field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
+ };
+ box.innerHTML=`<details><summary><span class="rvScore" data-kg-stars="${escapeHtml(id)}">${rvScore(id)}</span><span class="rvTime"><b>${rvClock}<span id="${prefix}Time"></span></b><small>Время выполнения</small></span>${rvDown}</summary><div class="kgComments" aria-live="polite"></div></details>`;
+ kgTime(prefix);
+ rvList(box.firstChild,id);
+}
+function rvDone(form){
+ form.innerHTML='<div class="rvDone" role="status">'+rvCheck+'Спасибо за вашу оценку!</div>';
+}
+function kgReview(o){
+ const form=kgBy('kgReview');
+ form.hidden=!(o.status==='completed'&&o.productId&&kg.enabled);
+ if(form.hidden)return;
+ if(o.reviewed){rvDone(form);return}
+ form.innerHTML=`<div class="rvFormTitle"><span class="rvEmblem">${rvStar}</span><b>Как вам товар?<small>${escapeHtml(o.title)}</small></b></div>
+ <div class="kgStars" role="group" aria-label="Оценка товара">${[1,2,3,4,5].map(n=>'<button type="button" aria-pressed="false" aria-label="Оценка '+n+' из 5">'+rvStar+'</button>').join('')}</div>
+ <div class="rvHint" aria-live="polite">Выберите оценку</div>
+ <textarea maxlength="500" placeholder="Поделитесь впечатлениями (необязательно)" aria-label="Текст отзыва"></textarea>
+ <div class="rvCaption"><p role="status">Отзыв публикуется без имени. Не указывайте личные данные.</p><span>0 / 500</span></div>
+ <button type="button" class="kgPost" disabled>Опубликовать отзыв</button>`;
+ const stars=form.querySelectorAll('.kgStars button'),post=form.querySelector('.kgPost'),msg=form.querySelector('p'),input=form.querySelector('textarea');
+ input.oninput=()=>form.querySelector('.rvCaption span').textContent=input.value.length+' / 500';
+ let score=0;
+ stars.forEach((b,i)=>b.onclick=()=>{
+  score=i+1;stars.forEach((a,j)=>{a.classList.toggle('on',j<=i);a.setAttribute('aria-pressed',j===i)});
+  form.querySelector('.rvHint').textContent=['Очень плохо','Плохо','Нормально','Хорошо','Отлично'][i];
+  post.disabled=false;
+ });
+ post.onclick=async()=>{
+  post.disabled=true;input.disabled=true;post.textContent='Публикуем…';stars.forEach(b=>b.disabled=true);
+  try{
+   const body=form.querySelector('textarea').value.trim();
+   const {data,error}=await invokeFast('get-orders',{body:{action:'review',init_data:await waitForTelegramInitData(),order_id:o.id,stars:score,body}});
+   if(error||!data?.saved){
+    msg.textContent=data?.error==='not_eligible'?'Заказ уже оценён или недоступен. Обновите заказы.':'Не удалось опубликовать. Повторите позже.';return;
+   }
+   o.reviewed=true;if(post.isConnected)rvDone(form);
+   renderReviewBanner();kgStats();
+  }catch{msg.textContent='Нет связи. Попробуйте ещё раз.'}
+  finally{post.disabled=false;input.disabled=false;post.textContent='Опубликовать отзыв';stars.forEach(b=>b.disabled=false)}
+ };
+}
+function kgCelebrate(amount){
+ const box=kgBy('kgReward');box.replaceChildren();box.hidden=!(amount>0);
+ if(box.hidden)return;
+ box.innerHTML='<div class="kgBurst" aria-hidden="true"><div class="kgDisk"></div></div><div><b>+'+fmtNum(amount)+' KC</b><span>Кешбэк за покупку</span></div>';
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(let i=0;i<12;i++){
+  const dot=document.createElement('i'),a=i*Math.PI/6,d=32+i%3*7;
+  dot.style.cssText='--x:'+Math.cos(a)*d+'px;--y:'+Math.sin(a)*d+'px;animation-delay:'+(360+i%3*65)+'ms';
+  box.firstChild.append(dot);
+ }
+}
+
 let CATALOG_ITEMS = [];
 
 // Экранирует спецсимволы HTML, чтобы текст из базы нельзя было случайно
@@ -4321,7 +4696,7 @@ function renderFaqBlock(prefix, faqTitle, faqItems){
     <div class="faq-item">
       <div class="faq-question">
         <span>${renderDescriptionHtml(item.question)}</span>
-        <span class="faq-arrow">▾</span>
+        <span class="faq-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
       </div>
       <div class="faq-answer"><div class="faq-answer-inner">${renderDescriptionHtml(item.answer)}</div></div>
     </div>
@@ -4475,6 +4850,8 @@ function shuffleArray(arr){
 //                            Нужен ли пароль от аккаунта?
 //                            Нет, эту информацию мы не запрашиваем.
 function buildProductConfigs(rows, merges){
+  kg.rows=new Map(rows.map(r=>[r.id,r]));
+  if(state.navStack.at(-1)==='reviews')rvRender();
   RATE_CONFIG = {};
   MORE_ITEM_CONFIG = {};
   LIST_CONFIG = {};
@@ -5869,6 +6246,7 @@ function showView(name, {sub=false, title=''} = {}){
   }
 
   document.getElementById('mainHeader').style.display = sub ? 'none' : 'flex';
+  document.getElementById('subHeader').classList.toggle('product-header',['item-detail','rate-product','premium-product'].includes(name));
   document.getElementById('subHeader').style.display = sub ? 'flex' : 'none';
   if(sub) document.getElementById('subHeaderTitle').textContent = title;
   document.getElementById('main').scrollTop = 0;
@@ -5881,7 +6259,7 @@ function goTab(tab){
   state.categoryStack = [];
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
   showView(tab);
-  if(tab === 'orders') loadOrders();
+  if(!state.ordersLoading&&(tab==='orders'||(kg.enabled&&(tab==='profile'||tab==='catalog')&&(!state.ordersLoaded||Date.now()-kg.loaded>30000))))loadOrders();
 }
 
 function pushView(name, opts){
@@ -5947,6 +6325,7 @@ function viewTitle(v){
     'invoice-detail': 'Счёт',
     'invoice-admin': 'Выставить счёт',
     'checkout': 'Подтверждение заказа',
+    'reviews': 'Отзывы',
     'order-detail': 'Чек заказа',
     'tickets': 'Мои тикеты',
     'ticket-detail': 'Тикет',
@@ -6173,6 +6552,7 @@ function renderRateProduct(cat){
   const rateDesc2 = document.getElementById('rateDescription2');
   document.getElementById('rateDescription2Text').innerHTML = renderDescriptionHtml(cfg.description2);
   rateDesc2.style.display = cfg.description2 ? '' : 'none';
+  kgProduct('rate',cat,cfg);
   setupConsent('rate', cfg.title, !!cfg.description, updateRateSummary, cfg.consentText);
   document.getElementById('rateUsername').value = '';
   document.getElementById('rateQtyLabel').textContent = cfg.qtyLabel;
@@ -6324,6 +6704,7 @@ function markActiveRateTier(){
   });
 }
 function updateRateSummary(){
+  kgTime('rate');
   markActiveRateTier();
   const cfg = RATE_CONFIG[state.currentCategory];
   const btn = document.getElementById('rateBuyBtn');
@@ -6388,6 +6769,7 @@ function renderPremiumProduct(id){
   renderFaqBlock('premium', cfg.faqTitle, cfg.faqItems);
   const premiumDesc2 = document.getElementById('premiumDescription2');
   document.getElementById('premiumDescription2Text').innerHTML = renderDescriptionHtml(cfg.description2);
+  kgProduct('premium',id,cfg);
   premiumDesc2.style.display = cfg.description2 ? '' : 'none';
   setupConsent('premium', cfg.title, !!cfg.description, updatePremiumSummary, cfg.consentText);
   // Альтернативные предложения: рисуем сразу из кэша (если он есть), свежие данные подтягиваем в фоне
@@ -6545,6 +6927,7 @@ function selectPremium(i, el){
 }
 
 function updatePremiumSummary(){
+  kgTime('premium');
   const btn = document.getElementById('premiumBuyBtn');
   const cfg = MORE_ITEM_CONFIG[state.currentCategory];
   const totalSubEl = document.getElementById('premiumTotalSub');
@@ -6837,6 +7220,7 @@ function renderCatalogView(){
     const hero = document.getElementById('webHero');
     if(hero) hero.style.display = catalogHasQuery() ? 'none' : '';
   }
+  kgShelf();
   const showHub = !state.catalogSection && !catalogHasQuery();
 
   hub.style.display = showHub ? 'flex' : 'none';
@@ -7035,13 +7419,13 @@ function filteredCatalogItems(){
     if(LINKED_PRODUCT_IDS.has(item.itemId || item.key)) return false; // это инструкция/услуга — показывается в своём разделе
     if(useCats && state.catalogCategory !== 'all' && item.category !== state.catalogCategory) return false;
     if(useCats && state.catalogSubcategory && !item.subcats.includes(state.catalogSubcategory)) return false;
-    if(q && !(item.title.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q))) return false;
+    if(q && !matchesQuery(q,item.title,item.sub)) return false;
     return true;
   });
 }
 
 function matchesQuery(q, ...texts){
-  return !q || texts.some(t => String(t || '').toLowerCase().includes(q));
+  return !q || Number.isFinite(kgRank(q,...texts));
 }
 
 // Записи для текущего экрана: товары, инструкции и услуги — по выбранному разделу или по всем сразу (поиск).
@@ -7082,6 +7466,10 @@ function catTagHtml(e){
 function renderCatalogList(){
   // Товары «Нет в наличии» уходят в самый низ списка (порядок остальных сохраняется).
   const _all = catalogEntries();
+  if(catalogHasQuery()){
+    _all.forEach(e=>e.rank=kgOrderRank(e));
+    _all.sort((a,b)=>a.rank-b.rank);
+  }
   const _isOut = e => e.kind === 'product' && catalogEntryOut(e.item);
   const entries = _all.filter(e => !_isOut(e)).concat(_all.filter(_isOut));
   const wrap = document.getElementById('catalogList');
@@ -7113,9 +7501,9 @@ function renderCatalogList(){
       if(out) row.classList.add('out');
       row.innerHTML = `
         <div class="glyph">${glyphHtml(entry.glyph, entry.imageUrl)}</div>
-        <div class="info">${tag}<h4>${entry.title}</h4><span>${entry.sub}</span></div>
+        <div class="info">${tag}<h4>${escapeHtml(entry.title)}</h4><span>${escapeHtml(entry.sub)}</span><small class="kgRating">${kgRating(kgId(entry))}</small></div>
         ${out ? '<div class="price txt">Нет в наличии</div>'
-              : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><div class="go">›</div>`}`;
+              : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`}`;
       row.addEventListener('click', () => openCatalogItem(entry));
     } else {
       const x = e.kind === 'guide' ? e.guide : e.offer;
@@ -7123,7 +7511,7 @@ function renderCatalogList(){
         ${tileHtml(x.glyph, x.imageUrl, catTone(x.accent))}
         <div class="info">${tag}<h4>${escapeHtml(x.title)}</h4><span>${escapeHtml(x.sub)}</span></div>
         ${entryPriceHtml(x)}
-        <div class="go">›</div>`;
+        <div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`;
       row.addEventListener('click', () => e.kind === 'guide' ? openGuide(x) : openOffer(x));
     }
     wrap.appendChild(row);
@@ -7518,7 +7906,7 @@ function renderListProduct(cat){
       <div class="glyph">${glyphHtml(item.glyph, item.imageUrl)}</div>
       <div class="info"><h4>${item.title}</h4><span>${item.sub}</span></div>
       <div class="price">${renderPriceCell(listItemPriceLabel(item), listItemSale(item))}</div>
-      <div class="go">›</div>`;
+      <div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`;
     
     row.addEventListener('click', () => openItemDetail(item));
     wrap.appendChild(row);
@@ -8066,6 +8454,7 @@ function renderItemDetail(item){
   renderFaqBlock('item', item.faqTitle, item.faqItems);
   const itemDesc2 = document.getElementById('itemDescription2');
   document.getElementById('itemDescription2Text').innerHTML = renderDescriptionHtml(item.description2);
+  kgProduct('item',item.id,item);
   itemDesc2.style.display = item.description2 ? '' : 'none';
 
   // Товар с несколькими номиналами (variants) — рисуем чипы выбора,
@@ -8128,6 +8517,7 @@ function changeItemQty(d){
 }
 
 function updateItemSummary(){
+  kgTime('item');
   const item = state.currentListItem;
   const max = (item?.maxQty != null && item.maxQty > 1) ? item.maxQty : 1;
   const hasVariants = !!item.variants;
@@ -8318,6 +8708,9 @@ function attemptBuy(type){
       quoted_price: offerSel ? offerSel.price : null
     };
   }
+  purchase.gift=!kgBy(type+'Gift').hidden&&kgBy(type+'Gift').querySelector('input').checked;
+  if(purchase.gift&&!checkTelegramUsername(purchase.recipient||'').ok){showToast('Укажите @username получателя подарка');return}
+  purchase.eta=kgTime(type);
   state.pendingPurchase = purchase;
   renderCheckoutReceipt(purchase);
   pushView('checkout', {sub:true, title:'Подтверждение'});
@@ -8339,7 +8732,8 @@ function receiptHTML(p, id, stamped){
       <div class="id">чек № ${id} · ${fmtDate()}</div>
     </div>
     <div class="receipt-row"><span>Товар</span><span class="fill"></span><span class="value">${p.title}</span></div>
-    ${p.recipient ? `<div class="receipt-row"><span>Получатель</span><span class="fill"></span><span class="value">${p.recipient}</span></div>` : ''}
+    ${p.recipient ? `<div class="receipt-row"><span>${p.gift?"🎁 Подарок для":"Получатель"}</span><span class="fill"></span><span class="value">${escapeHtml(p.recipient)}</span></div>` : ''}
+    ${p.eta&&!stamped?`<div class="receipt-row"><span>Выполнение</span><span class="fill"></span><span class="value">${escapeHtml(p.eta)}</span></div>`:''}
     ${extraFieldRowsHtml(p.recipient2, p.field2Label)}
     ${promoLabel ? `
     <div class="receipt-row"><span>Цена</span><span class="fill"></span><span class="value">${rub(p.price)}</span></div>
@@ -8576,6 +8970,11 @@ async function applyCheckoutPromoCode(p){
 }
 
 async function confirmPurchase(){
+  if(kg.busy)return;
+  kg.busy=true;
+  try{await kgConfirm()}finally{kg.busy=false}
+}
+async function kgConfirm(){
   const p = state.pendingPurchase;
   if(!p) return;
 
@@ -8598,6 +8997,7 @@ async function confirmPurchase(){
   try {
     const { data, error } = await supabaseClient.functions.invoke('create-order', {
       body: {
+        gift: !!p.gift,
         init_data: initData,
         product_id: p.product_id,
         qty: p.qty,
@@ -8623,6 +9023,7 @@ async function confirmPurchase(){
       console.error('create-order failed:', code, error);
       if(code !== 'insufficient_funds') logClientError('order_failed', String(code || (error && error.message) || 'unknown'));
       const messages = {
+        gift_unavailable: 'Проверьте @username. Получатель должен открыть бота и обновить профиль. Дарить себе нельзя.',
         insufficient_funds: 'Недостаточно средств',
         offer_unavailable: 'Выбранное предложение больше недоступно, выберите другое',
         price_changed: 'Цена предложения изменилась, откройте товар заново',
@@ -8657,7 +9058,7 @@ async function confirmPurchase(){
     state.pendingKcoinToUse = 0;
     state.appliedPromo = null;
     state.orders.unshift({
-      id, cat:p.cat, productId:p.product_id || null, glyph:p.glyph, title:p.title, recipient:p.recipient,
+      id, gift:!!data.gift, processingMinutes:Number(data.processing_minutes)||kgEta(p.product_id), cat:p.cat, productId:p.product_id || null, glyph:p.glyph, title:p.title, recipient:p.recipient,
       recipient2:p.recipient2, field2Label:p.field2Label,
       price:p.priceAfterPromoFinal, kcoinUsed:kcoinUsedFinal, cashback:cashbackFinal,
       status:'processing', reviewDismissed:false, createdAt:new Date().toISOString(), date:fmtDate(),
@@ -8677,6 +9078,8 @@ async function confirmPurchase(){
     state.navStack = ['catalog','success'];
     state.itemDetailStack = [];
     state.categoryStack = [];
+    kgBy('kgSuccess').textContent=(data.moderation==='pending'?'Заказ на проверке. Срок может увеличиться.':(data.gift?'Подарок в обработке. ':'Заказ принят. ')+'Обычно до '+fmtEtaMinutes(newOrder.processingMinutes)+'.')+' Чек в разделе «Заказы».';
+    kgCelebrate(cashbackFinal);
     showView('success', {sub:true, title:'Готово'});
     renderReviewBanner();
 
@@ -8685,8 +9088,7 @@ async function confirmPurchase(){
       showToast('Инструкция придёт в чат с ботом в течение минуты');
     } else if(data.moderation === 'pending'){
       showToast('Заказ отправлен на проверку модератору — выдача может занять больше времени');
-    } else if(data.cashback > 0){
-      showToast(`Начислен кэшбек: +${data.cashback} KC`);
+
     }
 
   } catch(e){
@@ -8811,7 +9213,8 @@ function fmtEtaMinutes(m){
   m = Math.round(Number(m) || 0);
   if(m < 60) return m + ' мин';
   if(m < 1440){ const h = Math.floor(m / 60), r = m % 60; return h + ' ч' + (r ? ' ' + r + ' мин' : ''); }
-  const d = Math.round(m / 1440);
+  const d = Math.floor(m / 1440);
+  if(m%1440)return d+" дн. "+fmtEtaMinutes(m%1440);
   const w = (d % 10 === 1 && d % 100 !== 11) ? 'дня' : 'дней';
   return d + ' ' + w;
 }
@@ -8865,7 +9268,17 @@ async function loadOrders(){
       return;
     }
 
+    kg.loaded=Date.now();
+    kg.loyalty=data.loyalty||null;
+    kg.enabled=!!data.gift_enabled;
+    kgProgress();
+    document.querySelectorAll('.kgGift').forEach(el=>{
+      const prefix=el.id.replace('Gift',''),id=prefix==='item'?state.currentListItem?.id:state.currentCategory;
+      const c=productCfgById(id);
+      el.hidden=!(kg.enabled&&c?.needsField&&c.usernameFormat.includes('telegram'));
+    });
     state.orders = (data?.orders || []).map(row => ({
+      gift:!!row.gift,reviewed:!!row.reviewed,completedAt:row.kg_completed_at,
       id: row.id,
       cat: row.category,
       productId: row.product_id || null,
@@ -8892,6 +9305,7 @@ async function loadOrders(){
       date: fmtDateFrom(row.created_at)
     }));
     state.ordersLoaded = true;
+    kgShelf();
   } catch(e){
     console.error('loadOrders error:', e);
     showToast('Не удалось загрузить заказы');
@@ -8940,7 +9354,7 @@ function renderOrders(filter='all'){
     return `
     <div class="order-item${isCancelled ? ' is-cancelled' : ''}" data-order-id="${o.id}" role="button" tabindex="0">
       ${orderTileHtml(o)}
-      <div class="meta"><h4>${o.title}</h4><span>${orderNumber(o.id)} · ${o.date}</span>${o.recipient2 ? `<span class="order-item-field2">${extraFieldSummaryLine(o.recipient2, o.field2Label)}</span>` : ''}${isCancelled && o.cancelReason ? `<span class="order-item-reason">Причина: ${escapeHtml(o.cancelReason)}</span>` : ''}</div>
+      <div class="meta"><h4>${o.title}</h4><span>${orderNumber(o.id)} · ${o.date}</span>${meta.badgeClass==='processing'?`<span>Обычно до ${fmtEtaMinutes(o.processingMinutes||kgEta(o.productId))}</span>`:''}${o.recipient2 ? `<span class="order-item-field2">${extraFieldSummaryLine(o.recipient2, o.field2Label)}</span>` : ''}${isCancelled && o.cancelReason ? `<span class="order-item-reason">Причина: ${escapeHtml(o.cancelReason)}</span>` : ''}</div>
       <div class="right"><div class="price">${rub(Math.max(0, o.price - (o.kcoinUsed || 0)))}</div><div class="badge ${meta.badgeClass}">${meta.label}</div></div>
       <div class="chevron">›</div>
     </div>
@@ -8974,7 +9388,7 @@ function orderReceiptHTML(o){
   const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
   const kind = isCancelled ? 'cancelled' : (o.status === 'completed' ? 'ok' : 'processing');
   // Время обработки: у заказа своё (поставщик > товар), иначе общее по умолчанию
-  const etaMin = o.processingMinutes || ORDER_ETA_DEFAULT_MIN;
+  const etaMin = o.processingMinutes || kgEta(o.productId);
   const overdue = o.createdAt && (Date.now() - new Date(o.createdAt).getTime()) > etaMin * 60000;
   const etaSub = overdue ? 'Дольше обычного · напишите в поддержку' : 'Обычно до ' + fmtEtaMinutes(etaMin);
   const ICONS = {
@@ -8983,7 +9397,7 @@ function orderReceiptHTML(o){
     processing: '<path d="M12 3a9 9 0 1 0 9 9"/>'
   };
   const TEXT = {
-    ok:         ['Заказ выполнен',      'Оплачено'],
+    ok:         ['Заказ выполнен', o.completedAt&&o.createdAt?'Время выполнения · '+(Date.parse(o.completedAt)-Date.parse(o.createdAt)<60000?'меньше минуты':fmtEtaMinutes(Math.ceil((Date.parse(o.completedAt)-Date.parse(o.createdAt))/60000))):'Оплачено'],
     cancelled:  ['Заказ отменён',       'Средства возвращены'],
     processing: ['Заказ обрабатывается', etaSub]
   }[kind];
@@ -9008,7 +9422,7 @@ function orderReceiptHTML(o){
     ${statusBox}
     <div class="receipt-row"><span>ID заказа</span><span class="fill"></span><span class="value copy-id" data-copy="${o.id}" title="Нажмите, чтобы скопировать">${o.id}</span></div>
     <div class="receipt-row"><span>Товар</span><span class="fill"></span><span class="value">${o.title}</span></div>
-    ${o.recipient ? `<div class="receipt-row"><span>Получатель</span><span class="fill"></span><span class="value">${o.recipient}</span></div>` : ''}
+    ${o.recipient ? `<div class="receipt-row"><span>${o.gift?"🎁 Подарок для":"Получатель"}</span><span class="fill"></span><span class="value">${escapeHtml(o.recipient)}</span></div>` : ''}
     ${extraFieldRowsHtml(o.recipient2, o.field2Label)}
     ${(o.promoCode || o.kcoinUsed>0) ? `<div class="receipt-row"><span>Цена</span><span class="fill"></span><span class="value">${rub(o.price)}</span></div>` : ''}
     ${o.promoCode ? `<div class="receipt-row"><span>Промокод ${o.promoCode}</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${o.promoDiscountPercent}%</span></div>` : ''}
@@ -9037,6 +9451,7 @@ function openOrderDetail(id){
   const order = state.orders.find(o => String(o.id) === String(id));
   if(!order) return;
   state.currentOrderId = order.id;
+  kgReview(order);
   document.getElementById('orderDetailReceipt').innerHTML = orderReceiptHTML(order);
   const rb = document.querySelector('#orderDetailReceipt .repeat-card');
   if(rb) rb.addEventListener('click', () => repeatOrder(order));
@@ -9072,6 +9487,7 @@ function fillExtraFields2(ref, o){
 function repeatOrder(o){
   const ref = o.productId ? PRODUCTS_BY_ID[o.productId] : null;
   if(!ref){ showToast('Этот товар больше недоступен'); return; }
+  if(o.gift&&(!kg.enabled||!productCfgById(o.productId)?.usernameFormat?.includes('telegram'))){showToast('Повтор подарка временно недоступен');return}
   openCatalogItem(ref);
   setTimeout(() => {
     try {
@@ -9082,6 +9498,10 @@ function repeatOrder(o){
       if(chipsSel && o.variantIndex != null){
         const chip = document.querySelectorAll(chipsSel)[o.variantIndex];
         if(chip) chip.click();
+      }
+      if(o.gift&&userSel){
+        const giftBox=kgBy(userSel.slice(1).replace('Username','Gift'));
+        if(!giftBox.hidden)giftBox.querySelector('input').checked=true;
       }
       if(userSel && o.recipient){
         const inp = document.querySelector(userSel);
@@ -10484,7 +10904,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('ticketOrder').value = orderNumber(state.currentOrderId);
     pushView('support', {sub:true, title:'Поддержка'});
   });
-  document.getElementById('linkReviews').addEventListener('click', () => openExternalLink(REVIEW_GROUP_URL));
+  kgBy('linkReviews').addEventListener('click',rvOpen);
+  kgBy('linkReviews').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();rvOpen()}};
+  kgBy('rvTelegram').addEventListener('click',()=>openExternalLink(REVIEW_GROUP_URL));
   document.getElementById('linkOurChannel').addEventListener('click', () => openExternalLink('https://t.me/KitsaiGG'));
 
   // Ссылка на менеджера в плашке про комиссию CryptoBot (экран пополнения).
@@ -10632,6 +11054,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Баннер "оставить отзыв" над поиском в каталоге
   document.getElementById('reviewBannerClose').addEventListener('click', dismissReviewBanner);
   document.getElementById('reviewBannerBtn').addEventListener('click', () => {
+    const id=kgBy('reviewBanner').dataset.orderId;
+    if(kg.enabled&&state.orders.some(o=>String(o.id)===id&&o.productId)){
+      openOrderDetail(id);
+      requestAnimationFrame(()=>kgBy('kgReview').scrollIntoView({block:'center'}));return;
+    }
     openExternalLink(REVIEW_GROUP_URL);
     dismissReviewBanner();
   });
@@ -10651,6 +11078,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnRefTop').addEventListener('click', openRefTop);
 
   // Начальная отрисовка
+  kgStats();
   loadProducts(); // подтягиваем товары из таблицы products в Supabase и строим каталог
   renderBalance();
   renderReferral();
@@ -11215,7 +11643,7 @@ document.addEventListener('DOMContentLoaded', () => { initWebAuth().catch(e => c
     var card = view && view.querySelector('.buy-card'); if(!card) return;
     var desk = mq.matches && document.documentElement.classList.contains('web');
     if(desk){ if(h.parentNode !== card) card.insertBefore(h, card.firstChild); }
-    else if(h.parentNode === card){ var w = view.querySelector('#itemWarning'); view.insertBefore(h, w); }
+    else if(h.parentNode === card){ var w = view.querySelector('#itemInfo'); view.insertBefore(h, w); }
   }
   place();
   if(mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place);
