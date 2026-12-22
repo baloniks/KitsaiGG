@@ -4,8 +4,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createContext, Script, runInContext } from 'node:vm';
 const read = path => readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const html=read('index.html');
-const scripts=[...html.matchAll(/<script defer src="\.\/(js\/[^"]+)"><\/script>/g)].map(m=>m[1]);
-const styles=[...html.matchAll(/<link rel="stylesheet" href="\.\/(css\/[^"]+)">/g)].map(m=>m[1]);
+const {js:scripts,css:styles}=JSON.parse(read('bundles.json'));
+const bundled=process.argv.includes('--bundle');
+const tags=[...html.matchAll(/(?:src|href)="\.\/((?:bundles|css|js)\/[^"?]+)(?:\?v=[a-f0-9]+)?"/g)].map(m=>m[1]);
+assert.deepEqual(tags,['bundles/shop.min.css','bundles/shop.min.js']);
+assert.match(html,/<script defer src="\.\/bundles\/shop\.min\.js\?v=[a-f0-9]+"><\/script>/);
+assert.match(html,/<link rel="stylesheet" href="\.\/bundles\/shop\.min\.css\?v=[a-f0-9]+">/);
 for(const [dir,files] of [['css',styles],['js',scripts]]){
   assert.deepEqual([...files].sort(),readdirSync(new URL('../'+dir,import.meta.url)).filter(f=>f.endsWith('.'+dir)).map(f=>dir+'/'+f).sort());
 }
@@ -37,7 +41,7 @@ const ctx=createContext({
 });
 ctx.window=ctx;
 // Запуск всех классических скриптов в общей области видимости до DOMContentLoaded.
-for(const path of scripts)new Script(read(path),{filename:path}).runInContext(ctx);
+for(const path of (bundled ? [tags[1]] : scripts))new Script(read(path),{filename:path}).runInContext(ctx);
 const evaluate=code=>runInContext(code,ctx);
 assert.equal(await evaluate('waitForTelegramInitData()'),'');
 evaluate("supabaseClient.auth.getSession=async()=>({data:{session:{access_token:'example'}}})");
@@ -158,4 +162,4 @@ assert.deepEqual(offerCalls.filter(([name])=>name==='market_offers_public').map(
 await evaluate("Promise.all([fetchOfferMap('sample'),fetchOfferMap('sample')])");
 assert.equal(evaluate("peekOfferMap('sample')[0][0].delivery_seconds"),60);
 assert.equal(offerCalls.filter(([name])=>name==='market_offers_public').length,2);
-console.log('OK',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
+console.log('OK',bundled?'bundle':'sources',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
