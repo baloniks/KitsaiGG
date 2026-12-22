@@ -342,16 +342,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Баннер "оставить отзыв" над поиском в каталоге
   document.getElementById('reviewBannerClose').addEventListener('click', dismissReviewBanner);
-  document.getElementById('reviewBannerBtn').addEventListener('click', () => {
-    const id=kgBy('reviewBanner').dataset.orderId;
-    if(kg.enabled&&state.orders.some(o=>String(o.id)===id&&o.productId)){
-      openOrderDetail(id);
-      requestAnimationFrame(()=>kgBy('kgReview').scrollIntoView({block:'center'}));return;
-    }
-    openExternalLink(REVIEW_GROUP_URL);
-    dismissReviewBanner();
-  });
-
   // Копировать реферальную ссылку — используем общий copyToClipboard с
   // фолбэком через execCommand('copy') для WebView без navigator.clipboard
   // (например старый Telegram Desktop) или без безопасного контекста.

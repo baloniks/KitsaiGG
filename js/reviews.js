@@ -21,14 +21,27 @@ function rvList(details,id){
   const info=document.createElement('div');info.className='rvStatus';list.append(info);info.textContent='Загружаем отзывы…';
   let failed=false;
   try{
-   const {data,error}=await supabaseClient.rpc('kg_comments',{pid:id,skip_count:offset});
+   const args={pid:id,skip_count:offset};
+   let result=await supabaseClient.rpc('kg_comments_v2',args);
+   if(result.error?.code==='PGRST202'||result.error?.code==='42883')result=await supabaseClient.rpc('kg_comments',args);
+   const {data,error}=result;
    if(error||!Array.isArray(data))throw Error();
    info.remove();
    if(!offset&&!data.length)list.innerHTML='<div class="rvStatus"><strong>Здесь появится первый отзыв</strong>После выполнения заказа оценку можно оставить в чеке.</div>';
+   if(!offset&&data.length){
+    const stats=kg.stats.get(id);
+    if(stats?.votes){
+     const summary=document.createElement('div');
+     summary.className='rvSummary';
+     summary.innerHTML=`<strong>${Number(stats.rating).toFixed(1).replace('.',',')}</strong><div>${rvStars(stats.rating)}<small>${rvCount(Number(stats.votes))}</small></div>`;
+     list.append(summary);
+    }
+   }
    data.forEach(r=>{
     const article=document.createElement('article');
     const date=new Date(r.day+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'});
-    article.innerHTML=`<div class="rvLine"><span class="rvFive" role="img" aria-label="${Number(r.stars)} из 5">${[1,2,3,4,5].map(i=>'<i class="'+(i<=r.stars?'lit':'')+'">'+rvStar+'</i>').join('')}</span><time>${date}</time></div>${r.body?'<p>'+escapeHtml(r.body)+'</p>':''}<div class="rvVerified">${rvCheck}Покупка подтверждена</div>`;
+    const name=r.public_label||'Покупатель';
+    article.innerHTML=`<div class="rvByline">${rvAvatar(name)}<div><bdi>${escapeHtml(name)}</bdi>${rvStars(r.stars)}</div><time>${date}</time></div>${r.body?'<p>'+escapeHtml(r.body)+'</p>':''}<div class="rvVerified">${rvCheck}Покупка подтверждена</div>`;
     list.append(article);
    });
    offset+=data.length;
@@ -73,39 +86,115 @@ function kgProduct(prefix,id,cfg){
  kgTime(prefix);
  rvList(box.firstChild,id);
 }
-function rvDone(form){
- form.innerHTML='<div class="rvDone" role="status">'+rvCheck+'Спасибо за вашу оценку!</div>';
+
+function rvStars(score){
+ const stars=[1,2,3,4,5].map(n=>'<i class="'+(n<=Math.round(score)?'lit':'')+'">'+rvStar+'</i>').join('');
+ return `<span class="rvFive" role="img" aria-label="${Number(score)} из 5">${stars}</span>`;
+}
+function rvAvatar(name){
+ const color=['#274a8f','#654891','#236562','#914b44'][name.codePointAt(0)%4];
+ return `<span class="rvAvatar" style="background:${color}" aria-hidden="true">${escapeHtml(Array.from(name)[0].toUpperCase())}</span>`;
+}
+function rvPicker(el,choose){
+ el.innerHTML='<div class="rvPicker" role="group" aria-label="Оценка товара">'+[1,2,3,4,5].map(i=>
+  `<button type="button" aria-label="${i} из 5" aria-pressed="false">${rvStar}</button>`).join('')+'</div>';
+ const buttons=el.querySelectorAll('button');
+ function paint(n){
+  buttons.forEach((b,i)=>{b.classList.toggle('lit',i<n);b.setAttribute('aria-pressed',String(i+1===n))});
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>choose(i+1));
+ return paint;
+}
+function rvPrompt(el,o){
+ rvPicker(el,score=>rvCompose(o,score));
 }
 function kgReview(o){
- const form=kgBy('kgReview');
- form.hidden=!(o.status==='completed'&&o.productId&&kg.enabled);
- if(form.hidden)return;
- if(o.reviewed){rvDone(form);return}
- form.innerHTML=`<div class="rvFormTitle"><span class="rvEmblem">${rvStar}</span><b>Как вам товар?<small>${escapeHtml(o.title)}</small></b></div>
- <div class="kgStars" role="group" aria-label="Оценка товара">${[1,2,3,4,5].map(n=>'<button type="button" aria-pressed="false" aria-label="Оценка '+n+' из 5">'+rvStar+'</button>').join('')}</div>
- <div class="rvHint" aria-live="polite">Выберите оценку</div>
- <textarea maxlength="500" placeholder="Поделитесь впечатлениями (необязательно)" aria-label="Текст отзыва"></textarea>
- <div class="rvCaption"><p role="status">Отзыв публикуется без имени. Не указывайте личные данные.</p><span>0 / 500</span></div>
- <button type="button" class="kgPost" disabled>Опубликовать отзыв</button>`;
- const stars=form.querySelectorAll('.kgStars button'),post=form.querySelector('.kgPost'),msg=form.querySelector('p'),input=form.querySelector('textarea');
- input.oninput=()=>form.querySelector('.rvCaption span').textContent=input.value.length+' / 500';
- let score=0;
- stars.forEach((b,i)=>b.onclick=()=>{
-  score=i+1;stars.forEach((a,j)=>{a.classList.toggle('on',j<=i);a.setAttribute('aria-pressed',j===i)});
-  form.querySelector('.rvHint').textContent=['Очень плохо','Плохо','Нормально','Хорошо','Отлично'][i];
-  post.disabled=false;
- });
+ const box=kgBy('kgReview');
+ box.hidden=!(o.status==='completed'&&o.productId&&kg.enabled);
+ if(box.hidden)return;
+ if(o.reviewed){box.innerHTML='<div class="rvDone" role="status">'+rvCheck+'Спасибо за вашу оценку!</div>';return}
+ box.innerHTML='<b>Как прошла покупка?</b><div class="rvRate"></div>';
+ rvPrompt(box.querySelector('.rvRate'),o);
+}
+async function rvCompose(order,start){
+ if(order.reviewed||kgBy('rvDialog'))return;
+ const modal=document.createElement('dialog');
+ modal.id='rvDialog';
+ modal.setAttribute('aria-labelledby','rvTitle');
+ modal.innerHTML=`<div class="rvPane">
+  <button type="button" class="rvClose" aria-label="Закрыть">${rvSvg('<path d="m6 6 12 12M18 6 6 18"/>')}</button>
+  <h2 id="rvTitle">Ваш отзыв</h2><div class="rvItem">${escapeHtml(order.title)}</div>
+  <div class="rvControls"></div><div class="rvChoice" aria-live="polite"></div>
+  <label class="rvText"><textarea maxlength="500" aria-label="Текст отзыва" placeholder="Поделитесь впечатлениями (необязательно)"></textarea><span>0 / 500</span></label>
+  <label class="rvPrivacy"><span class="rvBadge"></span><span class="rvCopy"><b>Скрыть ник</b><small aria-live="polite"></small></span><input type="checkbox" role="switch" checked aria-label="Скрыть ник"></label>
+  <div role="status" class="rvMessage"></div>
+  <button type="button" class="rvSubmit" disabled>Опубликовать отзыв</button>
+ </div>`;
+ document.body.append(modal);
+ const $=q=>modal.querySelector(q);
+ const input=$('textarea'),hide=$('input'),post=$('.rvSubmit'),message=$('.rvMessage');
+ let score=start,names=null,label='Покупатель',sending=false;
+ const paint=rvPicker($('.rvControls'),select);
+ function select(n){
+  score=n;paint(n);
+  $('.rvChoice').textContent=['Очень плохо','Плохо','Нормально','Хорошо','Отлично'][n-1];
+ }
+ select(start);
+ input.oninput=()=>$('.rvText span').textContent=input.value.length+' / 500';
+ function preview(){
+  label=hide.checked?names?.masked:names?.full;
+  label=label||'Покупатель';
+  $('.rvBadge').innerHTML=rvAvatar(label);
+  $('.rvCopy small').textContent='Другие увидят '+label;
+  $('.rvCopy b').textContent=names?.full?'Скрыть ник':'Без имени';
+  hide.disabled=!names?.full;
+  hide.hidden=!names?.full;
+ }
+ hide.onchange=preview;
+ hide.disabled=true;
+ $('.rvCopy small').textContent='Загружаем подпись…';
+ const close=()=>{if(!sending)modal.close()};
+ $('.rvClose').onclick=close;
+ modal.oncancel=e=>{if(sending)e.preventDefault()};
+ modal.onclick=e=>{if(e.target===modal)close()};
+ modal.onclose=()=>modal.remove();
+ modal.showModal();
+ try{
+  if(kg.reviewNames){
+   const {data}=await invokeFast('get-orders',{body:{action:'review_preview',init_data:await waitForTelegramInitData()}});
+   names=data?.names||null;
+  }
+ }catch{ /* При недоступном профиле разрешаем только отзыв без подписи. */ }
+ if(!modal.open)return;
+ preview();post.disabled=false;
  post.onclick=async()=>{
-  post.disabled=true;input.disabled=true;post.textContent='Публикуем…';stars.forEach(b=>b.disabled=true);
+  if(sending)return;
+  sending=true;message.textContent='';
+  const buttons=modal.querySelectorAll('button,input,textarea');
+  buttons.forEach(el=>el.disabled=true);post.textContent='Публикуем…';
+  const payload={action:'review',order_id:order.id,stars:score,body:input.value.trim()};
+  if(names?.full){payload.name_mode=hide.checked?'masked':'full';payload.preview=label}
   try{
-   const body=form.querySelector('textarea').value.trim();
-   const {data,error}=await invokeFast('get-orders',{body:{action:'review',init_data:await waitForTelegramInitData(),order_id:o.id,stars:score,body}});
+   const {data,error}=await invokeFast('get-orders',{body:{...payload,init_data:await waitForTelegramInitData()}});
    if(error||!data?.saved){
-    msg.textContent=data?.error==='not_eligible'?'Заказ уже оценён или недоступен. Обновите заказы.':'Не удалось опубликовать. Повторите позже.';return;
+    message.textContent=data?.error==='name_changed'?'Ник изменился. Откройте форму заново.':data?.error==='not_eligible'?'Этот заказ уже оценён или недоступен.':'Не удалось отправить отзыв. Повторите позже.';
+    return;
    }
-   o.reviewed=true;if(post.isConnected)rvDone(form);
-   renderReviewBanner();kgStats();
-  }catch{msg.textContent='Нет связи. Попробуйте ещё раз.'}
-  finally{post.disabled=false;input.disabled=false;post.textContent='Опубликовать отзыв';stars.forEach(b=>b.disabled=false)}
+   order.reviewed=true;
+   const current=state.orders.find(o=>o.id===order.id);
+   if(current)current.reviewed=true;
+   modal.close();
+   if(state.currentOrderId===order.id)kgReview(order);
+   renderReviewBanner();
+   document.querySelectorAll('.kgInfo details').forEach(d=>{if(d.querySelector('[data-kg-stars]')?.dataset.kgStars===order.productId){
+    d.open=false;d.querySelector('.kgComments').replaceChildren();rvList(d,order.productId);
+   }});
+   showToast('Спасибо за отзыв!');
+   kgStats();
+  }catch{message.textContent='Нет связи. Попробуйте ещё раз.'}
+  finally{
+   sending=false;buttons.forEach(el=>el.disabled=false);
+   hide.disabled=!names?.full;post.textContent='Опубликовать отзыв';
+  }
  };
 }

@@ -1,4 +1,4 @@
-/* ---------------- REVIEW BANNER (предложение оставить отзыв в TG-группе) ---------------- */
+/* ---------------- REVIEW BANNER (оценка выполненного заказа) ---------------- */
 // Ссылка на группу отзывов
 const REVIEW_GROUP_URL = 'https://t.me/KitsaiReviews';
 
@@ -44,7 +44,7 @@ function renderReviewBanner(){
 
   const dismissedLocally = getLocalDismissedReviews();
   const order = (state.orders || []).find(o =>
-    o.status === 'completed' &&
+    kg.enabled && o.productId && o.status === 'completed' &&
     !o.reviewed && !o.reviewDismissed &&
     !dismissedLocally.includes(String(o.id))
   );
@@ -54,14 +54,13 @@ function renderReviewBanner(){
     return;
   }
 
-  document.getElementById('reviewBannerOrderNum').textContent = orderNumber(order.id);
-  document.getElementById('reviewBannerTitle').textContent = order.title;
-  document.getElementById('reviewBannerSum').textContent = rub(order.price);
+  kgBy('reviewBannerTitle').textContent = order.title;
+  rvPrompt(kgBy('reviewBannerStars'),order);
   banner.dataset.orderId = String(order.id);
   banner.style.display = 'block';
 }
 
-// Закрытие баннера (крестик или клик "Оставить отзыв").
+// Закрытие баннера (крестик).
 // Прячем баннер сразу (оптимистично) и СРАЗУ ЖЕ пишем orderId в
 // localStorage — это гарантирует, что баннер не появится повторно при
 // перезаходе в мини-апп, даже если серверный вызов ниже не выполнится.

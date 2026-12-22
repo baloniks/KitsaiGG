@@ -168,6 +168,7 @@ async function loadOrders(){
     kg.loaded=Date.now();
     kg.loyalty=data.loyalty||null;
     kg.enabled=!!data.gift_enabled;
+    kg.reviewNames=data.review_names===true;
     kgProgress();
     document.querySelectorAll('.kgGift').forEach(el=>{
       const prefix=el.id.replace('Gift',''),id=prefix==='item'?state.currentListItem?.id:state.currentCategory;

@@ -24,11 +24,6 @@
 .kgGift small{display:block;margin-top:3px}
 .kgGift:has(:checked){border-color:#759cff;background:#4d80ff22}
 #kgReview{max-width:570px;margin:16px auto;color:var(--text);font-size:16px}
-#kgReview .kgStars button{font-size:32px;min-width:42px;color:#69728b;padding:7px 0}
-#kgReview .kgStars button[aria-pressed=true]{color:#ffd380}
-#kgReview textarea{font:inherit;font-size:15px;width:100%;min-height:84px;border-radius:12px;color:var(--text);background:var(--surface);border:1px solid #ffffff27;padding:10px}
-#kgReview .kgPost{width:100%;background:#315ce4;border-radius:13px;text-align:center;font-size:14px;font-weight:600;padding:12px;margin-top:10px}
-#kgReview .kgPost:disabled{opacity:.45}
 #kgProgress{font-size:11px;line-height:1.55;padding:11px 12px 12px;margin-bottom:12px;background:#10277450;border-radius:14px}
 #kgProgress b{font-size:14px;color:#ffe3a0}
 #kgProgress p{margin:7px 0 3px;font-size:13px;font-weight:600}
