@@ -265,7 +265,13 @@ function renderKcoinBox(p){
 
 function updateConfirmButton(p){
   const btn = document.getElementById('checkoutConfirmBtn');
-  if(checkoutAmounts(p).balanceAfter < 0){
+  if(p.checkoutPaid){
+    btn.textContent = 'Открыть заказы';
+    btn.onclick = () => goTab('orders');
+  } else if(checkoutPending()){
+    btn.textContent = 'Проверить статус заказа';
+    btn.onclick = confirmPurchase;
+  } else if(checkoutAmounts(p).balanceAfter < 0){
     btn.textContent = 'Недостаточно средств — пополнить';
     btn.onclick = () => openTopup();
   } else {
@@ -378,29 +384,90 @@ async function confirmPurchase(){
   kg.busy=true;
   try{await kgConfirm()}finally{kg.busy=false}
 }
-async function kgConfirm(){
-  const p = state.pendingPurchase;
-  if(!p) return;
-
-  const btn = document.getElementById('checkoutConfirmBtn');
-  const prevText = btn.textContent;
-  btn.textContent = 'Обрабатываем...';
-  btn.classList.add('disabled');
-
-  const initData = await waitForTelegramInitData();
-  if(!initData){
-    showToast('Откройте приложение через Telegram-бота');
-    btn.textContent = prevText;
-    btn.classList.remove('disabled');
-    return;
+// Сохраняем только UUID попытки, без токена и данных получателя.
+function checkoutKey(){
+  const tg = window.Telegram?.WebApp;
+  if(tg?.initData){
+    const uid = tg.initDataUnsafe?.user?.id || state.telegramId;
+    return uid ? 'kg:checkout:tg:'+uid : null;
   }
-
-  const kcoinToUse = checkoutAmounts(p).kcoinUsed;
-  const promoCode = state.appliedPromo?.code || null;
-
+  return window.__webUid ? 'kg:checkout:web:'+window.__webUid : null;
+}
+function checkoutStore(key){
+  if(!key) return null;
+  let first;
+  for(const name of ['localStorage','sessionStorage']){
+    try {
+      const store=window[name];
+      if(store.getItem(key)) return store;
+      if(!first) first=store;
+    } catch(_) {}
+  }
+  return first;
+}
+function checkoutPending(){
+  const key=checkoutKey();
+  return checkoutStore(key)?.getItem(key);
+}
+async function checkoutRequest(body){
+  let timer;
   try {
-    const { data, error } = await supabaseClient.functions.invoke('create-order', {
-      body: {
+    return await Promise.race([
+      supabaseClient.functions.invoke('create-order',{body,region:'eu-central-1'}),
+      new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(new Error('checkout_timeout')),20000);
+      })
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+async function kgConfirm(){
+  const p=state.pendingPurchase;
+  if(!p || p.checkoutPaid) return;
+  const btn=document.getElementById('checkoutConfirmBtn');
+  btn.textContent='Обрабатываем...';
+  btn.classList.add('disabled');
+  let store, key, id, initData;
+  let submitted=false;
+  function finish(){
+    if(store.getItem(key)===id) store.removeItem(key);
+  }
+  async function resolveAttempt(){
+    btn.textContent='Проверяем статус заказа…';
+    const {data,error}=await checkoutRequest({action:'resolve',request_id:id,init_data:initData});
+    if(error || !data || checkoutKey()!==key) throw new Error('unknown_status');
+    if(data.state==='closed'){
+      finish();
+      showToast('Заказ не создан. Деньги не списаны.');
+      return;
+    }
+    if(data.state!=='paid' || !data.order_id) throw new Error('unknown_status');
+    state.balance=Number(data.balance);
+    state.kcoinBalance=Number(data.kcoin_balance);
+    state.ordersLoaded=false;
+    renderBalance();
+    goTab('orders');
+    p.checkoutPaid=true;
+    finish();
+    showToast('Оплата прошла. Заказ в разделе «Заказы».');
+  }
+  try {
+    initData=await waitForTelegramInitData();
+    key=checkoutKey();
+    if(!initData || !key){ showToast('Войди в аккаунт и открой заказ заново.'); return; }
+    if(state.pendingPurchase!==p) return;
+    store=checkoutStore(key);
+    if(!store){ showToast('Для оплаты разреши хранение данных в браузере.'); return; }
+    id=store.getItem(key);
+    if(id){ await resolveAttempt(); return; }
+    const kcoinToUse=checkoutAmounts(p).kcoinUsed;
+    const promoCode=state.appliedPromo?.code || null;
+    id=crypto.randomUUID();
+    store.setItem(key,id);
+    if(store.getItem(key)!==id) throw new Error('checkout_storage');
+    submitted=true;
+    const {data,error}=await checkoutRequest({
+        request_id:id,
         gift: !!p.gift,
         init_data: initData,
         product_id: p.product_id,
@@ -414,10 +481,8 @@ async function kgConfirm(){
         recipient2: p.recipient2,
         kcoin_to_use: kcoinToUse,
         promo_code: promoCode
-      },
-      region: 'eu-central-1'   // запускаем функцию рядом с базой (Франкфурт)
     });
-
+    if(checkoutKey()!==key) return;
     if(error || data?.error){
       let code = data?.error;
       // supabase-js при ответе не-2xx отдаёт data = null, а тело лежит в error.context
@@ -439,10 +504,18 @@ async function kgConfirm(){
         recipient_banned: 'Заказ для этого получателя невозможен',
         not_subscribed: 'Подпишитесь на наш канал, чтобы оформить заказ'
       };
-      showToast(messages[code] || 'Не удалось оформить заказ. Попробуйте ещё раз');
+      if(!Object.hasOwn(messages,code)) throw new Error('unknown_status');
+      finish();
+      showToast(messages[code]);
       return;
     }
 
+    if(!data?.order_id || data.state!=='paid') throw new Error('unknown_status');
+    if(state.pendingPurchase!==p || data.replayed){
+      submitted=false;
+      await resolveAttempt();
+      return;
+    }
     // Баланс и KCoin теперь берём из ответа сервера, а не считаем сами —
     // это единственный источник правды.
     state.balance = Number(data.balance);
@@ -495,13 +568,16 @@ async function kgConfirm(){
 
     }
 
+    p.checkoutPaid=true;
+    finish();
   } catch(e){
-    console.error('create-order error:', e);
-    logClientError('order_exception', e);
-    showToast('Не удалось оформить заказ. Попробуйте ещё раз');
+    if(submitted && checkoutKey()===key){
+      try { await resolveAttempt(); return; } catch(_) {}
+    }
+    showToast(checkoutPending() ? 'Статус неизвестен. Проверь его после восстановления связи.'
+      : 'Не удалось проверить оплату. Проверь раздел «Заказы».');
   } finally {
-    btn.textContent = prevText;
     btn.classList.remove('disabled');
+    if(state.pendingPurchase) updateConfirmButton(state.pendingPurchase);
   }
 }
-
