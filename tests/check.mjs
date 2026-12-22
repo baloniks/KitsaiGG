@@ -48,4 +48,23 @@ assert.equal(evaluate("Number.isFinite(kgRank('telgeram','Telegram'))"),true);
 assert.equal(evaluate("Number.isFinite(kgRank('тг звёзды','Telegram Stars'))"),true);
 assert.equal(evaluate('rvCount(21)'),'21 отзыв');
 assert.equal(evaluate('fmtEtaMinutes(90)'),'1 ч 30 мин');
+// При оплате с KCoin чек и кнопка должны одинаково определять нехватку средств.
+for(const [balance, kc, discount, due, remaining] of [
+  [91.96, 8.04, 0, 91.96, 0],
+  [91.95, 8.04, 0, 91.96, -0.01],
+  [81.96, 8.04, 10, 81.96, 0],
+  [0, 100, 0, 0, 0],
+  [100, 0, 0, 100, 0]
+]){
+  Object.assign(evaluate('state'), {
+    balance, kcoinBalance:100, pendingKcoinToUse:kc,
+    appliedPromo:discount ? {code:'TEST', discountPercent:discount} : null
+  });
+  const amounts=evaluate('checkoutAmounts({price:100})');
+  assert.equal(amounts.rubDue,due);
+  assert.equal(amounts.balanceAfter,remaining);
+  evaluate('updateConfirmButton({price:100})');
+  assert.equal(by('checkoutConfirmBtn').onclick===evaluate('confirmPurchase'),remaining>=0);
+  assert.equal(evaluate("receiptHTML({price:100,title:'Test'},'123',false)").includes('не хватает'),remaining<0);
+}
 console.log('OK',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
