@@ -117,4 +117,21 @@ assert.notEqual(requests[3].request_id,requests[0].request_id);
 assert.equal(requests[4].action,'resolve');
 assert.equal(attempts.size,0);
 assert.equal(by('checkoutConfirmBtn').onclick,evaluate('confirmPurchase'));
+// Обычная оплата на сайте остаётся одной покупкой с чеком.
+ctx.Telegram=undefined;
+ctx.__webUid='web-customer';
+evaluate('kgCelebrate=()=>{};showView=()=>{};renderReviewBanner=()=>{}');
+evaluate('supabaseClient').functions.invoke=async(name,{body})=>{
+  requests.push(body);
+  return {data:{state:'paid',order_id:'web-order',price:90,balance:10,kcoin_balance:1,
+    processing_minutes:5,replayed:false,cashback:0,kcoin_used:0}};
+};
+begin();
+await pay();
+assert.equal(requests.length,6);
+assert.equal(requests[5].init_data,'web:example');
+assert.equal(evaluate('state.orders[0].id'),'web-order');
+assert.equal(evaluate('state.pendingPurchase.checkoutPaid'),true);
+assert.equal(attempts.size,0);
+assert.match(by('successReceipt').innerHTML,/web-order/);
 console.log('OK',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
