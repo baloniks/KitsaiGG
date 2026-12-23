@@ -19,6 +19,22 @@ function renderItemOffers(item){
   applyPager(box, '.offer-row', PAGE_ROWS, item.id + ':' + i, 'inside');
 }
 
+// Оформление только цифр текущей цены доступного номинала. Используем
+// уже отформатированный текст, сохраняя пробелы, запятую, «от» и знак $.
+function emphasizeItemPriceDigits(chip){
+  // Акционная цена уже крупнее (14–15px), её не уменьшаем.
+  const current = chip.querySelector('.sub:not(.stock):not(.sale) > span');
+  if(!current) return;
+  const match = current.textContent.match(/^(от )?(-?)(\d+(?:[, \u00a0\u202f]\d+)*)( \$)$/);
+  if(!match) return;
+  const digits = document.createElement('span');
+  digits.className = 'item-price-digits';
+  digits.textContent = match[3];
+  current.textContent = (match[1] || '') + match[2];
+  current.appendChild(digits);
+  current.appendChild(document.createTextNode(match[4]));
+}
+
 // Чипы номиналов. Если у номинала есть альтернативные предложения, пишем «от X $ · предложений: N» и не блокируем чип,
 // даже когда нет стандартного остатка.
 function renderItemChips(item){
@@ -29,7 +45,7 @@ function renderItemChips(item){
   grid.style.display = '';
   const vv = variantView(item.variants, state.itemVarGroup);
   state.itemVarGroup = vv.active;
-  renderVarTabs('itemVarTabs', vv, g => { state.itemVarGroup = g; renderItemChips(item); });
+  renderVarTabs('itemVarTabs', vv, g => { state.itemVarGroup = g; renderItemChips(item); updateItemVariantHint(item); });
   // Меняем только порядок отображения. Индексы заказа и остатков остаются исходными.
   const order=vv.order.slice();
   const robux=i=>String(item.variants[i].label||'').trim().match(/^([\d\s]+)\s+Robux$/i);
@@ -55,12 +71,15 @@ function renderItemChips(item){
       setupNotifyChip(chip, item.id, i);
     }
     else {
+      emphasizeItemPriceDigits(chip);
       saveStockSub(stockSubKey(item.id, i), false);
       chip.addEventListener('click', () => selectItemVariant(i, chip));
     }
     grid.appendChild(chip);
   });
   applyPager(grid, '.chip', chipsPerPage(grid), item.id + '|' + (vv.active || ''), 'after');
+  const pager = document.getElementById('itemVariantsPager');
+  if(pager) pager.addEventListener('click', () => updateItemVariantHint(item));
 }
 
 function openItemDetail(item){
@@ -121,8 +140,9 @@ function renderItemDetail(item){
     offersWithTimeout(fetchOfferMap(item.id)).then(m => {
       if(state.currentListItem !== item) return;
       state.itemOfferMap = m;
-      renderItemChips(item); renderItemOffers(item); updateItemSummary();
+      renderItemChips(item); renderItemOffers(item);
       itemGrid.style.visibility = '';
+      updateItemSummary();
     });
   } else {
     itemGrid.style.visibility = '';
@@ -165,6 +185,24 @@ function changeItemQty(d){
   state.itemQty = Math.max(1, Math.min(max, state.itemQty + d));
   revealConsent('item');
   updateItemSummary();
+}
+
+// Подсказка только при реальном выборе доступного номинала на открытой
+// вкладке и странице. Режим загрузки, отсутствие товара и рассчитанные
+// итоги сохраняют исходное отображение.
+function updateItemVariantHint(item){
+  const grid = document.getElementById('itemVariants');
+  const hasVisibleChoice = item.variants && grid.style.display !== 'none' &&
+    grid.style.visibility !== 'hidden' &&
+    [...grid.querySelectorAll('.chip:not(.disabled)')].some(chip => chip.style.display !== 'none');
+  const show = !!hasVisibleChoice &&
+    !(state.itemVariantSelected != null && item.variants[state.itemVariantSelected]);
+  const hint = document.getElementById('itemVariantHint');
+  const message = show ? 'Выберите номинал' : '';
+  if(hint.textContent !== message) hint.textContent = message;
+  hint.style.display = show ? '' : 'none';
+  document.getElementById('itemUnitPriceRow').style.display = show ? 'none' : '';
+  document.getElementById('itemTotalRow').style.display = show ? 'none' : '';
 }
 
 function updateItemSummary(){
@@ -227,6 +265,7 @@ function updateItemSummary(){
   }
   const offerRubTotal = offerSel ? usdToRub(offerSel.price * state.itemQty) : null;
   const showRub = offerSel ? offerRubTotal != null : hasDistinctRub;
+  updateItemVariantHint(item);
   if(totalSubRow) totalSubRow.style.display = showRub ? '' : 'none';
   if(totalSubEl) totalSubEl.textContent = offerSel
     ? (offerRubTotal != null ? `≈ ${fmtNum(offerRubTotal)}₽` : '—₽')

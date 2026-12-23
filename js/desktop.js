@@ -11,7 +11,8 @@
   if(top && tabbar && right && window.matchMedia('(min-width:860px)').matches) top.insertBefore(tabbar, right);
 
   // Ссылки на бота
-  ['webTgLink','whBot'].forEach(function(id){ var a = $(id); if(a) a.href = BOT; });
+  var webTgLink = $('webTgLink');
+  if(webTgLink) webTgLink.href = BOT;
 
   // Логотип — на главную
   var brand = top && top.querySelector('.brand');
@@ -42,12 +43,6 @@
       }
     });
   }
-
-  // Кнопка hero «Смотреть каталог»
-  var wcb = $('whCatalog');
-  if(wcb) wcb.addEventListener('click', function(){
-    var t = $('webSectionTabs'); if(t) t.scrollIntoView({behavior:'smooth', block:'start'});
-  });
 
   // Подвал
   var yr = $('wfYear'); if(yr) yr.textContent = new Date().getFullYear();

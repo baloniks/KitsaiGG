@@ -108,7 +108,24 @@ async function freshness(){
   await fallback(()=>run('ANTILOPAY_USD_RUB_RATE=123'));
   await fallback(()=>run("kg.stats=new Map([['giftA',{rating:5,votes:3}]])"));
   await fallback(()=>w.dispatchEvent(new w.PageTransitionEvent('pageshow',{persisted:true})));
-  await fallback(()=>run("kg.rows.get('giftA').stock_info={updated_at:new Date(Date.now()-3*60*60*1000).toISOString()};catalogLastPaint.at=Date.now()-10"));
+  // Fix the clock at precise 3h stock boundaries; wall-clock pauses between
+  // Date.now() calls must not move the expiry before the paint timestamp.
+  const originalNow=w.Date.now, base=originalNow(), ttl=3*60*60*1000;
+  try{
+   for(const offset of [-1,0,1]){
+    const expiry=base+1000;
+    w.Date.now=()=>base;
+    run("kg.rows.get('giftA').stock_info={updated_at:new Date("+String(expiry-ttl)+").toISOString(),variants:[0]}");
+    run('renderCatalogView()');
+    const before=card('giftA');before.click();await until(()=>a.view()==='item-detail','open before fixed stock boundary');
+    w.Date.now=()=>expiry+offset;
+    assert.equal(run("stockLabelFor(kg.rows.get('giftA').stock_info,0)"),offset<=0?'Нет в наличии':'');
+    d.getElementById('btnBack').click();await until(()=>a.view()==='catalog','return at fixed stock boundary');
+    // Reuse remains safe before expiry; the guard conservatively repaints at
+    // the exact boundary and afterwards, even though stock TTL itself is inclusive.
+    if(offset<0)assert.equal(card('giftA'),before);else assert.notEqual(card('giftA'),before);
+   }
+  }finally{w.Date.now=originalNow;}
   // Several sequential Back/Forward cycles were exercised above; emulate a
   // rapid repeat while still inside this page's two local history entries.
   const row=card('giftA');row.click();await until(()=>a.view()==='item-detail','rapid repeat card');

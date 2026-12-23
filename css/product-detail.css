@@ -96,6 +96,9 @@
     font-size:11.5px; color:var(--text-faint);
   }
   .order-bar .total-sub-row .val{font-family:var(--font-mono); font-weight:600; color:var(--text-muted);}
+  .order-bar .item-variant-hint{
+    color:var(--text-muted); font-size:15px; font-weight:600; line-height:1.45; padding:6px 0;
+  }
 
   /* ---- Чекбокс согласия ---- */
   .consent-row{

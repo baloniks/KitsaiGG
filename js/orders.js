@@ -128,17 +128,94 @@ function orderStatusMeta(status){
 // Тянем историю заказов через Edge Function get-orders — telegram_id для
 // фильтрации сервер достаёт сам из проверенного init_data, а не из
 // непроверенного state.telegramId (см. обсуждение безопасности в чате).
-async function loadOrders(){
-  const initData = await waitForTelegramInitData();
-  if(!supabaseClient || !initData){
-    renderOrders(state.currentOrdersFilter || 'all');
-    renderReviewBanner();
-    return;
+// UI states are separate from payment recovery. Never infer "no purchases"
+// from a missing token, failed request, or a filtered-out list.
+let ordersAccess='pending', ordersOwner=null, ordersGeneration=0, ordersRecoveryOwner;
+function ordersTelegramContext(){
+  const tg=window.Telegram?.WebApp;
+  return !!(tg && (tg.initData || (tg.platform && tg.platform!=='unknown')));
+}
+function ordersClearPrivate(){
+  state.orders=[];state.ordersLoaded=false;state.currentOrderId=null;
+  const receipt=document.getElementById('orderDetailReceipt');
+  if(receipt) receipt.innerHTML='';
+  const review=document.getElementById('kgReview');
+  if(review){review.hidden=true;review.innerHTML='';}
+  if(document.querySelector('.view.active')?.dataset.view==='order-detail'){
+    state.navStack=['orders'];
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='orders'));
+    showView('orders');
   }
-  state.ordersLoading = true;
+}
+function ordersTelegramOwner(){
+  const tg=window.Telegram?.WebApp;
+  if(!tg?.initData)return null;
+  let id;
+  try{id=JSON.parse(new URLSearchParams(tg.initData).get('user')||'null')?.id;}catch(e){}
+  id=id ?? tg.initDataUnsafe?.user?.id;
+  return id ? 'tg:'+id : null;
+}
+async function ordersContext(){
+  if(!supabaseClient)return {status:'error'};
+  const tgData=getTelegramInitData();
+  if(tgData){
+    const owner=ordersTelegramOwner();
+    return owner?{status:'ready',owner,initData:tgData}:{status:'denied'};
+  }
+  // A Telegram window with missing/expired initData is not a web guest.
+  if(ordersTelegramContext())return {status:'denied'};
+  try{
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error || !data)return {status:'error'};
+    const session=data.session;
+    if(!session)return {status:'guest'};
+    if(!session.user?.id || !session.access_token)return {status:'denied'};
+    return {status:'ready',owner:'web:'+session.user.id,initData:'web:'+session.access_token};
+  }catch(e){return {status:'error'};}
+}
+// Supabase emits auth events after sign-in/out (including cross-tab changes).
+// The existing auth code still owns login and logout; this only invalidates
+// the private order list and an in-flight order response.
+document.addEventListener('DOMContentLoaded',()=>{
+  supabaseClient?.auth?.onAuthStateChange?.((event,session)=>{
+    if(ordersTelegramContext())return;
+    const reloading=typeof onWebProfileAuthChange==='function'&&onWebProfileAuthChange(event,session);
+    const next=session?.user?.id ? 'web:'+session.user.id : null;
+    ordersRecoveryOwner=next;
+    if(ordersOwner===next && ordersOwner!==null)return;
+    // There is nothing private to invalidate before the first identity has
+    // been resolved. Let an active load finish its own context check.
+    if(ordersOwner===null && (state.ordersLoading || event==='INITIAL_SESSION' || event==='TOKEN_REFRESHED'))return;
+    ordersGeneration++;ordersOwner=null;ordersClearPrivate();
+    state.ordersLoading=false;
+    ordersAccess=next?'pending':'guest';
+    renderOrders(state.currentOrdersFilter || 'all');renderReviewBanner();
+    if(next && !reloading && document.querySelector('.view.active')?.dataset.view==='orders'){
+      // Do not reenter the SDK from inside its auth callback/lock.
+      const generation=ordersGeneration;
+      setTimeout(()=>{if(generation===ordersGeneration&&!state.ordersLoading)loadOrders();},0);
+    }
+  });
+});
+async function loadOrders(){
+  if(state.ordersLoading)return;
+  const generation=++ordersGeneration;
+  ordersAccess='pending';state.ordersLoading=true;
   renderOrders(state.currentOrdersFilter || 'all');
-
   try {
+    await waitForTelegramInitDataTg();
+    const context=await ordersContext();
+    const initData=context.initData;
+    if(generation!==ordersGeneration)return;
+    if(context.status!=='error')ordersRecoveryOwner=context.status==='ready'?context.owner:null;
+    if(context.status!=='ready'){
+      ordersOwner=null;ordersClearPrivate();ordersAccess=context.status;
+      return;
+    }
+    if(ordersOwner!==context.owner){ordersClearPrivate();ordersOwner=context.owner;}
+    ordersAccess='loading';
+    renderOrders(state.currentOrdersFilter || 'all');
+
     // До 3 попыток: на слабой сети первый запрос к Edge Function часто обрывается
     let data = null, error = null;
     for(let a = 0; a < 3; a++){
@@ -153,9 +230,26 @@ async function loadOrders(){
       if(a < 2) await sleepMs(700 * (a + 1));
     }
 
-    if(error || !data || data.error){
+    // Re-check the same authenticated context after transport. A response
+    // that crosses logout/account switch must never be rendered.
+    const current=await ordersContext();
+    if(generation!==ordersGeneration)return;
+    if(current.status!=='error')ordersRecoveryOwner=current.status==='ready'?current.owner:null;
+    if(current.status!=='ready'||current.owner!==context.owner){
+      ordersOwner=null;ordersClearPrivate();
+      ordersAccess=current.status==='ready'?'pending':current.status;
+      if(current.status==='ready'&&document.querySelector('.view.active')?.dataset.view==='orders'){
+        setTimeout(()=>{if(generation===ordersGeneration&&!state.ordersLoading)loadOrders();},0);
+      }
+      return;
+    }
+    if(error || !data || data.error || !Array.isArray(data.orders)){
       console.error('loadOrders error:', error || (data && data.error));
       logClientError('orders_load_failed', (data && data.error) || error);
+      ordersAccess=data?.error==='unauthorized'?'denied':'error';
+      if(ordersAccess==='denied'){
+        ordersClearPrivate();ordersOwner=null;
+      }
       if(data && data.error === 'unauthorized'){
         if(!state.ordersLoaded && !state.webLoggedIn) showToast('Сессия устарела. Закройте и откройте приложение заново из бота');
       } else if(!state.ordersLoaded){     // уже показанные заказы не пугаем ошибкой
@@ -202,16 +296,20 @@ async function loadOrders(){
       createdAt: row.created_at,
       date: fmtDateFrom(row.created_at)
     }));
-    state.ordersLoaded = true;
+    state.ordersLoaded = true;ordersAccess='ready';
     rvGuidePrompt();
     kgShelf();
   } catch(e){
+    if(generation!==ordersGeneration)return;
+    ordersAccess='error';
     console.error('loadOrders error:', e);
     showToast('Не удалось загрузить заказы');
   } finally {
-    state.ordersLoading = false;
-    renderOrders(state.currentOrdersFilter || 'all');
-    renderReviewBanner();
+    if(generation===ordersGeneration){
+      state.ordersLoading=false;
+      renderOrders(state.currentOrdersFilter || 'all');
+      renderReviewBanner();
+    }
   }
 }
 
@@ -238,17 +336,62 @@ function renderOrders(filter='all'){
   state.currentOrdersFilter = filter;
   const list = document.getElementById('ordersList');
 
-  if(state.ordersLoading && !state.ordersLoaded){
-    list.innerHTML = `<div class="order-loading">Загружаем чеки…</div>`;
+  // Telegram can also switch identity without a browser auth event.
+  if(ordersOwner?.startsWith('tg:') && ordersOwner!==ordersTelegramOwner()){
+    ordersGeneration++;ordersOwner=null;ordersRecoveryOwner=ordersTelegramOwner();ordersClearPrivate();
+    state.ordersLoading=false;ordersAccess='denied';
+  }
+  const filterRow=document.getElementById('ordersFilterRow');
+  const recovery=document.getElementById('orderRecovery');
+  // renderOrderRecovery owns its existing logic. Only mask a recovery from
+  // an account different from the most recently confirmed session.
+  if(recovery && ordersRecoveryOwner!==undefined){
+    const key=checkoutKey();
+    if(!ordersRecoveryOwner || key!=='kg:checkout:'+ordersRecoveryOwner)recovery.hidden=true;
+  }
+  const recovering=recovery && !recovery.hidden;
+  const confirmedEmpty=ordersAccess==='ready' && state.ordersLoaded && !state.orders.length && !state.ordersLoading;
+  if(filterRow)filterRow.style.display=!recovering && (ordersAccess==='guest'||confirmedEmpty)?'none':'';
+  function accessState(kind,title,description,login=false,retry=false,catalog=false){
+    const actions=(login?'<button type="button" class="btn-primary" id="ordersGuestLogin">Войти</button>':'')+
+      (retry?'<button type="button" class="btn-secondary" id="ordersRetry">Повторить</button>':'')+
+      (catalog?'<button type="button" class="btn-secondary" id="ordersGoCatalog">В каталог</button>':'');
+    list.innerHTML=`<div class="empty-state orders-access-state" data-orders-state="${kind}">${emptyIcon('receipt')}<h3>${title}</h3><p role="status">${description}</p>${actions}</div>`;
+    if(login)document.getElementById('ordersGuestLogin')?.addEventListener('click',()=>authUI.open('authStepMain'));
+    if(retry)document.getElementById('ordersRetry')?.addEventListener('click',loadOrders);
+    if(catalog)document.getElementById('ordersGoCatalog')?.addEventListener('click',()=>goTab('catalog'));
+  }
+  if(ordersAccess==='guest'){
+    accessState('guest','Войдите, чтобы увидеть свои покупки','История покупок, статусы и чеки будут доступны в вашем аккаунте.',true,false,true);
+    return;
+  }
+  if(ordersAccess==='denied'){
+    accessState('denied','Не удалось подтвердить вход',ordersTelegramContext()?'Закройте и откройте приложение из Telegram-бота или повторите проверку.':'Войдите в свой аккаунт заново или повторите проверку.',!ordersTelegramContext(),true);
+    return;
+  }
+  if(ordersAccess==='pending'||(ordersAccess==='loading'&&!state.ordersLoaded)){
+    accessState('pending','Загружаем чеки…','Проверяем вход и историю покупок.');
+    return;
+  }
+  if(ordersAccess==='error'&&!state.orders.length){
+    accessState('error','Не удалось загрузить заказы','История покупок сейчас недоступна. Попробуйте ещё раз.',false,true);
+    return;
+  }
+  if(confirmedEmpty){
+    accessState('empty','Пока нет покупок','Здесь появятся ваши заказы и чеки.',false,false,true);
     return;
   }
 
   const filtered = state.orders.filter(o => filter==='all' ? true : orderTab(o)===filter);
   if(filtered.length === 0){
+    if(ordersAccess==='error'){
+      accessState('error','Не удалось обновить заказы','Повторите загрузку или выберите другой фильтр.',false,true);
+      return;
+    }
     list.innerHTML = `<div class="empty-state">${emptyIcon('receipt')}<h3>Пока пусто</h3><p>${ordersEmptyText(filter)}</p></div>`;
     return;
   }
-  list.innerHTML = filtered.map(o => {
+  list.innerHTML = (ordersAccess==='error' ? '<div class="order-loading" role="status">Не удалось обновить. Показаны ранее загруженные заказы.</div>' : '') + filtered.map(o => {
     const meta = orderStatusMeta(o.status);
     const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
     return `

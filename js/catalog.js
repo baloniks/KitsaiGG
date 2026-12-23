@@ -1,4 +1,7 @@
 function catalogHasQuery(){ return !!state.catalogQuery.trim(); }
+function catalogSectionVisible(id){ return CATALOG_SECTIONS.some(sec=>sec.id===id); }
+// Mobile search does not change the underlying section/filter selection.
+let mobileCatalogBeforeSearch=null;
 
 function sectionCount(id){
   if(id === 'topup') return CATALOG_ITEMS.filter(i => !LINKED_PRODUCT_IDS.has(i.itemId || i.key)).length;
@@ -18,6 +21,21 @@ function renderCatalogView(){
   if(state.catalogSection && !CATALOG_SECTIONS.some(c => c.id === state.catalogSection)) state.catalogSection = null;
   // Сайт: вместо плиток-разделов — табы; товары видны сразу. Поиск идёт по всему каталогу.
   const WEB = document.documentElement.classList.contains('web') && window.matchMedia('(min-width:860px)').matches;
+  const searching = catalogHasQuery();
+  const main = document.getElementById('main');
+  let restoreMobileScroll = null;
+  if(!WEB && searching){
+    if(!mobileCatalogBeforeSearch)mobileCatalogBeforeSearch={
+      section:state.catalogSection,category:state.catalogCategory,sub:state.catalogSubcategory,
+      scroll:main.scrollTop
+    };
+  }else if(mobileCatalogBeforeSearch){
+    if(!WEB && mobileCatalogBeforeSearch.section===state.catalogSection &&
+       mobileCatalogBeforeSearch.category===state.catalogCategory &&
+       mobileCatalogBeforeSearch.sub===state.catalogSubcategory)
+      restoreMobileScroll=mobileCatalogBeforeSearch.scroll;
+    mobileCatalogBeforeSearch=null;
+  }
   if(WEB){
     if(catalogHasQuery()){
       if(state.catalogSection){ state.webPrevSection = state.catalogSection; state.catalogSection = null; }
@@ -54,14 +72,16 @@ function renderCatalogView(){
     document.getElementById('catalogList').innerHTML = '';
     document.getElementById('catalogEmpty').style.display = 'none';
     rememberCatalogPaint();
+    if(restoreMobileScroll!==null)main.scrollTop=restoreMobileScroll;
     return;
   }
 
-  bar.style.display = state.catalogSection ? 'flex' : 'none';
+  bar.style.display = state.catalogSection && !searching ? 'flex' : 'none';
   label.style.display = 'block';
   renderCatalogFilters();
   renderCatalogList();
   rememberCatalogPaint();
+  if(restoreMobileScroll!==null)main.scrollTop=restoreMobileScroll;
 }
 
 function renderWebSectionTabs(){
@@ -93,6 +113,7 @@ function renderWebSectionTabs(){
 }
 
 function selectCatalogSection(id){
+  mobileCatalogBeforeSearch=null;
   state.catalogSection = id;
   state.catalogCategory = 'all';
   state.catalogSubcategory = null;
@@ -101,6 +122,7 @@ function selectCatalogSection(id){
 }
 
 function backToCatalogHub(){
+  mobileCatalogBeforeSearch=null;
   state.catalogSection = null;
   state.catalogCategory = 'all';
   state.catalogSubcategory = null;
@@ -174,6 +196,7 @@ function renderCatalogFilters(){
   subRow.innerHTML = '';
   subRow.style.display = 'none';
 
+  if(catalogHasQuery()){ catRow.style.display='none'; return; }
   let cats = null;
   if(state.catalogSection === 'topup') cats = CATALOG_CATEGORIES;
   else if(state.catalogSection === 'guides' || state.catalogSection === 'custom'){
@@ -228,7 +251,7 @@ function selectCatalogSubcategory(id){
 function filteredCatalogItems(){
   const q = state.catalogQuery.trim().toLowerCase();
   // Раздел «Пополнение» фильтрует по категориям товаров; в общем поиске категория не применяется.
-  const useCats = state.catalogSection === 'topup';
+  const useCats = !catalogHasQuery() && state.catalogSection === 'topup';
   return CATALOG_ITEMS.filter(item => {
     if(LINKED_PRODUCT_IDS.has(item.itemId || item.key)) return false; // это инструкция/услуга — показывается в своём разделе
     if(useCats && state.catalogCategory !== 'all' && item.category !== state.catalogCategory) return false;
@@ -245,20 +268,20 @@ function matchesQuery(q, ...texts){
 // Записи для текущего экрана: товары, инструкции и услуги — по выбранному разделу или по всем сразу (поиск).
 function catalogEntries(){
   const q = state.catalogQuery.trim().toLowerCase();
-  const sec = state.catalogSection;
+  const sec = catalogHasQuery() ? null : state.catalogSection;
   const out = [];
   const subOk = x => !(sec && state.catalogCategory !== 'all') || x.subcats.includes(state.catalogCategory);
 
-  if(!sec || sec === 'topup'){
+  if(catalogSectionVisible('topup') && (!sec || sec === 'topup')){
     filteredCatalogItems().forEach(item => out.push({ kind:'product', tag: sec ? '' : 'Пополнение', item }));
   }
-  if(!sec || sec === 'guides'){
+  if(catalogSectionVisible('guides') && (!sec || sec === 'guides')){
     GUIDES.forEach(g => {
       if(sec === 'guides' && !subOk(g)) return;
       if(matchesQuery(q, g.title, g.sub, g.desc, g.highlights.join(' '))) out.push({ kind:'guide', tag: sec ? '' : 'Инструкции', guide:g });
     });
   }
-  if(!sec || sec === 'custom'){
+  if(catalogSectionVisible('custom') && (!sec || sec === 'custom')){
     OFFERS.forEach(o => {
       if(sec === 'custom' && !subOk(o)) return;
       if(matchesQuery(q, o.title, o.sub, o.desc, o.includes.join(' '))) out.push({ kind:'offer', tag: sec ? '' : 'Услуги', offer:o });

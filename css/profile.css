@@ -29,6 +29,25 @@
   .list-link{ margin-bottom:10px; padding:13px 16px 13px 13px; }
   .profile-logout{ margin-left:auto; align-self:flex-start; }
 
+  /* Только профиль обычного сайта: не показываем персональные данные и действия
+     до проверки входа. display:none исключает и фокус, и дерево доступности.
+     В профиле гостя остаётся только приглашение; шапку и подвал не меняем. */
+  html.web .view[data-view="profile"]:not([data-profile-auth="account"]):not([data-profile-auth="telegram"]) > :not(#guestCard):not(#profileAuthStatus){
+    display:none !important;
+  }
+  .guest-refunds-link{
+    display:block; margin:8px auto 0; padding:3px; border:0; background:none;
+    color:var(--accent-2); font:inherit; font-size:12px; text-decoration:underline;
+  }
+  .guest-refunds-link:focus-visible{ outline:2px solid var(--accent-2); outline-offset:2px; }
+  @media (min-width:860px){ html.web .guest-refunds-link{ display:none; } }
+  .profile-auth-status{
+    grid-column:1 / -1; padding:20px; border-radius:20px;
+    background:var(--surface); border:1px solid var(--border);
+    color:var(--text); line-height:1.5;
+  }
+  .profile-auth-status .auth-btn{ display:block; margin-top:12px; max-width:220px; }
+
   /* Топ по рефералам */
   .reftop-hero{ position:relative; overflow:hidden; padding:24px 20px; margin:6px 0 16px; text-align:center; }
   .reftop-hero::after{

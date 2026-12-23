@@ -47,6 +47,7 @@
     border:1px solid rgba(96,146,250,.22);
     padding:5px 9px; border-radius:999px; margin:0; white-space:nowrap;
   }
+  #itemVariants .chip:not(.disabled) .item-price-digits{font-size:13px;}
   .chip .sub.stock{
     font-family:var(--font-body); font-size:12px; font-weight:500; line-height:1.3;
     color:#b6c2da; background:none; border:none; padding:0; margin-top:-3px; white-space:normal;

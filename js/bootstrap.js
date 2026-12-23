@@ -151,7 +151,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('guideAskBtn').addEventListener('click', () => {
     if(state.currentGuide) messageManager(`Здравствуйте! Вопрос по инструкции: «${state.currentGuide.title}».`);
   });
-  document.getElementById('guideBackBtn').addEventListener('click', goBack);
 
   // Фильтры заказов
   document.querySelectorAll('#ordersFilterRow .filter-pill').forEach(pill => {

@@ -48,7 +48,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=fe759d55c13529f6">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=5ca73574f960ed42">
 </head>
 <body>
 <div class="phone">
@@ -115,10 +115,6 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <span class="wh-eyebrow"><i></i>Цифровой магазин</span>
           <h1>Игры, подписки и сервисы — <em>в пару кликов</em></h1>
           <p>Пополнение игр и сервисов, инструкции и услуги. Баланс и заказы — в одном месте.</p>
-          <div class="wh-cta">
-            <a class="wh-btn primary" id="whBot" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10.4 19.9 4c1.4-.55 2.3.06 2.01 1.8l-2.6 13.04c-.24 1.22-1 1.64-2.1.9l-6.36-4.68c-.71-.51-.67-1.01.02-1.69l6.74-6.2c.47-.45.17-.78-.44-.39l-8.6 5.48c-.7.45-1.24.52-2.12.26l-2.97-.91c-1.15-.35-1.1-.82.12-1.21Z"/></svg>Открыть в Telegram</a>
-            <button class="wh-btn" id="whCatalog" type="button">Смотреть каталог</button>
-          </div>
         </div>
         <div class="wh-side">
           <div class="wh-feat tone-cyan"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10c0-1 1-1.6 2.5-1.6s2.5.6 2.5 1.6-1 1.4-2.5 1.6-2.5.6-2.5 1.6 1 1.6 2.5 1.6 2.5-.6 2.5-1.6"/></svg></div><div><b>Кэшбек KCoin</b><small>Бонусы за покупки в магазине</small></div></div>
@@ -228,7 +224,6 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <button class="btn-primary" id="guideBuyBtn">Купить инструкцию</button>
       <button class="btn-secondary" id="guideAskBtn">Задать вопрос менеджеру</button>
       <div class="kgInfo" id="guideInfo" hidden></div>
-      <button class="btn-secondary" id="guideBackBtn">Назад</button>
     </section>
 
     <!-- ===================== STARS / ROBUX ===================== -->
@@ -346,8 +341,9 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       </div>
       <div class="buy-card">
       <div class="order-bar">
-        <div class="row"><span id="itemUnitPriceLabel">Цена за штуку</span><span id="itemUnitPrice">—</span></div>
-        <div class="total"><span class="lbl">Итого</span><span class="val" id="itemTotalVal">— $</span></div>
+        <div class="item-variant-hint" id="itemVariantHint" role="status" style="display:none;"></div>
+        <div class="row" id="itemUnitPriceRow"><span id="itemUnitPriceLabel">Цена за штуку</span><span id="itemUnitPrice">—</span></div>
+        <div class="total" id="itemTotalRow"><span class="lbl">Итого</span><span class="val" id="itemTotalVal">— $</span></div>
         <div class="total-sub-row"><span class="lbl">Примерная сумма в ₽</span><span class="val" id="itemTotalSub">—₽</span></div>
       </div>
       <label class="consent-row" id="itemConsentWrap">
@@ -1091,7 +1087,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=7f5b5a22fa7830c9"></script>
+<script defer src="./bundles/shop.min.js?v=17a49323f55ed8b1"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">
