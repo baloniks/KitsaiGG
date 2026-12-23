@@ -2,9 +2,10 @@
   "private": true,
   "scripts": {
     "build": "node build.mjs",
-    "test": "node build.mjs --check && node tests/check.mjs && node tests/check.mjs --bundle"
+    "test": "node build.mjs --check && node tests/check.mjs && node tests/check.mjs --bundle && node tests/catalog-return.cjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "jsdom": "26.1.0"
   }
 }

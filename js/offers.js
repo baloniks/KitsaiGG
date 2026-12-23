@@ -74,6 +74,7 @@ function fetchOfferMap(productId){
       if(error) throw error;
       const map = {};
       mergeOfferRows(data || [], groups).forEach(r => { (map[r.variant_index] = map[r.variant_index] || []).push(r); });
+      catalogPriceRevision++;
       OFFER_CACHE[productId] = { t: Date.now(), map };   // кэшируем только успешный ответ
       saveOfferCache();
       return map;
@@ -142,6 +143,7 @@ async function fetchCatalogOffers(ids){
       for(const row of mergeOfferRows(rows,groups)){
         (map[row.variant_index] ||= []).push(row);
       }
+      catalogPriceRevision++;
       catalogOffers[id] = {t:started,map};
     }
     try { localStorage.setItem(CATALOG_OFFERS_KEY, JSON.stringify(catalogOffers)); } catch(_) {}

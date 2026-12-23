@@ -2,6 +2,7 @@
 // its existing navigation/launch data. A copied link contains only the item ID.
 const catalogRouteKinds=['product','guide','offer'];
 let catalogRouteApplying=false, catalogRouteStarted=false, catalogRouteWaiting=null;
+let catalogOriginControl=null;
 function catalogWebRouting(){
   return !!(window.history && document.documentElement.classList.contains('web') &&
     !window.Telegram?.WebApp?.initData && !/[#&](tgWebAppData|access_token|refresh_token|type=recovery)/i.test(location.hash||'') &&
@@ -43,7 +44,7 @@ function catalogRouteBefore(view){
     const url=catalogLink(card.kind,card.id);
     if(old?.type==='card' && old.url===url && previous===view)return;
     const base=location.pathname||'/';
-    if(previous==='catalog')catalogHistory(false,{type:'catalog',snapshot:catalogSnapshot(),focus:url},base);
+    if(previous==='catalog')catalogHistory(false,{type:'catalog',snapshot:catalogSnapshot(),focus:url,focusZone:(catalogOriginControl||document.activeElement)?.closest('#kgShelf')?'shelf':'list'},base);
     else if(old?.type!=='card')return; // From a receipt/support keep its private in-app return stack.
     // Region changes replace the active product, matching switchRelatedItem().
     const replacing=previous && catalogCardForView(previous)?.kind==='product' && card.kind==='product' && old?.type==='card';
@@ -67,7 +68,41 @@ function catalogRouteGoBack(){
   }
   return false;
 }
-function catalogRestore(snapshot,focus){
+// A browser Back within this document can reuse the public catalog DOM if
+// exactly the same data/filter revision was fully rendered. No cached HTML is
+// persisted; this is only a reference to the current DOM's render state.
+let catalogLastPaint=null,catalogPriceRevision=0;
+function catalogGuestReuse(){
+  return catalogWebRouting()&&window.__webUid===0&&!state.webLoggedIn&&!state.telegramId&&
+    !state.orders.length&&!state.ordersLoaded&&!state.ordersLoading;
+}
+function catalogPaintState(){
+  return [state.catalogQuery,state.catalogSection,state.catalogCategory,state.catalogSubcategory,
+    state.webPrevSection||null,CATALOG_ITEMS,CATALOG_SECTIONS,CATALOG_CATEGORIES,CATALOG_SUBCATEGORIES,
+    CATALOG_FILTERS,GUIDES,OFFERS,LINKED_PRODUCT_IDS,kg.stats,kg.statsReady,kg.sig,kg.tab,
+    state.orders,catalogPriceRevision,ANTILOPAY_USD_RUB_RATE,window.matchMedia('(min-width:860px)').matches];
+}
+function rememberCatalogPaint(){
+  catalogLastPaint=catalogGuestReuse()?{at:Date.now(),state:catalogPaintState()}:null;
+}
+function canReuseCatalogPaint(snapshot){
+  if(!snapshot||!catalogLastPaint||!catalogGuestReuse()||PRODUCTS_LOADING||!PRODUCTS_LOADED)return false;
+  const painted=catalogLastPaint,current=catalogPaintState();
+  if(!current.every((value,i)=>value===painted.state[i]))return false;
+  const now=Date.now();
+  if(now<painted.at)return false;
+  // Stock freshness can change without a network response when its 3h
+  // lifetime expires. Fall back to the existing full renderer in that case.
+  for(const row of kg.rows.values()){
+    const expires=Date.parse(row.stock_info?.updated_at||'')+3*60*60*1000;
+    if(expires>=painted.at&&expires<=now)return false;
+  }
+  return true;
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)catalogLastPaint=null;});
+window.addEventListener('pagehide',()=>{catalogLastPaint=null;});
+
+function catalogRestore(snapshot,focus,focusZone){
   if(snapshot){
     state.catalogQuery=snapshot.query||'';state.catalogSection=snapshot.section||null;
     state.catalogCategory=snapshot.category||'all';state.catalogSubcategory=snapshot.sub||null;
@@ -76,10 +111,16 @@ function catalogRestore(snapshot,focus){
     const clear=document.getElementById('catalogSearchClear');if(clear)clear.style.display=state.catalogQuery?'flex':'none';
     document.getElementById('webSearchBox')?.classList.toggle('has-q',!!state.catalogQuery);
   }
-  goTab('catalog');renderCatalogView();
+  goTab('catalog');if(!canReuseCatalogPaint(snapshot))renderCatalogView();
   const restore=()=>{
     if(document.querySelector('.view.active')?.dataset.view!=='catalog')return;
-    if(focus)[...document.querySelectorAll('#catalogList a.prod-row, #kgShelf a.kgTile')].find(a=>a.getAttribute('href')===focus)?.focus({preventScroll:true});
+    if(focus){
+      const list=[...document.querySelectorAll('#catalogList a.prod-row')];
+      const shelf=document.getElementById('kgShelf');
+      const recommendations=shelf&&!shelf.hidden?[...shelf.querySelectorAll('a.kgTile')]:[];
+      const choices=focusZone==='shelf'?[...recommendations,...list]:[...list,...recommendations];
+      choices.find(a=>a.getAttribute('href')===focus)?.focus({preventScroll:true});
+    }
     if(snapshot){document.getElementById('main').scrollTop=snapshot.main||0;window.scrollTo(0,snapshot.scroll||0);}
   };
   restore();if(window.requestAnimationFrame)window.requestAnimationFrame(restore);
@@ -116,13 +157,15 @@ function startCatalogRoutes(){
     catalogRouteApplying=true;
     try{
       // Never restore confidential, transient checkout state on Forward.
-      catalogRestore(entry.type==='catalog'?entry.snapshot:null,entry.focus);
+      catalogRestore(entry.type==='catalog'?entry.snapshot:null,entry.focus,entry.focusZone);
     }finally{catalogRouteApplying=false;}
   });
 }
 function catalogEntryClick(e,href,open){
   if(href&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0))return;
-  e.preventDefault();open();
+  e.preventDefault();
+  const previous=catalogOriginControl;catalogOriginControl=e.currentTarget||null;
+  try{open();}finally{catalogOriginControl=previous;}
 }
 function catalogEntryControl(kind,id,open){
   const href=catalogWebRouting()?catalogLink(kind,id):'';

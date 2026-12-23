@@ -53,6 +53,7 @@ function renderCatalogView(){
     label.style.display = 'none';
     document.getElementById('catalogList').innerHTML = '';
     document.getElementById('catalogEmpty').style.display = 'none';
+    rememberCatalogPaint();
     return;
   }
 
@@ -60,6 +61,7 @@ function renderCatalogView(){
   label.style.display = 'block';
   renderCatalogFilters();
   renderCatalogList();
+  rememberCatalogPaint();
 }
 
 function renderWebSectionTabs(){
@@ -165,6 +167,7 @@ function pillIconHtml(icon){
 }
 
 function renderCatalogFilters(){
+  catalogLastPaint=null;
   const catRow = document.getElementById('categoryRow');
   const subRow = document.getElementById('subcategoryRow');
   catRow.innerHTML = '';
@@ -275,6 +278,7 @@ function catTagHtml(e){
 }
 
 function renderCatalogList(){
+  catalogLastPaint=null;
   // Товары «Нет в наличии» уходят в самый низ списка (порядок остальных сохраняется).
   const _all = catalogEntries();
   if(catalogHasQuery()){
