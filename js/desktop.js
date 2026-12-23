@@ -8,7 +8,21 @@
   // Навигация (бывший нижний таббар) уезжает в шапку между поиском и правой частью
   var top = $('mainHeader'), tabbar = $('tabbar'), right = top && top.querySelector('.topbar-right');
   // На телефоне (<860px) нижняя панель остаётся внизу, как в Telegram
-  if(top && tabbar && right && window.matchMedia('(min-width:860px)').matches) top.insertBefore(tabbar, right);
+  if(top && tabbar && right && tabbar.parentNode){
+    const wide = window.matchMedia('(min-width:860px)');
+    const home = tabbar.parentNode;
+    const next = tabbar.nextSibling;
+    function placeTabs(){
+      const focused = document.activeElement;
+      const keepFocus = tabbar.contains(focused);
+      if(wide.matches) top.insertBefore(tabbar, right);
+      else if(tabbar.parentNode !== home) home.insertBefore(tabbar, next);
+      if(keepFocus) focused.focus({preventScroll:true});
+    }
+    placeTabs();
+    if(wide.addEventListener) wide.addEventListener('change', placeTabs);
+    else if(wide.addListener) wide.addListener(placeTabs);
+  }
 
   // Ссылки на бота
   var webTgLink = $('webTgLink');
@@ -47,11 +61,13 @@
   // Подвал
   var yr = $('wfYear'); if(yr) yr.textContent = new Date().getFullYear();
   var foot = $('webFooter');
+  if(foot) foot.querySelectorAll('a[data-act="url"]').forEach(a=>{
+    a.href = a.dataset.v === 'bot' ? BOT : a.dataset.v;
+  });
   if(foot) foot.addEventListener('click', function(e){
-    var a = e.target.closest('a[data-act]'); if(!a) return;
+    var a = e.target.closest('button[data-act]'); if(!a) return;
     var act = a.dataset.act, v = a.dataset.v;
     if(act === 'tab') goTab(v);
     else if(act === 'click'){ var el = $(v); if(el) el.click(); }
-    else if(act === 'url') window.open(v === 'bot' ? BOT : v, '_blank', 'noopener');
   });
 })();

@@ -48,7 +48,18 @@
     background:rgba(255,255,255,.04); border:1px solid var(--border);
   }
   .receipt-row{display:flex; align-items:baseline; gap:8px; font-size:12px; line-height:20px; margin-bottom:12px; color:var(--text-muted);}
-  .receipt-row > span:first-child{flex:none; white-space:nowrap;}
+  .receipt-row > span:first-child{flex:none; max-width:56%; white-space:normal; overflow-wrap:anywhere;}
+  #checkoutReceipt .receipt-row{color:#A5AEC2; font-variant-numeric:tabular-nums;}
+  #checkoutReceipt .receipt-row .value{min-width:0;}
+  #checkoutReceipt .rtotal{flex-wrap:wrap;}
+  #checkoutReceipt .rtotal .val{margin-left:auto; overflow-wrap:anywhere;}
+  @media(max-width:380px){
+    #checkoutReceipt .receipt-row{gap:5px; margin-bottom:10px;}
+    #checkoutReceipt .receipt-row .fill{min-width:3px;}
+    #checkoutReceipt .receipt-row.promo-summary{flex-wrap:wrap;}
+    #checkoutReceipt .receipt-row.promo-summary > span:first-child{max-width:72%;}
+    #checkoutReceipt .receipt-row.promo-summary .value{margin-left:auto;}
+  }
   .receipt-row .fill{flex:1 1 8px; min-width:8px; border-bottom:1px dotted var(--border); margin-bottom:5px;}
   .receipt-row .value{color:var(--text); font-weight:500; white-space:normal; overflow-wrap:anywhere; text-align:right; max-width:64%; flex:0 1 auto;}
   .receipt-row .value.copy-id{max-width:none; font-family:var(--font-mono); font-size:10.5px; cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; border-radius:4px; transition:color .15s ease;}
@@ -118,6 +129,25 @@
   }
   .promo-applied button{
     background:none; border:none; color:var(--text-faint); font-size:14px; line-height:1; cursor:pointer; padding:4px;
+  }
+  #promoAppliedText{min-width:0; overflow-wrap:anywhere;}
+  .promo-applied button{flex:none; min-width:40px; min-height:40px; color:var(--text-muted);}
+  #promoRowInput input, #promoRowInput button, #kcoinAmountRow > *{min-height:44px;}
+  #kcoinAmountRow button{min-width:44px; flex-shrink:0;}
+  #kcoinAmountRow input, #checkoutPromoInput{font-size:16px;}
+  #kcoinAmountRow, #checkoutReceipt{font-variant-numeric:tabular-nums;}
+  #kcoinAmountRow input{appearance:textfield; padding-inline:2px;}
+  #kcoinAmountRow input::-webkit-inner-spin-button{appearance:none;}
+  #kcoinAmountRow .kmax{padding-inline:8px;}
+  .kcoin-toggle{min-height:40px;}
+  .kcoin-toggle .muted{color:var(--text-muted);}
+  #checkoutPromoInput::placeholder{color:var(--text-muted); font-size:13px; opacity:1;}
+  .view[data-view="checkout"] :is(input,button):focus-visible{
+    outline:2px solid var(--accent-2); outline-offset:2px;
+  }
+  @media(max-width:360px){
+    #kcoinAmountRow{gap:5px;}
+    #promoRowInput .btn-secondary{padding-inline:10px;}
   }
   .promo-error{color:var(--danger); font-size:12px; margin-top:6px;}
   .receipt .stamp{

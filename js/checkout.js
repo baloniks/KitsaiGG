@@ -144,11 +144,11 @@ function receiptHTML(p, id, stamped){
     ${extraFieldRowsHtml(p.recipient2, p.field2Label)}
     ${promoLabel ? `
     <div class="receipt-row"><span>Цена</span><span class="fill"></span><span class="value">${rub(p.price)}</span></div>
-    <div class="receipt-row"><span>Промокод ${escapeHtml(promoLabel)}</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${promoPercent}%</span></div>
+    <div class="receipt-row promo-summary"><span>Промокод ${escapeHtml(promoLabel)}</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${promoPercent}%</span></div>
     ` : ''}
     <div class="receipt-row"><span>Способ оплаты</span><span class="fill"></span><span class="value">${kcoinUsed>0 ? (rubDue>0 ? 'Баланс + KCoin' : 'KCoin') : 'Баланс KitsaiGG'}</span></div>
     ${kcoinUsed>0 ? `
-    <div class="receipt-row"><span>Оплачено KCoin</span><span class="fill"></span><span class="value" style="color:var(--gold)">− ${kcoinUsed.toLocaleString('ru-RU')} KC</span></div>
+    <div class="receipt-row"><span>${stamped ? 'Оплачено KCoin' : 'Спишется KCoin'}</span><span class="fill"></span><span class="value" style="color:var(--gold)">− ${kcoinUsed.toLocaleString('ru-RU')} KC</span></div>
     ` : ''}
     ${!stamped ? `
     <div class="receipt-row"><span>Баланс сейчас</span><span class="fill"></span><span class="value">${rub(balanceBefore)}</span></div>
@@ -361,6 +361,7 @@ function showPromoError(msg){
     errorEl = document.createElement('div');
     errorEl.id = 'promoError';
     errorEl.className = 'promo-error';
+    errorEl.setAttribute('role', 'alert');
     document.getElementById('promoBox').appendChild(errorEl);
   }
   errorEl.textContent = msg;

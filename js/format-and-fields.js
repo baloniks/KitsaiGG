@@ -80,6 +80,7 @@ function closeAllKgSelects(except){
       other.classList.remove('open');
       const l = other.querySelector('.kg-select-list');
       if(l) l.hidden = true;
+      other.querySelector('.kg-select-trigger[aria-expanded]')?.setAttribute('aria-expanded','false');
     }
   });
 }

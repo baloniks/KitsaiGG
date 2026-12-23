@@ -74,7 +74,7 @@ function renderExtraFields2(containerId, prefix, fields){
       // значение хранится в data-value на самом контейнере, а не в input,
       // поэтому collectExtraFields2 читает его именно оттуда.
       const sel = document.createElement('div');
-      sel.className = 'kg-select';
+      sel.className = 'kg-select product-select';
       sel.id = prefix + 'Field2Select_' + i;
       sel.dataset.value = '';
       sel.innerHTML =
@@ -83,7 +83,7 @@ function renderExtraFields2(containerId, prefix, fields){
           '<span class="kg-select-chevron">⌄</span>' +
         '</button>' +
         '<div class="kg-select-list" hidden>' +
-          f.options.map(o => '<div class="kg-select-option" data-value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</div>').join('') +
+          f.options.map(o => '<button type="button" class="kg-select-option" aria-pressed="false" data-value="' + escapeHtml(o) + '">' + escapeHtml(o) + '</button>').join('') +
         '</div>';
       wrap.appendChild(sel);
 
@@ -95,23 +95,52 @@ function renderExtraFields2(containerId, prefix, fields){
       value.id = sel.id + '_value';
       trigger.setAttribute('aria-labelledby', label.id + ' ' + value.id);
       const list = sel.querySelector('.kg-select-list');
-      trigger.addEventListener('click', (e) => {
+      const options = Array.from(list.querySelectorAll('.kg-select-option'));
+      list.id = sel.id + '_options';
+      trigger.setAttribute('aria-controls', list.id);
+      trigger.setAttribute('aria-expanded', 'false');
+      function setOpen(open){
+        if(open) closeAllKgSelects(sel);
+        sel.classList.toggle('open', open);
+        list.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+      }
+      trigger.addEventListener('click', e=>{
         e.stopPropagation();
-        closeAllKgSelects(sel);
-        const willOpen = !sel.classList.contains('open');
-        sel.classList.toggle('open', willOpen);
-        list.hidden = !willOpen;
+        setOpen(list.hidden);
       });
-      sel.querySelectorAll('.kg-select-option').forEach(opt => {
-        opt.addEventListener('click', (e) => {
+      sel.addEventListener('keydown', e=>{
+        if(e.key === 'Escape' && !list.hidden){
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+          trigger.focus({preventScroll:true});
+          return;
+        }
+        if(!options.length || !['ArrowDown','ArrowUp','Home','End'].includes(e.key)) return;
+        e.preventDefault();
+        if(list.hidden) setOpen(true);
+        const current = options.indexOf(e.target);
+        const step = e.key === 'ArrowUp' ? -1 : 1;
+        const index = current < 0 ? (step < 0 ? options.length-1 : 0)
+          : (current + step + options.length) % options.length;
+        options[e.key === 'Home' ? 0 : e.key === 'End' ? options.length-1 : index].focus();
+      });
+      sel.addEventListener('focusout', e=>{
+        if(e.relatedTarget && !sel.contains(e.relatedTarget)) setOpen(false);
+      });
+      options.forEach(opt=>{
+        opt.addEventListener('click', e=>{
           e.stopPropagation();
           sel.dataset.value = opt.dataset.value;
-          sel.querySelectorAll('.kg-select-option').forEach(o => o.classList.toggle('selected', o === opt));
-          const valueEl = sel.querySelector('.kg-select-value');
-          valueEl.textContent = opt.dataset.value;
-          valueEl.classList.remove('kg-select-placeholder');
-          sel.classList.remove('open');
-          list.hidden = true;
+          options.forEach(o=>{
+            o.classList.toggle('selected', o === opt);
+            o.setAttribute('aria-pressed', String(o === opt));
+          });
+          value.textContent = opt.dataset.value;
+          value.classList.remove('kg-select-placeholder');
+          setOpen(false);
+          trigger.focus({preventScroll:true});
           revealConsent(prefix);
         });
       });

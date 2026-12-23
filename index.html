@@ -49,7 +49,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=fb25c1d6b5c426b9">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=1294a0b29ccb9ac2">
 </head>
 <body>
 <div class="phone">
@@ -372,7 +372,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       </div>
       <div class="promo-box" id="promoBox">
         <div class="promo-row" id="promoRowInput">
-          <input type="text" id="checkoutPromoInput" placeholder="Промокод" autocomplete="off" autocapitalize="characters">
+          <input type="text" id="checkoutPromoInput" aria-label="Промокод заказа" placeholder="Промокод" autocomplete="off" autocapitalize="characters">
           <button type="button" class="btn-secondary" id="promoApplyBtn" style="margin-top:0;">Применить</button>
         </div>
         <div class="promo-applied" id="promoApplied" style="display:none;">
@@ -386,10 +386,10 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <span>Списать KCoin <span class="muted">(доступно <span id="kcoinAvail">0</span> KC)</span></span>
         </label>
         <div class="kcoin-amount-row" id="kcoinAmountRow" style="display:none;">
-          <button type="button" id="kcoinMinus">−</button>
-          <input type="number" id="kcoinAmountInput" min="0" step="0.01" inputmode="decimal">
-          <button type="button" id="kcoinPlus">+</button>
-          <button type="button" class="kmax" id="kcoinMaxBtn">Макс</button>
+          <button type="button" id="kcoinMinus" aria-label="Уменьшить на 0,01 KCoin">−</button>
+          <input type="number" id="kcoinAmountInput" aria-label="Списать KCoin" min="0" step="0.01" inputmode="decimal">
+          <button type="button" id="kcoinPlus" aria-label="Увеличить на 0,01 KCoin">+</button>
+          <button type="button" class="kmax" id="kcoinMaxBtn" aria-label="Использовать максимум KCoin">Макс</button>
         </div>
       </div>
       <button class="btn-primary" id="checkoutConfirmBtn">Подтвердить и оплатить</button>
@@ -1041,22 +1041,22 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="wf-cols">
         <div class="wf-col">
           <h5>Магазин</h5>
-          <a data-act="tab" data-v="catalog">Каталог</a>
-          <a data-act="tab" data-v="orders">Мои заказы</a>
-          <a data-act="tab" data-v="profile">Профиль</a>
+          <button type="button" data-act="tab" data-v="catalog">Каталог</button>
+          <button type="button" data-act="tab" data-v="orders">Мои заказы</button>
+          <button type="button" data-act="tab" data-v="profile">Профиль</button>
         </div>
         <div class="wf-col">
           <h5>Информация</h5>
-          <a data-act="click" data-v="linkTerms">Пользовательское соглашение</a>
-          <a data-act="click" data-v="linkPrivacy">Политика конфиденциальности</a>
-          <a data-act="click" data-v="linkRefundPolicy">Политика возвратов</a>
+          <button type="button" data-act="click" data-v="linkTerms">Пользовательское соглашение</button>
+          <button type="button" data-act="click" data-v="linkPrivacy">Политика конфиденциальности</button>
+          <button type="button" data-act="click" data-v="linkRefundPolicy">Политика возвратов</button>
         </div>
         <div class="wf-col">
           <h5>Связь</h5>
-          <a data-act="url" data-v="bot">Telegram бот</a>
-          <a data-act="url" data-v="https://t.me/KitsaiGG">Telegram канал</a>
-          <a data-act="click" data-v="linkReviews">Отзывы</a>
-          <a data-act="url" data-v="https://t.me/Manager_KitsaiGG">Менеджер</a>
+          <a target="_blank" rel="noopener" data-act="url" data-v="bot">Telegram бот</a>
+          <a target="_blank" rel="noopener" data-act="url" data-v="https://t.me/KitsaiGG">Telegram канал</a>
+          <button type="button" data-act="click" data-v="linkReviews">Отзывы</button>
+          <a target="_blank" rel="noopener" data-act="url" data-v="https://t.me/Manager_KitsaiGG">Менеджер</a>
         </div>
       </div>
     </div>
@@ -1064,16 +1064,16 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   </footer>
 
   <!-- ============ TAB BAR ============ -->
-  <nav class="tabbar" id="tabbar">
-    <div class="tab active" data-tab="catalog">
-      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg></div><span>Каталог</span>
-    </div>
-    <div class="tab" data-tab="orders">
-      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><span>Заказы</span>
-    </div>
-    <div class="tab" data-tab="profile">
-      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="notif-badge" data-tk-badge hidden></span></div><span>Профиль</span>
-    </div>
+  <nav class="tabbar" id="tabbar" aria-label="Основная навигация">
+    <button type="button" class="tab active" data-tab="catalog" aria-label="Каталог" aria-current="page">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg></span><span class="tab-label">Каталог</span>
+    </button>
+    <button type="button" class="tab" data-tab="orders" aria-label="Заказы">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="tab-label">Заказы</span>
+    </button>
+    <button type="button" class="tab" data-tab="profile" aria-label="Профиль">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="notif-badge" data-tk-badge hidden></span></span><span class="tab-label">Профиль</span>
+    </button>
   </nav>
 
   <div class="sub-overlay" id="subOverlay" role="dialog" aria-modal="true">
@@ -1088,7 +1088,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=e8f6623f5b979e1c"></script>
+<script defer src="./bundles/shop.min.js?v=bee3f1d4f7fb9cb5"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

@@ -143,7 +143,7 @@ function ordersClearPrivate(){
   if(review){review.hidden=true;review.innerHTML='';}
   if(document.querySelector('.view.active')?.dataset.view==='order-detail'){
     state.navStack=['orders'];
-    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='orders'));
+    markActiveTab('orders');
     showView('orders');
   }
 }

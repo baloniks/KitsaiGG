@@ -18,11 +18,20 @@ function showView(name, {sub=false, title=''} = {}){
   if(document.documentElement.classList.contains('web')) window.scrollTo(0, 0);
 }
 
+function markActiveTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>{
+    const selected = t.dataset.tab === tab;
+    t.classList.toggle('active', selected);
+    if(selected) t.setAttribute('aria-current','page');
+    else t.removeAttribute('aria-current');
+  });
+}
+
 function goTab(tab){
   state.navStack = [tab];
   state.itemDetailStack = [];
   state.categoryStack = [];
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  markActiveTab(tab);
   showView(tab);
   if(!state.ordersLoading&&(tab==='orders'||(kg.enabled&&(tab==='profile'||tab==='catalog')&&(!state.ordersLoaded||Date.now()-kg.loaded>30000))))loadOrders();
 }
@@ -61,7 +70,7 @@ function goBack(){
   const prev = state.navStack[state.navStack.length-1] || 'catalog';
   const isTab = ['catalog','orders','profile'].includes(prev);
   if(isTab){
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === prev));
+    markActiveTab(prev);
     showView(prev);
   } else {
     // Возвращаемся на item-detail — перерисовываем карточку тем товаром,
