@@ -483,3 +483,11 @@
  #mainHeader .balance-chip{padding-inline:7px}
  #mainHeader .balance-chip .val{max-width:16vw}
 }
+
+/* Форма ввода суммы (Steam и аналогичные): в режиме input сетка чипов
+   скрыта, а общий desktop-стиль сбрасывает margin у .field.
+   Возвращаем зазоры только между реально соседними полями без подарка. */
+@media(min-width:860px){
+  html.web #rateChips[style*="display: none"] ~ #rateGift[hidden] + #rateFieldWrap:not([style*="display: none"]){ margin-top:14px; }
+  html.web #rateChips[style*="display: none"] ~ #rateGift[hidden] + #rateFieldWrap:not([style*="display: none"]) + #rateFieldWrap2[style*="display: none"] + #rateHint:not(:empty){ margin-top:8px; }
+}
