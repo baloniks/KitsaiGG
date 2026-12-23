@@ -122,7 +122,7 @@ function checkoutAmounts(p, stamped = false){
   const kcoinUsed = stamped ? (p.kcoinUsedFinal ?? 0)
     : Math.max(0, Math.min(roundKcoin(state.pendingKcoinToUse), maxKcoinFor(p)));
   const due = Math.max(0, Math.round(price * 100) - Math.round(kcoinUsed * 100));
-  const remaining = Math.round(state.balance * 100) - due;
+  const remaining = spendableCents(state.balance) - due;
   return { kcoinUsed, rubDue: due / 100, balanceAfter: remaining / 100 };
 }
 
@@ -170,18 +170,26 @@ function receiptHTML(p, id, stamped){
 // KCoin), это и есть минимальная сумма списания.
 // Цена товара с учётом применённого промокода (если есть) — используется
 // как для расчёта максимума KCoin, так и для "Итого к оплате" в чеке.
-function promoDiscountedPrice(p){
-  if(!state.appliedPromo) return p.price;
-  return Math.max(0, round2(p.price * (1 - state.appliedPromo.discountPercent / 100)));
+// Сохраняем точность тарифа до расчёта всей покупки. Как в create-order.
+function checkoutTotal(amount){
+  return Math.round(Math.round(amount * 1e8) / 1e6) / 100;
+}
+function spendableCents(amount){
+  // На старых счетах могут оставаться доли цента. Их нельзя округлять вверх.
+  return Math.floor(Math.round((Number(amount) || 0) * 1e8) / 1e6);
+}
+function promoDiscountedPrice(p, percent = state.appliedPromo?.discountPercent || 0){
+  const base = round2(Number(p.price));
+  return Math.max(0, checkoutTotal(round2(base * (1 - percent / 100))));
 }
 
 function maxKcoinFor(p){
-  return Math.max(0, roundKcoin(Math.min(promoDiscountedPrice(p), state.kcoinBalance || 0)));
+  return Math.max(0, Math.min(promoDiscountedPrice(p), spendableCents(state.kcoinBalance) / 100));
 }
 
 // Округление суммы KCoin до 0.01 — минимального шага списания.
 function roundKcoin(n){
-  return Math.round((Number(n) || 0) * 100) / 100;
+  return checkoutTotal(Number(n) || 0);
 }
 
 // Номер чека фиксируем один раз на весь чекаут, чтобы он не "прыгал" при пересчёте KCoin.
@@ -265,12 +273,22 @@ function renderKcoinBox(p){
 
 function updateConfirmButton(p){
   const btn = document.getElementById('checkoutConfirmBtn');
-  if(p.checkoutPaid){
+  const waiting = promoCheck?.purchase === p;
+  const total = promoDiscountedPrice(p);
+  const invalid = !Number.isFinite(total) || total <= 0;
+  btn.disabled = waiting || Boolean(p.submitting) || (invalid && !checkoutPending() && !p.checkoutPaid);
+  if(waiting || p.submitting){
+    btn.textContent = waiting ? 'Проверяем промокод…' : 'Обрабатываем…';
+    btn.onclick = null;
+  } else if(p.checkoutPaid){
     btn.textContent = 'Открыть заказы';
     btn.onclick = () => goTab('orders');
   } else if(checkoutPending()){
     btn.textContent = 'Проверить статус заказа';
     btn.onclick = confirmPurchase;
+  } else if(invalid){
+    btn.textContent = 'Проверьте сумму заказа';
+    btn.onclick = null;
   } else if(checkoutAmounts(p).balanceAfter < 0){
     btn.textContent = 'Недостаточно средств — пополнить';
     btn.onclick = () => openTopup();
@@ -280,7 +298,17 @@ function updateConfirmButton(p){
   }
 }
 
+let promoCheck = null;
+function lockCheckoutInputs(locked){
+  for(const id of ['checkoutPromoInput','promoApplyBtn','promoRemoveBtn','kcoinToggle',
+    'kcoinAmountInput','kcoinMinus','kcoinPlus','kcoinMaxBtn']){
+    document.getElementById(id).disabled = locked;
+  }
+}
 function renderCheckoutReceipt(p){
+  promoCheck = null;
+  lockCheckoutInputs(false);
+  document.getElementById('promoApplyBtn').textContent = 'Применить';
   state.pendingKcoinToUse = null; // сбрасываем при заходе на новый чек, дефолт выставит renderKcoinBox
   state.appliedPromo = null; // промокод не переносится между разными покупками
   document.getElementById('checkoutReceipt').innerHTML = receiptHTML(p, checkoutId(p), false);
@@ -339,43 +367,47 @@ function showPromoError(msg){
 }
 
 async function applyCheckoutPromoCode(p){
+  if(p !== state.pendingPurchase || promoCheck || p.submitting || p.checkoutPaid || state.appliedPromo) return;
   const input = document.getElementById('checkoutPromoInput');
   const code = input.value.trim();
   if(!code){ showPromoError('Введите промокод'); return; }
-
-  const initData = await waitForTelegramInitData();
-  if(!initData){
-    showPromoError('Откройте приложение через Telegram-бота');
-    return;
-  }
-
   const btn = document.getElementById('promoApplyBtn');
-  const prevText = btn.textContent;
-  btn.textContent = '...';
-  btn.classList.add('disabled');
-
-  let errorEl = document.getElementById('promoError');
-  if(errorEl) errorEl.remove();
-
+  const check = { purchase:p };
+  promoCheck = check;
+  const current = () => promoCheck === check && state.pendingPurchase === p;
+  input.disabled = btn.disabled = true;
+  btn.textContent = 'Проверяем…';
+  updateConfirmButton(p);
+  document.getElementById('promoError')?.remove();
   try {
-    const { data, error } = await invokeFast('validate-promo', {
-      body: { init_data: initData, code }
-    });
-
-    if(error || !data?.valid){
+    const initData = await waitForTelegramInitData();
+    if(!current()) return;
+    if(!initData){ showPromoError('Войдите в аккаунт, чтобы применить промокод'); return; }
+    const { data, error } = await invokeFast('validate-promo', {body:{init_data:initData,code}});
+    if(!current()) return;
+    const percent = Number(data?.discount_percent);
+    if(error || !data?.valid || !(percent > 0 && percent < 100)){
       showPromoError(data?.message || 'Промокод недействителен');
       return;
     }
-
-    state.appliedPromo = { code: (data.code || code).toUpperCase(), discountPercent: Number(data.discount_percent) };
+    if(!(promoDiscountedPrice(p, percent) > 0)){
+      showPromoError('Сумма со скидкой меньше одного цента');
+      return;
+    }
+    state.appliedPromo = { code:(data.code || code).toUpperCase(), discountPercent:percent };
     renderPromoBox(p);
     rerenderCheckout(p);
   } catch(e){
-    console.error('validate-promo error:', e);
-    showPromoError('Не удалось проверить промокод. Попробуйте ещё раз');
+    if(current()) showPromoError('Не удалось проверить промокод. Попробуйте ещё раз.');
   } finally {
-    btn.textContent = prevText;
-    btn.classList.remove('disabled');
+    if(promoCheck === check){
+      promoCheck = null;
+      if(state.pendingPurchase === p){
+        input.disabled = btn.disabled = false;
+        btn.textContent = 'Применить';
+        updateConfirmButton(p);
+      }
+    }
   }
 }
 
@@ -462,7 +494,10 @@ window.addEventListener('storage',e=>{if(!e.key || e.key===checkoutKey())renderO
 
 async function kgConfirm(){
   const p=state.pendingPurchase;
-  if(!p || p.checkoutPaid) return;
+  if(!p || p.checkoutPaid || p.submitting || promoCheck?.purchase === p) return;
+  p.submitting = true;
+  lockCheckoutInputs(true);
+  updateConfirmButton(p);
   const btn=document.getElementById('checkoutConfirmBtn');
   btn.textContent='Обрабатываем...';
   btn.classList.add('disabled');
@@ -489,6 +524,8 @@ async function kgConfirm(){
     if(!store){ showToast('Для оплаты разреши хранение данных в браузере.'); return; }
     attemptId=store.getItem(key);
     if(attemptId){ await resolveAttempt(); return; }
+    const expectedTotal=promoDiscountedPrice(p);
+    if(!(expectedTotal>0) || !Number.isFinite(expectedTotal)) { showToast('Проверьте сумму заказа'); return; }
     const kcoinToUse=checkoutAmounts(p).kcoinUsed;
     const promoCode=state.appliedPromo?.code || null;
     attemptId=crypto.randomUUID();
@@ -498,6 +535,7 @@ async function kgConfirm(){
     submitted=true;
     const {data,error}=await checkoutRequest({
         request_id:attemptId,
+        expected_total:expectedTotal,
         gift: !!p.gift,
         init_data: initData,
         product_id: p.product_id,
@@ -530,6 +568,7 @@ async function kgConfirm(){
         invalid_params: 'Некорректные данные заказа',
         profile_not_found: 'Профиль не найден',
         invalid_promo: 'Промокод недействителен или уже использован',
+        invalid_price: 'Проверьте сумму заказа и промокод',
         banned: 'Аккаунт заблокирован. Обратитесь в поддержку',
         recipient_banned: 'Заказ для этого получателя невозможен',
         not_subscribed: 'Подпишитесь на наш канал, чтобы оформить заказ'
@@ -607,7 +646,9 @@ async function kgConfirm(){
     showToast(checkoutPending() ? 'Статус неизвестен. Проверь его после восстановления связи.'
       : 'Не удалось проверить оплату. Проверь раздел «Заказы».');
   } finally {
+    p.submitting=false;
     btn.classList.remove('disabled');
+    if(state.pendingPurchase===p) lockCheckoutInputs(false);
     if(state.pendingPurchase) updateConfirmButton(state.pendingPurchase);
   }
 }

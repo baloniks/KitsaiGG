@@ -95,6 +95,7 @@ const pay=()=>evaluate('confirmPurchase()');
 begin();
 await Promise.all([pay(),pay()]);
 assert.equal(requests.length,2);
+assert.equal(requests[0].expected_total,90);
 assert.equal(requests[0].action,undefined);
 assert.equal(requests[1].action,'resolve');
 assert.equal(requests[1].request_id,requests[0].request_id);
@@ -236,4 +237,57 @@ ctx.location.search='?inv=abcd&product=p';assert.equal(evaluate('catalogWebRouti
 ctx.location.search='?product=p';ctx.Telegram={WebApp:{initData:'mini-app'}};assert.equal(evaluate('catalogWebRouting()'),false);
 ctx.Telegram=undefined;assert.equal(evaluate('catalogLocation().id'),'p');
 ctx.location.hash='#access_token=placeholder';assert.equal(evaluate('catalogWebRouting()'),false);
+// Границы цента, дробные остатки, скидки и гонка ответов validate-promo.
+for(const [price,kc,balance,total,due,remaining] of [
+  [2.76,0,2.48,2.48,2.48,0],
+  [2.76,2.48,0,2.48,0,0],
+  [2.75,0.48,2,2.48,2,0],
+  [2.75,2.48,0,2.48,0,0],
+  [0.62,0,0.558,0.56,0.56,-0.01],
+  [0.62,0.559,0,0.56,0.01,-0.01]
+]){
+  Object.assign(evaluate('state'),{balance,kcoinBalance:kc,pendingKcoinToUse:kc,
+    appliedPromo:{code:'TEST',discountPercent:10}});
+  assert.equal(evaluate('promoDiscountedPrice')({price}),total);
+  const amount=evaluate('checkoutAmounts')({price});
+  assert.equal(amount.rubDue,due);
+  assert.equal(amount.balanceAfter,remaining);
+  assert.ok(amount.kcoinUsed<=kc);
+}
+assert.equal(evaluate('checkoutTotal(1.005)'),1.01);
+assert.equal(evaluate('checkoutTotal(10.075)'),10.08);
+assert.equal(evaluate('checkoutTotal(1.00499999)'),1);
+by('promoError').remove=noop;
+const promoReplies=[];
+ctx.pendingPromo=()=>new Promise(resolve=>promoReplies.push(resolve));
+evaluate("invokeFast=pendingPromo;waitForTelegramInitData=async()=>'test';state.balance=10;state.kcoinBalance=1");
+const openPromoTest=price=>{
+  const p=evaluate('state.pendingPurchase={price:'+price+',title:"Test",product_id:"test"}');
+  evaluate('renderCheckoutReceipt')(p);
+  by('checkoutPromoInput').value='TEST';
+  return p;
+};
+const apply=evaluate('applyCheckoutPromoCode');
+const first=openPromoTest(2.75);
+const slow=apply(first);
+await apply(first);
+assert.equal(by('checkoutConfirmBtn').disabled,true);
+const sequenceBefore=sequence;
+await pay();
+assert.equal(sequence,sequenceBefore);
+assert.equal(promoReplies.length,1);
+const second=openPromoTest(2.76);
+const fast=apply(second);
+await Promise.resolve();
+promoReplies[0]({data:{valid:true,discount_percent:25}});
+await slow;
+assert.equal(evaluate('state.appliedPromo'),null);
+assert.equal(by('checkoutConfirmBtn').disabled,true);
+promoReplies[1]({data:{valid:true,discount_percent:10}});
+await fast;
+assert.equal(evaluate('state.appliedPromo.discountPercent'),10);
+assert.equal(by('checkoutConfirmBtn').disabled,false);
+assert.equal(evaluate('promoDiscountedPrice(state.pendingPurchase)'),2.48);
+by('promoRemoveBtn').onclick();
+assert.equal(evaluate('promoDiscountedPrice(state.pendingPurchase)'),2.76);
 console.log('OK',bundled?'bundle':'sources',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
