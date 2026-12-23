@@ -88,6 +88,12 @@ function renderExtraFields2(containerId, prefix, fields){
       wrap.appendChild(sel);
 
       const trigger = sel.querySelector('.kg-select-trigger');
+      trigger.id = sel.id + '_trigger';
+      label.htmlFor = trigger.id;
+      label.id = sel.id + '_label';
+      const value = sel.querySelector('.kg-select-value');
+      value.id = sel.id + '_value';
+      trigger.setAttribute('aria-labelledby', label.id + ' ' + value.id);
       const list = sel.querySelector('.kg-select-list');
       trigger.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -113,6 +119,8 @@ function renderExtraFields2(containerId, prefix, fields){
       const input = document.createElement('input');
       input.type = 'text';
       input.id = prefix + 'Username2_' + i;
+      label.htmlFor = input.id;
+      input.name = input.id;
       input.placeholder = f.placeholder || '';
       input.addEventListener('input', () => revealConsent(prefix));
       wrap.appendChild(input);

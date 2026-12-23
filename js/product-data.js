@@ -70,18 +70,65 @@ function hourglassLoader(){
     '</svg></div></div>';
 }
 const PRODUCTS_CACHE_KEY = 'products_cache_v1';
+// На диске храним точный текст карточки с сервера. Остатки приходят при каждом запросе.
+function decodeCatalogItems(items, previous = []){
+  if(!Array.isArray(items)) throw Error('bad_catalog_items');
+  const saved = new Map(previous.map(([id,,text]) => [id,text]));
+  const seen = new Set();
+  const rows = [], full = [];
+  for(const entry of items){
+    if(!Array.isArray(entry) || entry.length !== 3) throw Error('bad_catalog_entry');
+    const [id, stock, body] = entry;
+    const text = body === null ? saved.get(id) : body;
+    if(typeof id !== 'string' || !id || seen.has(id) || typeof text !== 'string') throw Error('bad_catalog_id');
+    const row = JSON.parse(text);
+    if(row?.id !== id || row.active !== true) throw Error('bad_catalog_row');
+    row.stock_info = stock;
+    seen.add(id);
+    rows.push(row);
+    full.push([id, stock, text]);
+  }
+  return {rows, items:full};
+}
+
 function readProductsCache(){
   try {
     const c = JSON.parse(localStorage.getItem(PRODUCTS_CACHE_KEY) || 'null');
+    if(c?.items?.length) return {...decodeCatalogItems(c.items), merges:c.merges || {}};
     if(c && Array.isArray(c.rows) && c.rows.length) return c;
   } catch(e){}
   return null;
 }
-function saveProductsCache(rows, merges){
-  try { localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ t: Date.now(), rows, merges })); } catch(e){}
+function saveProductsCache({rows, merges, items}){
+  try {
+    localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({t:Date.now(),merges,...(items ? {items} : {rows})}));
+  } catch(e){}
 }
-// Запрос товаров с повторами: на слабой сети первый запрос часто обрывается
-async function fetchProductsWithRetry(){
+
+async function catalogVersions(items){
+  if(!items?.length) return {};
+  const encoder = new TextEncoder();
+  const versions = await Promise.all(items.map(async ([id,,text])=>{
+    const hash = await crypto.subtle.digest('SHA-256', encoder.encode(text));
+    return [id,btoa(String.fromCharCode(...new Uint8Array(hash)))];
+  }));
+  return Object.fromEntries(versions);
+}
+
+async function fetchCatalogDelta(cached){
+  const known = await catalogVersions(cached?.items);
+  const {data,error} = await supabaseClient.rpc('kg_catalog_delta_v1',{p_known:known});
+  if(error || !Array.isArray(data?.merges) || !data.merges.every(r=>r && r.id != null)) throw Error('catalog_delta_unavailable');
+  const decoded = decodeCatalogItems(data.items,cached?.items);
+  return {...decoded,merges:catalogMergeMap(data.merges)};
+}
+
+// Старый API остаётся доступен при отсутствии RPC или несовместимом ответе.
+async function fetchProductsWithRetry(cached){
+  if(globalThis.crypto?.subtle && typeof TextEncoder !== 'undefined' && typeof btoa === 'function'){
+    try { return await fetchCatalogDelta(cached); }
+    catch(e){ console.warn('Загружаем полный каталог',e); }
+  }
   const delays = [500, 1500, 3000];
   let lastErr = null;
   for(let a = 0; a <= delays.length; a++){
@@ -148,7 +195,7 @@ async function loadProductsInner(){
 
   let fresh = null;
   try {
-    fresh = await fetchProductsWithRetry();
+    fresh = await fetchProductsWithRetry(cached);
   } catch(e){
     console.error('loadProducts error:', e);
     logClientError('catalog_load_failed', e);
@@ -157,7 +204,7 @@ async function loadProductsInner(){
   if(fresh){
     const changed = !cached || JSON.stringify(cached.rows) !== JSON.stringify(fresh.rows) ||
                     JSON.stringify(cached.merges || {}) !== JSON.stringify(fresh.merges);
-    saveProductsCache(fresh.rows, fresh.merges);
+    if(changed || !cached?.items || !fresh.items) saveProductsCache(fresh);
     if(changed){ buildProductConfigs(fresh.rows, fresh.merges); }
     PRODUCTS_LOADED = true; productsRetryCount=0; productsNextTry=0;
     clearTimeout(productsRetryTimer); productsRetryTimer=null; catalogConnection();

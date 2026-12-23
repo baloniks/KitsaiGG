@@ -376,14 +376,17 @@ function randomizeWithPinnedOrder(items){
 // и merge_title (своё название карточки в каталоге). Товары с одинаковым merge_id показываются в каталоге
 // ОДНОЙ карточкой (главной); остальные доступны внутри неё через переключатель «Регион».
 // Данные отдаёт RPC product_merge_info(). Если его нет или он упал, всё работает как раньше.
+function catalogMergeMap(data){
+  const m = {};
+  (data || []).forEach(r => { if(r.id != null && r.merge_id != null && String(r.merge_id).trim() !== '') m[String(r.id)] = r; });
+  return m;
+}
 async function fetchProductMerges(){
   if(!supabaseClient) return {};
   try {
     const { data, error } = await supabaseClient.rpc('product_merge_info');
     if(error) throw error;
-    const m = {};
-    (data || []).forEach(r => { if(r.id != null && r.merge_id != null && String(r.merge_id).trim() !== '') m[String(r.id)] = r; });
-    return m;
+    return catalogMergeMap(data);
   } catch(e){ console.warn('product_merge_info', e); return {}; }
 }
 function productCfgById(id){

@@ -44,6 +44,36 @@ ctx.window=ctx;
 // Запуск всех классических скриптов в общей области видимости до DOMContentLoaded.
 for(const path of (bundled ? [tags[1]] : scripts))new Script(read(path),{filename:path}).runInContext(ctx);
 const evaluate=code=>runInContext(code,ctx);
+// Карточки кешируются отдельно от остатков. Сервер определяет состав и порядок.
+{
+  const card=(id,price)=>JSON.stringify({id,active:true,title:'Товар '+id,price});
+  const first=evaluate('decodeCatalogItems')([['a',null,card('a',1)],['b',null,card('b',2)],['c',null,card('c',3)]]);
+  const next=evaluate('decodeCatalogItems')([['b',{variants:[5]},null],['a',null,card('a',4)],['d',null,card('d',6)]],first.items);
+  assert.deepEqual(Array.from(next.rows,r=>r.id),['b','a','d']);
+  assert.equal(next.rows[0].stock_info.variants[0],5);
+  assert.equal(next.rows[1].price,4);
+  assert.equal(first.rows[0].price,1);
+  assert.equal(first.rows[1].stock_info,null);
+  const decode=evaluate('decodeCatalogItems');
+  assert.throws(()=>decode([['x',null,null]],first.items));
+  assert.throws(()=>decode([['a',null,card('b',1)]]));
+  assert.throws(()=>decode([['b',null,null],['b',null,null]],first.items));
+  assert.throws(()=>decode([['a',null,'{']]));
+  assert.equal(decode([],first.items).rows.length,0);
+  Object.assign(ctx,{TextEncoder,btoa,crypto:(await import('node:crypto')).webcrypto});
+  const known=await evaluate('catalogVersions')(first.items);
+  const {createHash}=await import('node:crypto');
+  assert.equal(known.b,createHash('sha256').update(card('b',2)).digest('base64'));
+  const original=ctx.localStorage;
+  let value='';
+  ctx.localStorage={getItem:()=>value,setItem:(_,v)=>{value=v}};
+  evaluate('saveProductsCache')({...next,merges:{}});
+  assert.equal(evaluate('readProductsCache()').rows[1].price,4);
+  value=JSON.stringify({items:[['a',null,null]]});
+  assert.equal(evaluate('readProductsCache()'),null);
+  ctx.localStorage=original;
+}
+
 assert.equal(await evaluate('waitForTelegramInitData()'),'');
 evaluate("supabaseClient.auth.getSession=async()=>({data:{session:{access_token:'example'}}})");
 assert.equal(await evaluate('waitForTelegramInitData()'),'web:example');
