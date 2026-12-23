@@ -237,7 +237,7 @@ async function rvCompose(order,start){
     d.open=false;d.querySelector('.kgComments').replaceChildren();rvList(d,order.productId);
    }});
    showToast('Спасибо за отзыв!');
-   kgStats();
+   kgStats(true);
   }catch{message.textContent='Нет связи. Попробуйте ещё раз.'}
   finally{
    sending=false;buttons.forEach(el=>el.disabled=false);

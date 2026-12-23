@@ -5,15 +5,28 @@ function kgRating(id){
  const s=kg.stats.get(id);
  return s?.votes>0?'★ '+Number(s.rating).toFixed(1).replace('.',',')+' · '+s.votes:'';
 }
-async function kgStats(){
+const KG_STATS_KEY = 'kg_storefront_v1';
+function readShelfStats(){
+ try{
+  const cached=JSON.parse(localStorage.getItem(KG_STATS_KEY));
+  if(catalogCacheFresh(cached?.at) && Array.isArray(cached.rows) &&
+     cached.rows.every(row=>typeof row?.pid==='string')) return cached.rows;
+ }catch{}
+ return null;
+}
+async function kgStats(force=false){
  if(!supabaseClient){kg.statsReady=true;kgShelf();return}
  try{
-  const {data,error}=await Promise.race([
+  const cached=force ? null : readShelfStats();
+  const {data,error}=cached ? {data:cached} : await Promise.race([
    supabaseClient.rpc('kg_storefront'),
    sleepMs(8000).then(()=>({error:true}))
   ]);
   if(error||!Array.isArray(data))return;
   kg.stats=new Map(data.map(x=>[x.pid,x]));
+  if(!cached){
+   try{localStorage.setItem(KG_STATS_KEY,JSON.stringify({at:Date.now(),rows:data}))}catch{}
+  }
   if(catalogHasQuery()||state.catalogSection)renderCatalogList();
   const active=document.querySelector('.view.active')?.dataset.view;
   const prefix={'rate-product':'rate','premium-product':'premium','item-detail':'item'}[active];

@@ -112,6 +112,11 @@ async function fetchActiveRows(table){
 // Грузит разделы, фильтры, инструкции и услуги. Никогда не бросает ошибку:
 // если таблиц ещё нет — остаются значения по умолчанию, а каталог продолжает работать.
 const EXTRAS_CACHE_KEY = 'catalog_extras_v1';
+const PUBLIC_CATALOG_TTL = 5 * 60 * 1000;
+function catalogCacheFresh(savedAt){
+  const age = Date.now() - savedAt;
+  return Number.isFinite(savedAt) && age >= 0 && age < PUBLIC_CATALOG_TTL;
+}
 function readExtrasCache(){
   try { return JSON.parse(localStorage.getItem(EXTRAS_CACHE_KEY) || 'null'); } catch(e){ return null; }
 }
@@ -163,8 +168,12 @@ async function loadCatalogExtras(){
   if(cached) applyCatalogExtras(cached.sec, cached.fil, cached.gui, cached.off);
 
   loadAntilopayRate().then(() => { if(typeof refreshOfferRub === 'function') refreshOfferRub(); }).catch(() => {});   // живой курс $ → ₽ для строки «≈ … ₽» у услуг (тот же, что в пополнении)
+  // Не продлеваем срок разделов при каждом обновлении услуг или инструкций.
+  const reuseSections = Array.isArray(cached?.sec) && catalogCacheFresh(cached.secAt);
+  const reuseFilters = Array.isArray(cached?.fil) && catalogCacheFresh(cached.filAt);
   const [secRows, filterRows, guideRows, offerRows] = await Promise.all([
-    fetchActiveRows('catalog_sections'), fetchActiveRows('catalog_filters'),
+    reuseSections ? cached.sec : fetchActiveRows('catalog_sections'),
+    reuseFilters ? cached.fil : fetchActiveRows('catalog_filters'),
     fetchActiveRows('guides'), fetchActiveRows('offers')
   ]);
   // если часть запросов не удалась, для неё остаётся значение из кэша
@@ -175,7 +184,11 @@ async function loadCatalogExtras(){
   const changed = JSON.stringify(fresh) !== JSON.stringify(cached ? { sec: cached.sec, fil: cached.fil, gui: cached.gui, off: cached.off } : null);
   if(changed || !cached){
     applyCatalogExtras(fresh.sec, fresh.fil, fresh.gui, fresh.off);
-    try { localStorage.setItem(EXTRAS_CACHE_KEY, JSON.stringify(fresh)); } catch(e){}
+  }
+  if(changed || !reuseSections || !reuseFilters){
+    const secAt = reuseSections || !secRows ? cached?.secAt : Date.now();
+    const filAt = reuseFilters || !filterRows ? cached?.filAt : Date.now();
+    try { localStorage.setItem(EXTRAS_CACHE_KEY, JSON.stringify({...fresh, secAt, filAt})); } catch(e){}
   }
   return changed;
 }

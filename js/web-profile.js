@@ -15,7 +15,6 @@ async function initWebAuth(){
   chip.classList.add('show');
 
   if(!session){
-    setTimeout(warmAuth, 1500);   // гость, скорее всего, будет входить: заранее поднимаем функции входа
     chip.textContent = 'Войти';
     chip.onclick = () => authUI.open('authStepMain');
     // Профиль гостя: красивое приглашение вместо заглушки «Пользователь / @kitsaigg_user»

@@ -214,7 +214,7 @@ const records={products_cache_v1:JSON.stringify({rows:[{id:'one',title:'Стар
 ctx.localStorage={getItem:k=>records[k]||null,setItem:(k,v)=>{records[k]=v;}};
 ctx.mockFresh=null;ctx.lastRows=null;ctx.catalogCalls=0;
 evaluate(`fetchProductsWithRetry=async()=>{window.catalogCalls++;if(!window.mockFresh)throw Error('test-offline');return window.mockFresh;};
-  loadCatalogExtras=async()=>false;buildProductConfigs=(rows)=>{window.lastRows=rows;};
+  window.realLoadExtras=loadCatalogExtras;loadCatalogExtras=async()=>false;buildProductConfigs=(rows)=>{window.lastRows=rows;};
   renderCatalogView=()=>{};prefetchCatalogOffers=async()=>{};logClientError=()=>{};`);
 ctx.navigator.onLine=false; const savedError=ctx.console;ctx.console={...console,error:noop};
 await evaluate('loadProducts()');assert.equal(ctx.lastRows[0].title,'Старый');assert.equal(evaluate('PRODUCTS_LOADED'),false);
@@ -290,4 +290,41 @@ assert.equal(by('checkoutConfirmBtn').disabled,false);
 assert.equal(evaluate('promoDiscountedPrice(state.pendingPurchase)'),2.48);
 by('promoRemoveBtn').onclick();
 assert.equal(evaluate('promoDiscountedPrice(state.pendingPurchase)'),2.76);
+// Публичный кеш не продлевается при повторном входе или ошибке сети.
+{
+  const requests=[];
+  ctx.trackRequest=name=>requests.push(name);
+  ctx.localStorage={getItem:k=>records[k]??null,setItem:(k,v)=>{records[k]=v;}};
+  evaluate(`
+    loadCatalogExtras=window.realLoadExtras;
+    kgShelf=()=>{};
+    catalogHasQuery=()=>false;
+    state.catalogSection='';
+    loadAntilopayRate=async()=>{};
+    applyCatalogExtras=()=>{};
+    fetchActiveRows=async name=>{trackRequest(name);return []};
+    supabaseClient.rpc=async name=>{trackRequest(name);return {data:[{pid:'item',popularity:2}]}};
+  `);
+  const refresh=async()=>{requests.length=0;await evaluate('Promise.all([kgStats(),loadCatalogExtras()])');return requests.slice().sort()};
+  const all=['catalog_filters','catalog_sections','guides','kg_storefront','offers'];
+  records.kg_storefront_v1='{';
+  records.catalog_extras_v1=JSON.stringify({sec:[],fil:[],gui:[],off:[]});
+  assert.deepEqual(await refresh(),all);
+  const saved=records.catalog_extras_v1;
+  evaluate('kg.stats.clear()');
+  assert.deepEqual(await refresh(),['guides','offers']);
+  assert.equal(evaluate("kg.stats.get('item').popularity"),2);
+  assert.equal(records.catalog_extras_v1,saved);
+  requests.length=0;
+  await evaluate('kgStats(true)');
+  assert.deepEqual(requests,['kg_storefront']);
+  const old=Date.now()-301000;
+  records.catalog_extras_v1=JSON.stringify({...JSON.parse(saved),secAt:old,filAt:old});
+  records.kg_storefront_v1=JSON.stringify({at:old,rows:[]});
+  evaluate("fetchActiveRows=async name=>{trackRequest(name);return name==='catalog_filters'?null:[]}");
+  assert.deepEqual(await refresh(),all);
+  assert.deepEqual(await refresh(),['catalog_filters','guides','offers']);
+  ctx.localStorage={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
+  assert.deepEqual(await refresh(),all);
+}
 console.log('OK',bundled?'bundle':'sources',scripts.length,'скриптов,',styles.length,'таблиц стилей, ресурсы и базовые сценарии');
