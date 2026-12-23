@@ -187,11 +187,19 @@ async function ownerChanges(){
 }
 async function nominal(){
  const a=await launch({});
+ const motions=[];
+ let reduced=false;
+ const originalMatchMedia=a.w.matchMedia;
+ a.w.matchMedia=q=>q==='(prefers-reduced-motion: reduce)'?{matches:reduced}:originalMatchMedia(q);
+ a.w.Element.prototype.animate=function(frames,options){
+  const record={id:this.id,frames,options,cancelled:false};
+  motions.push(record);return{cancel(){record.cancelled=true}};
+ };
  try{
   const product=id=>a.q('#catalogList [href$="product='+id+'"]');
   await until(()=>product('fixture-robux'),'variant fixture catalog');
   a.control.supplierRows={'fixture-robux':[{variant_index:3,price_usd:5.25,listing_id:871,delivery_seconds:60}]};a.control.holdSupplier=deferred();product('fixture-robux').click();
-  assert.equal(a.view(),'item-detail');assert.equal(a.$('itemVariants').style.visibility,'hidden');
+  assert.equal(a.view(),'item-detail');assert.equal(a.$('itemVariants').style.visibility,'hidden');assert.equal(motions.length,0);
   assert(!a.visible(a.$('itemVariantHint')));assert(a.visible(a.$('itemUnitPriceRow'))&&a.visible(a.$('itemTotalRow')));assert(a.$('btnItemBuy').classList.contains('disabled'));
   a.control.holdSupplier.resolve();a.control.holdSupplier=null;
   await until(()=>a.$('itemVariantHint').textContent.includes('Выберите номинал'),'variant hint ready');
@@ -213,17 +221,31 @@ async function nominal(){
   assert.match(chip(3).querySelector('.sub').textContent,/от\s*5,25\s*\$/);assert(chip(3).querySelector('.sub.stock'));assert(!chip(3).querySelector('.sub.stock .item-price-digits'));
   assert([...a.d.querySelectorAll('.item-price-digits')].every(n=>!!n.closest('#itemVariants')));
 
-  const choice=a.q('#itemVariants .chip[data-variant-index="0"]');choice.click();
+  assert.equal(motions.length,0,'opening and supplier readiness must not animate');
+  const choice=a.q('#itemVariants .chip[data-variant-index="0"]');
+  choice.click();
+  assert.equal(motions.length,2,'first manual selection animates two summary rows');
+  assert.deepEqual(motions.map(m=>m.id),['itemUnitPriceRow','itemTotalRow']);
+  assert(motions.every(m=>m.options.duration===180&&m.frames[0].transform==='translateY(3px)'&&m.frames[1].opacity===1));
   assert(!a.visible(a.$('itemVariantHint')));assert(a.visible(a.$('itemUnitPriceRow'))&&a.visible(a.$('itemTotalRow')));
   assert.match(a.$('itemUnitPrice').textContent,/50 Robux/);assert.match(a.$('itemTotalVal').textContent,/2/);
   assert(a.$('btnItemBuy').classList.contains('disabled'),'cannot buy before terms');
-  a.$('itemConsent').checked=true;a.$('itemConsent').dispatchEvent(new a.w.Event('change'));assert(!a.$('btnItemBuy').classList.contains('disabled'),'original CTA enabled after terms (not clicked)');a.run('state.itemVariantSelected=null;updateItemSummary()');assert(a.visible(a.$('itemVariantHint')));assert(a.$('btnItemBuy').classList.contains('disabled'));
+  a.run('updateItemSummary()');assert.equal(motions.length,2,'background summary update must not replay');assert(motions.every(m=>!m.cancelled),'same-selection refresh must not cancel motion');
+  chip(3).click();assert.equal(motions.length,2,'switching variant must not replay');assert(motions.every(m=>m.cancelled),'previous motion cancelled');
+  a.$('itemConsent').checked=true;a.$('itemConsent').dispatchEvent(new a.w.Event('change'));assert(!a.$('btnItemBuy').classList.contains('disabled'),'original CTA enabled after terms (not clicked)');a.run('state.itemVariantSelected=null;updateItemSummary()');assert(a.visible(a.$('itemVariantHint')));assert(a.$('btnItemBuy').classList.contains('disabled'));assert.equal(motions.length,2,'summary render alone must not animate');
   a.$('btnBack').click();await until(()=>a.view()==='catalog','back from variant');
-  product('fixture-robux').click();await until(()=>a.$('itemVariantHint').textContent.includes('Выберите номинал'),'variant selection reset');assert(!a.$('itemConsent').checked);
+  product('fixture-robux').click();await until(()=>a.$('itemVariantHint').textContent.includes('Выберите номинал'),'variant selection reset');assert(!a.$('itemConsent').checked);assert.equal(motions.length,2);
+  chip(0).click();
+  assert.equal(motions.length,4,'first click after reopening animates');assert.match(a.$('itemUnitPrice').textContent,/50 Robux/);
+  a.$('btnBack').click();await until(()=>a.view()==='catalog','back after selecting');
+  product('fixture-robux').click();await until(()=>a.$('itemVariantHint').textContent.includes('Выберите номинал'),'reduced motion fixture');
+  reduced=true;chip(0).click();assert.match(a.$('itemUnitPrice').textContent,/50 Robux/);
+  assert.equal(motions.length,4,'prefers-reduced-motion suppresses motion');assert(motions.every(m=>m.cancelled));
   a.$('btnBack').click();await until(()=>a.view()==='catalog','back to fixed fixture');
   product('fixture-product').click();assert(!a.visible(a.$('itemVariantHint')));assert(a.visible(a.$('itemUnitPriceRow'))&&a.visible(a.$('itemTotalRow')));assert.match(a.$('itemTotalVal').textContent,/7/);
   a.$('btnBack').click();await until(()=>a.view()==='catalog','back to sold fixture');product('fixture-sold').click();
   await until(()=>a.$('itemVariants').style.visibility!=='hidden','all nominal stock zero ready');assert(!a.visible(a.$('itemVariantHint')));assert(a.visible(a.$('itemUnitPriceRow'))&&a.visible(a.$('itemTotalRow')));assert(a.$('btnItemBuy').classList.contains('disabled'));
+  assert.equal(motions.length,4,'fixed/sold-out products never animate');
   assert.equal(a.calls.filter(c=>c.name==='create-order').length,0);
  }finally{await a.close();}
 }

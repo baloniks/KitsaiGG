@@ -73,7 +73,7 @@ function renderItemChips(item){
     else {
       emphasizeItemPriceDigits(chip);
       saveStockSub(stockSubKey(item.id, i), false);
-      chip.addEventListener('click', () => selectItemVariant(i, chip));
+      chip.addEventListener('click', () => selectItemVariant(i, chip, true));
     }
     grid.appendChild(chip);
   });
@@ -93,6 +93,7 @@ function openItemDetail(item){
 // открытии карточки, так и при восстановлении предыдущей карточки кнопкой
 // "назад" (см. goBack), чтобы не терять данные исходного товара.
 function renderItemDetail(item){
+  cancelItemNominalMotion();
   state.currentListItem = item;
   state.itemQty = 1;
   state.itemVariantSelected = null; state.itemVarGroup = null;
@@ -165,7 +166,41 @@ function renderItemDetail(item){
   updateItemSummary();
 }
 
-function selectItemVariant(i, el){
+// Presentation only: a first manual choice replaces the prompt with
+// the now-synchronous summary. Keep no CSS class on the reused order bar.
+let itemNominalMotion = [];
+let itemNominalMotionSelection = null;
+function cancelItemNominalMotion(){
+  itemNominalMotion.forEach(a => a.cancel());
+  itemNominalMotion = [];
+  itemNominalMotionSelection = null;
+}
+function itemNominalPromptVisible(el){
+  const hint = document.getElementById('itemVariantHint');
+  const grid = document.getElementById('itemVariants');
+  return state.itemVariantSelected == null && !!hint.textContent &&
+    hint.style.display !== 'none' && grid.style.visibility !== 'hidden' &&
+    grid.style.display !== 'none' && el.style.display !== 'none' &&
+    !el.classList.contains('disabled') &&
+    !!el.closest('.view.active[data-view="item-detail"]') && !document.hidden &&
+    !document.querySelector('.auth-overlay.show,.sub-overlay.show,.ns-wrap.show,.nb-wrap.show');
+}
+function playItemNominalMotion(){
+  if(!window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for(const id of ['itemUnitPriceRow','itemTotalRow']){
+    const row = document.getElementById(id);
+    if(row.style.display === 'none' || typeof row.animate !== 'function') continue;
+    try{
+      itemNominalMotion.push(row.animate([
+        {opacity:.65, transform:'translateY(3px)'},
+        {opacity:1, transform:'translateY(0)'}
+      ], {duration:180, easing:'ease-out'}));
+    }catch(e){} // Older WebViews simply display the finished summary.
+  }
+  if(itemNominalMotion.length) itemNominalMotionSelection = {item:state.currentListItem, variant:state.itemVariantSelected};
+}
+function selectItemVariant(i, el, manual = false){
+  const appear = manual && itemNominalPromptVisible(el);
   document.querySelectorAll('#itemVariants .chip').forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
   state.itemVariantSelected = i;
@@ -177,6 +212,7 @@ function selectItemVariant(i, el){
   // блок согласия должен раскрываться и здесь, а не только при вводе текста.
   revealConsent('item');
   updateItemSummary();
+  if(appear) playItemNominalMotion();
 }
 
 function changeItemQty(d){
@@ -206,6 +242,10 @@ function updateItemVariantHint(item){
 }
 
 function updateItemSummary(){
+  // Supplier/rate refresh for the same selection must not interrupt the
+  // first 180ms. Cancel only if the animated choice has actually changed.
+  if(itemNominalMotionSelection && (itemNominalMotionSelection.item !== state.currentListItem ||
+    itemNominalMotionSelection.variant !== state.itemVariantSelected)) cancelItemNominalMotion();
   kgTime('item');
   const item = state.currentListItem;
   const max = (item?.maxQty != null && item.maxQty > 1) ? item.maxQty : 1;
