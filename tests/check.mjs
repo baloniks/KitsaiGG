@@ -17,7 +17,17 @@ for(const path of styles){
   const css=read(path).replace(/\/\*[\s\S]*?\*\//g,'');
   assert.equal(css.split('{').length,css.split('}').length,path);
 }
+// Previous branding stays available for rollback without loading it on the site.
+const legacyBrand=new Set(['logo.png','favicon.png','apple-touch-icon.png']);
+for(const [name,size] of [['logo',160],['favicon',128],['apple-touch-icon',180]]){
+  const path='assets/fox-'+name+'.png';
+  assert.ok(html.includes('./'+path),path);
+  const png=readFileSync(new URL('../'+path,import.meta.url));
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a',path);
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[size,size],path);
+}
 for(const file of readdirSync(new URL('../assets/',import.meta.url))){
+  if(legacyBrand.has(file))continue;
   assert.ok((html+styles.map(read).join('')).includes('assets/'+file),file);
 }
 const noop=()=>{};
