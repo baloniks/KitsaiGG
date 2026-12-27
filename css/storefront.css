@@ -312,15 +312,17 @@ html.web #main .kgDetail.active .kgSide .dh-row{display:flex;flex-wrap:wrap}
 
 #linkMyTickets .pf-ic svg{width:22px;height:22px;stroke-width:1.75}#linkMyTickets .pf-ic{color:#9cbfff;background:#27395c}
 
-@keyframes a9Cover{from{opacity:0;transform:translateX(6%)}to{opacity:.32;transform:none}}
-@keyframes a9Art{0%{opacity:.35;clip-path:inset(0 70% 0 0 round 16px)}100%{opacity:1;clip-path:inset(0 round 0)}}
+@keyframes offerCover{from{opacity:0;transform:scale(.96)}}
+@keyframes offerArt{from{opacity:.4;transform:scale(.92)}}
+@keyframes offerEnter{from{opacity:.45;transform:translateY(8px)}}
 @keyframes a9Gold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes a9Pulse{0%{transform:scale(.78)}42%{transform:scale(1.32) rotate(-9deg)}75%{transform:scale(.95)}100%{transform:scale(1)}}
 @keyframes a9Ring{from{opacity:.9;transform:scale(.48)}to{opacity:0;transform:scale(1.2)}}
 #tabbar .a9Glide{display:none}
 @media(prefers-reduced-motion:no-preference){
- #subHeader.kgPage:before{animation:a9Cover .46s cubic-bezier(.18,.75,.2,1) both}
- #subHeader .kgHero>:is(img,svg){animation:a9Art .34s cubic-bezier(.2,.8,.25,1)}
+ #subHeader.kgPage:before{animation:offerCover .32s cubic-bezier(.2,.75,.25,1)}
+ #subHeader.kgPage .kgHero>:is(img,svg,.tile){animation:offerArt .3s cubic-bezier(.2,.75,.25,1)}
+ #subHeader.kgPage .kgHero>div:not(.tile),#main .kgDetail.active{animation:offerEnter .28s cubic-bezier(.2,.75,.25,1)}
  .view.active[data-view=profile] #kgProgress:not([hidden]) .kgTrack i{transform-origin:left;animation:a9Gold .72s cubic-bezier(.17,.72,.25,1) both}
  .homeLike.a9Liked svg{animation:a9Pulse .39s ease-out}
  .homeLike.a9Liked:after{content:"";position:absolute;inset:0;pointer-events:none;border:2px solid #fa83a4;border-radius:50%;animation:a9Ring .42s ease-out both}
