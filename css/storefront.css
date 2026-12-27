@@ -141,13 +141,23 @@
 @media(min-width:860px){
  html.web #catalogList{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px}
  html.web #catalogList .prod-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #283144}
- html.web #catalogList .prod-row :is(.tile,.glyph){width:54px;height:54px;flex:none;border-radius:14px;box-shadow:none}
+ html.web #catalogList .prod-row :is(.tile,.glyph){width:76px;height:76px;flex:none;border-radius:16px;box-shadow:none}
  html.web #catalogList .prod-row .info{flex:1}
  html.web #catalogList .prod-row .price{font-size:14px;flex:none}
 }
 @media(min-width:860px) and (max-width:1120px){
  html.web #catalogList .prod-row{gap:8px}
- html.web #catalogList .prod-row :is(.tile,.glyph){width:42px;height:42px}
+ html.web #catalogList .prod-row .info h4{overflow-wrap:anywhere;-webkit-line-clamp:3}
+}
+@media(max-width:859px){
+ #catalogList .prod-row :is(.glyph,.tile){width:64px;height:64px;border-radius:14px}
+}
+@media(max-width:389px){
+ #catalogList .prod-row{gap:7px;padding-inline:9px}
+ #catalogList .prod-row .info h4{-webkit-line-clamp:3}
+}
+@media(max-width:359px){
+ #catalogList .prod-row :is(.glyph,.tile){width:52px;height:52px;border-radius:12px}
 }
 #kgShelf .kgTabs button:focus-visible,.homeLike:focus-visible,[data-home-saved]:focus-visible{outline:2px solid #92bbff;outline-offset:2px}
 
