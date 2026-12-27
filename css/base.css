@@ -63,14 +63,8 @@
   }
   .brand{display:flex; align-items:center; gap:12px; min-width:0;}
   .brand > div:last-child{min-width:0;}
-  .brand-mark{
-    width:44px; height:44px; flex-shrink:0; border-radius:12px;
-    background:#05060a;
-    display:flex; align-items:center; justify-content:center;
-    overflow:hidden;
-    box-shadow:0 4px 16px rgba(24,68,192,.45), 0 0 0 1px rgba(255,255,255,.08) inset;
-  }
-  .brand-mark img{width:100%; height:100%; object-fit:contain;}
+  .brand-mark{width:44px; height:44px; flex-shrink:0;}
+  .brand-mark img{display:block; width:100%; height:100%; object-fit:contain; transform:scale(1.2);}
   .brand-text{
     font-family:var(--font-display); font-weight:700; font-size:18px; line-height:20px;
     letter-spacing:-.01em; color:var(--text);
