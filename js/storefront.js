@@ -156,7 +156,16 @@ function kgProgress(){
  if(!l)return;
  const paid=Number(l.spent),next=paid<50?50:paid<150?150:0;
  const percent=paid<50?paid:Math.min(100,50+(paid-50)/2);
- box.innerHTML='<div><b>'+String(l.rate).replace('.',',')+'% кешбэка</b><span>Покупки на '+rub(paid)+'</span></div><div class="kgTrack"><i style="width:'+percent+'%"></i></div><div><span>1% · 0 $</span><span>1,5% · 50 $</span><span>2% · 150 $</span></div><p>'+(next?'До '+(next===50?'1,5':'2')+'% осталось '+rub(Math.ceil((next-paid)*100-1e-7)/100):'У вас максимальный кешбэк')+'</p><details><summary>Как начисляются KCoin</summary>Уровень зависит от выполненных покупок за всё время без возвратов и части, оплаченной KCoin. Новая ставка действует со следующей покупки. Кешбэк начисляется за полные доллары и округляется до 0,01 KC.</details>';
+ // Keep the animated element mounted when orders refresh while the profile is open.
+ if(!box.querySelector('.kgTrack')){
+   box.innerHTML='<div><b></b><span></span></div><div class="kgTrack"><i></i></div>'+
+     '<div><span>1% · 0 $</span><span>1,5% · 50 $</span><span>2% · 150 $</span></div><p></p>'+
+     '<details><summary>Как начисляются KCoin</summary>Уровень зависит от выполненных покупок за всё время без возвратов и части, оплаченной KCoin. Новая ставка действует со следующей покупки. Кешбэк начисляется за полные доллары и округляется до 0,01 KC.</details>';
+ }
+ box.querySelector('b').textContent=String(l.rate).replace('.',',')+'% кешбэка';
+ box.querySelector('b + span').textContent='Покупки на '+rub(paid);
+ box.querySelector('.kgTrack i').style.width=percent+'%';
+ box.querySelector('p').textContent=next?'До '+(next===50?'1,5':'2')+'% осталось '+rub(Math.ceil((next-paid)*100-1e-7)/100):'У вас максимальный кешбэк';
 }
 function kgEta(id){
  return Number(kg.stats.get(id)?.minutes)||Number(kg.rows.get(id)?.processing_minutes)||ORDER_ETA_DEFAULT_MIN;
