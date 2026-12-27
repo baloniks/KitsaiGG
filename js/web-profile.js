@@ -111,6 +111,7 @@ async function initWebAuth(){
 
   if(!session){
     chip.textContent = 'Войти';
+    document.getElementById('btnHeaderBalance')?.before(chip);
     chip.onclick = () => authUI.open('authStepMain');
     setWebProfileAuth('guest');
     const guestLogin = document.getElementById('guestLoginBtn');
@@ -135,6 +136,8 @@ async function initWebAuth(){
   const accLabel = loginName ? (loginName + ' · ' + label) : label;
 
   chip.textContent = 'Аккаунт';
+  const profileHead=document.getElementById('profileHead');
+  if(profileHead && chip.parentNode!==profileHead) profileHead.insertBefore(chip,document.getElementById('profileLogout'));
   chip.onclick = () => { document.getElementById('authAccLabel').textContent = accLabel; authUI.open('authStepAcc'); };
 
   // Профиль

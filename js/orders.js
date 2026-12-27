@@ -349,9 +349,19 @@ function renderOrders(filter='all'){
     const key=checkoutKey();
     if(!ordersRecoveryOwner || key!=='kg:checkout:'+ordersRecoveryOwner)recovery.hidden=true;
   }
-  const recovering=recovery && !recovery.hidden;
   const confirmedEmpty=ordersAccess==='ready' && state.ordersLoaded && !state.orders.length && !state.ordersLoading;
-  if(filterRow)filterRow.style.display=!recovering && (ordersAccess==='guest'||confirmedEmpty)?'none':'';
+  if(filterRow){
+    const available=new Set(state.orders.map(orderTab));
+    const pills=Array.from(document.querySelectorAll('#ordersFilterRow .filter-pill'));
+    if(filter!=='all' && (!available.has(filter)||!pills.some(p=>p.dataset.f===filter))) filter='all';
+    state.currentOrdersFilter=filter;
+    for(const pill of pills){
+      const key=pill.dataset.f;
+      pill.style.display=key==='all'||available.has(key)?'':'none';
+      pill.classList.toggle('active',key===filter);
+    }
+    filterRow.style.display=ordersAccess==='guest'||!state.orders.length?'none':'';
+  }
   function accessState(kind,title,description,login=false,retry=false,catalog=false){
     const actions=(login?'<button type="button" class="btn-primary" id="ordersGuestLogin">Войти</button>':'')+
       (retry?'<button type="button" class="btn-secondary" id="ordersRetry">Повторить</button>':'')+

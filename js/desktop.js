@@ -12,12 +12,18 @@
     const wide = window.matchMedia('(min-width:860px)');
     const home = tabbar.parentNode;
     const next = tabbar.nextSibling;
-    function placeTabs(){
+    function placeTabs(event){
       const focused = document.activeElement;
       const keepFocus = tabbar.contains(focused);
       if(wide.matches) top.insertBefore(tabbar, right);
       else if(tabbar.parentNode !== home) home.insertBefore(tabbar, next);
       if(keepFocus) focused.focus({preventScroll:true});
+      if(event && typeof renderCatalogView==='function' && CATALOG_SECTIONS.length){
+        if(!wide.matches && state.catalogSection==='topup' && state.catalogCategory==='all' && !catalogHasQuery()){
+          state.catalogSection=null;
+        }
+        renderCatalogView();
+      }
     }
     placeTabs();
     if(wide.addEventListener) wide.addEventListener('change', placeTabs);

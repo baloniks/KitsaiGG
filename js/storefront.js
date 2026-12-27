@@ -44,6 +44,71 @@ function kgDiscount(e){
  const offers=catalogOfferMap(id)||{};
  return Math.max(0,...(cfg.variants||cfg.plans||[]).map((v,i)=>offers[i]?.length||isOutOfStock(cfg.stockInfo,i)?0:pct(v.old_price,variantPrice(v))));
 }
+// Главная А. В хранилище остаются только публичные идентификаторы товаров.
+const homeHeart='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5Z"/></svg>';
+const homeLikesKey='kitsai.home.likes.v1';
+function homeReadLikes(){
+  try{
+    const ids=JSON.parse(localStorage.getItem(homeLikesKey));
+    if(Array.isArray(ids))return new Set(ids.filter(id=>typeof id==='string'));
+  }catch{}
+  return new Set();
+}
+let homeLikes=homeReadLikes();
+function homeCover(e){
+  return tileInner(e.glyph,e.imageUrl);
+}
+function homeCard(e,active){
+  const id=kgId(e), encoded=escapeHtml(id), href=catalogWebRouting()?catalogLink('product',id):'';
+  const stars=kgRating(id), pct=kgDiscount(e);
+  const tag=active==='Акции'?(catalogItemSale(e)?'−':'до −')+pct+'%':'';
+  return '<div class="homeCard">'+(href?'<a class="kgTile" href="'+escapeHtml(href)+'">':'<button type="button" class="kgTile">')+
+    '<span class="homePic">'+homeCover(e)+'</span>'+(tag?'<em>'+escapeHtml(tag)+'</em>':'')+
+    '<b>'+escapeHtml(e.title)+'</b><span class="homePrice">'+escapeHtml(catalogEntryOut(e)?'Нет в наличии':catalogItemPriceLabel(e))+'</span>'+
+    (stars?'<small>'+escapeHtml(stars.split(' ·')[0])+'</small>':'')+(href?'</a>':'</button>')+
+    '<button type="button" class="homeLike" data-like="'+encoded+'" aria-label="Избранное · '+escapeHtml(e.title)+'" aria-pressed="'+homeLikes.has(id)+'">'+homeHeart+'</button></div>';
+}
+function homeLikeToggle(btn){
+  const id=btn.dataset.like;
+  if(homeLikes.has(id))homeLikes.delete(id);else homeLikes.add(id);
+  try{localStorage.setItem(homeLikesKey,JSON.stringify([...homeLikes]))}catch{showToast('Избранное доступно до закрытия магазина')}
+  document.querySelectorAll('[data-like]').forEach(b=>b.setAttribute('aria-pressed',String(homeLikes.has(b.dataset.like))));
+  if(btn.closest('#homeSaved'))homeRenderSaved();
+}
+function homeBindCards(container,items){
+  container.querySelectorAll('.homeLike').forEach(b=>b.onclick=()=>homeLikeToggle(b));
+  container.querySelectorAll('.kgTile').forEach((b,i)=>b.onclick=e=>catalogEntryClick(e,b.getAttribute('href'),()=>{
+    if(kgBy('homeSaved').open)kgBy('homeSaved').close();
+    openCatalogItem(items[i]);
+  }));
+}
+function homeRenderSaved(){
+  const body=kgBy('homeSavedItems');
+  const items=CATALOG_ITEMS.filter(e=>homeLikes.has(kgId(e))&&!LINKED_PRODUCT_IDS.has(kgId(e)));
+  body.innerHTML=items.length?items.map(e=>homeCard(e,'')).join(''):'<p>Нажми на сердечко на обложке, чтобы сохранить игру на этом устройстве.</p>';
+  homeBindCards(body,items);
+}
+function homeOpenSaved(){
+  homeRenderSaved();
+  kgBy('homeSaved').showModal();
+}
+function homeAll(){
+  selectCatalogSection('topup');
+  if(matchMedia('(min-width:860px)').matches&&document.documentElement.classList.contains('web'))
+    kgBy('categoryRow').scrollIntoView({block:'start'});
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const dialog=kgBy('homeSaved');
+  kgBy('homeSavedClose').onclick=()=>dialog.close();
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+  document.querySelectorAll('[data-home-saved]').forEach(b=>{b.innerHTML=homeHeart+b.innerHTML;b.onclick=homeOpenSaved});
+});
+window.addEventListener('storage',e=>{
+  if(e.key!==homeLikesKey)return;
+  homeLikes=homeReadLikes();
+  document.querySelectorAll('[data-like]').forEach(b=>b.setAttribute('aria-pressed',String(homeLikes.has(b.dataset.like))));
+  if(kgBy('homeSaved').open)homeRenderSaved();
+});
 function kgShelf(){
  const box=kgBy('kgShelf');
  const web=document.documentElement.classList.contains('web')&&matchMedia('(min-width:860px)').matches;
@@ -71,17 +136,19 @@ function kgShelf(){
  const [active,items]=groups.find(x=>x[0]===kg.tab)||groups[0];
  box.hidden=false;
  const shown=items.slice(0,10);
- const markup='<div class="kgTabs">'+groups.map(([title])=>'<button type="button" aria-pressed="'+(title===active)+'">'+title+'</button>').join('')+'</div><div class="kgStrip">'+shown.map((e,i)=>{
-  const pct=kgDiscount(e), stars=kgRating(kgId(e));
-  const tag=active==='Акции'?(catalogItemSale(e)?'−':'до −')+pct+'%':active==='Популярное'?'№ '+(i+1):'';
-  const href=catalogWebRouting()?catalogLink('product',kgId(e)):'';
-  return (href?'<a class="kgTile" href="'+escapeHtml(href)+'">':'<button class="kgTile" type="button">')+tileHtml(e.glyph,e.imageUrl,['blue','green','gold'][i%3],40)+(tag?'<em>'+tag+'</em>':'')+'<b>'+escapeHtml(e.title)+'</b><span>'+escapeHtml(catalogItemPriceLabel(e))+'</span>'+(stars?'<small>'+stars.split(' ·')[0]+'</small>':'')+(href?'</a>':'</button>');
- }).join('')+'</div>';
+ const tabs=groups.map(([title])=>'<button type="button" data-group="'+title+'" aria-pressed="'+(title===active)+'">'+(title==='Вы покупали ранее'?'Недавние':title)+'</button>').join('');
+ const markup='<div class="kgTabs">'+tabs+'<button type="button" id="homeAll">Все игры ›</button></div>'+
+   '<div class="kgStrip">'+shown.map(e=>homeCard(e,active)).join('')+'</div>';
  const sig=JSON.stringify(shown.map(kgId))+markup;
  if(sig===kg.sig)return;
  kg.sig=sig;box.innerHTML=markup;
- box.querySelectorAll('.kgTabs button').forEach(b=>b.onclick=()=>{kg.tab=b.textContent;kgShelf()});
- box.querySelectorAll('.kgTile').forEach((b,i)=>b.onclick=e=>catalogEntryClick(e,b.getAttribute('href'),()=>openCatalogItem(shown[i])));
+ box.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{
+   kg.tab=b.dataset.group;
+   kgShelf();
+   box.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ });
+ kgBy('homeAll').onclick=homeAll;
+ homeBindCards(box,shown);
 }
 function kgProgress(){
  const box=kgBy('kgProgress'), l=kg.loyalty;

@@ -57,10 +57,11 @@ function renderCatalogView(){
     CATALOG_SECTIONS.forEach(sec => {
       const card = document.createElement('button');
       card.type = 'button';
+      card.dataset.section=sec.id;
       card.className = 'hub-card tone-' + toneOf(catTone(sec.accent));
       const n = sectionCount(sec.id);
       card.innerHTML = tileHtml(sec.glyph, sec.imageUrl, catTone(sec.accent), 62) +
-        `<div class="hub-txt"><h3>${escapeHtml(sec.title)}</h3>${sec.sub ? `<p>${escapeHtml(sec.sub)}</p>` : ''}</div>` +
+        `<div class="hub-txt"><h3>${escapeHtml(sec.id==="topup"&&sec.title==="Пополнение сервисов"?"Пополнения":sec.title)}</h3>${sec.sub ? `<p>${escapeHtml(sec.sub)}</p>` : ''}</div>` +
         `<div class="hub-meta">${n > 0 ? `<span class="hub-count">${n}</span>` : ''}<span class="hub-go">›</span></div>`;
       card.addEventListener('click', () => selectCatalogSection(sec.id));
       hub.appendChild(card);
@@ -97,7 +98,7 @@ function renderWebSectionTabs(){
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     if(sec.sub) b.title = sec.sub;
     const n = sectionCount(sec.id);
-    b.innerHTML = `<span class="wst-ic">${tileInner(sec.glyph, sec.imageUrl)}</span><span class="wst-t">${escapeHtml(sec.title)}</span>${n > 0 ? `<span class="wst-n">${n}</span>` : ''}`;
+    b.innerHTML = `<span class="wst-ic">${tileInner(sec.glyph, sec.imageUrl)}</span><span class="wst-t">${escapeHtml(sec.id==="topup"&&sec.title==="Пополнение сервисов"?"Пополнения":sec.title)}</span>${n > 0 ? `<span class="wst-n">${n}</span>` : ''}`;
     b.addEventListener('click', () => {
       if(catalogHasQuery()){
         // выбор раздела во время поиска сбрасывает поиск
@@ -340,7 +341,7 @@ function renderCatalogList(){
       const out = catalogEntryOut(entry);
       if(out) row.classList.add('out');
       row.innerHTML = `
-        <div class="glyph">${glyphHtml(entry.glyph, entry.imageUrl)}</div>
+        <div class="glyph">${tileInner(entry.glyph,entry.imageUrl)}</div>
         <div class="info">${tag}<h4>${escapeHtml(entry.title)}</h4><span>${escapeHtml(entry.sub)}</span><small class="kgRating">${kgRating(kgId(entry))}</small></div>
         ${out ? '<div class="price txt">Нет в наличии</div>'
               : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`}`;

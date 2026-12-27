@@ -57,7 +57,7 @@ function renderReviewBanner(){
   kgBy('reviewBannerTitle').textContent = order.title;
   rvPrompt(kgBy('reviewBannerStars'),order);
   banner.dataset.orderId = String(order.id);
-  banner.style.display = 'block';
+  banner.style.display = 'flex';
 }
 
 // Закрытие баннера (крестик).
