@@ -113,6 +113,12 @@ async function initWebAuth(){
     chip.textContent = 'Войти';
     document.getElementById('btnHeaderBalance')?.before(chip);
     chip.onclick = () => authUI.open('authStepMain');
+    const back = new URL(location.href);
+    if(back.searchParams.get('recover')==='1'){
+      back.searchParams.delete('recover');
+      history.replaceState(history.state,'',back.pathname+back.search);
+      authUI.open('authStepPw'); document.getElementById('authForgotBtn').click();
+    }
     setWebProfileAuth('guest');
     const guestLogin = document.getElementById('guestLoginBtn');
     if(guestLogin) guestLogin.onclick = () => authUI.open('authStepMain');

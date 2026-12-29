@@ -1094,7 +1094,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=7c8b006161a7bc9a"></script>
+<script defer src="./bundles/shop.min.js?v=781d34cfe465b770"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">
@@ -1140,6 +1140,21 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <button class="auth-btn ghost" id="authPwBackBtn" type="button" style="margin-top:8px;">Назад</button>
       <div class="auth-err" id="authErrPw"></div>
       <p class="auth-legal">Продолжая, вы принимаете <a role="link" tabindex="0" data-legal="terms">оферту</a> и <a role="link" tabindex="0" data-legal="privacy">политику конфиденциальности</a></p>
+    </div>
+
+    <div class="auth-step" id="authStepRecovery">
+      <h2 id="kgTitle">Восстановление пароля</h2>
+      <p class="auth-sub" id="kgHint">Укажи почту, привязанную к аккаунту KitsaiGG.</p>
+      <input id="kgMail" class="auth-input" type="email" autocomplete="email" maxlength="254" placeholder="Электронная почта" aria-label="Электронная почта">
+      <div id="kgFields" hidden>
+        <input id="kgOtp" class="auth-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Код из 8 цифр" aria-label="Код из 8 цифр">
+        <input id="kgPass" class="auth-input" type="password" autocomplete="new-password" placeholder="Новый пароль от 8 символов" aria-label="Новый пароль">
+        <input id="kgConfirm" class="auth-input" type="password" autocomplete="new-password" placeholder="Повтори пароль" aria-label="Повтори пароль">
+      </div>
+      <div class="auth-err" id="kgError" role="alert"></div>
+      <button id="kgSave" class="auth-btn" type="button">Получить код</button>
+      <div id="kgRetry" hidden><button id="kgResend" class="auth-btn ghost" type="button" style="margin-top:8px">Отправить ещё раз</button></div>
+      <button id="kgBack" class="auth-btn ghost" type="button" style="margin-top:8px">Назад</button>
     </div>
 
     <!-- Новый пароль (после подтверждения кода с почты — для забытого пароля) -->
