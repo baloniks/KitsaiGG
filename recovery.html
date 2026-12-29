@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src https://laseqzvdjbofjgdpsmai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Восстановление доступа · KitsaiGG</title>
+<link rel="stylesheet" href="./recovery.css">
+<script defer src="./recovery.js?v=kg1"></script>
+</head>
+<body><main>
+<header><img src="./assets/fox-logo.png" alt="" width="72" height="72"><div>Kitsai<span>GG</span><small>Цифровой магазин</small></div></header>
+<section>
+<div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+<form id="form" method="post">
+<h1 tabindex="-1">Восстановление доступа</h1><p id="hint"></p>
+<div id="address" hidden><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com"></div>
+<div id="secret" hidden><label for="pw">Новый пароль</label><input id="pw" type="password" autocomplete="new-password" minlength="8" maxlength="72">
+<label for="repeat">Повтори пароль</label><input id="repeat" type="password" autocomplete="new-password" maxlength="72">
+<label class="reveal"><input type="checkbox" id="reveal">Показать пароль</label></div>
+<p role="alert" id="error"></p><button id="next" type="submit" hidden></button>
+</form>
+<a class="link" id="back" href="./?login=1">Вернуться ко входу</a>
+<noscript>Чтобы восстановить доступ, включи JavaScript.</noscript>
+</section>
+</main></body></html>
