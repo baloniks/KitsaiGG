@@ -1,5 +1,8 @@
 /* ---------------- CORE ROUTING (VIEW MANAGEMENT) ---------------- */
 function showView(name, {sub=false, title=''} = {}){
+  if(name!=='admin-data' && document.getElementById('admData')?.classList.contains('active'))profitPanel.discard();
+  if(name!=='admin-profit' && document.getElementById('pfView')?.classList.contains('active')) profitPanel.clear();
+  if(name!=='admin-panel' && document.querySelector('.view.active[data-view="admin-panel"]')) profitPanel.leaveHome(name);
   catalogRouteBefore(name);
   closeStockSheet();
   const views = document.querySelectorAll('.view');
@@ -7,7 +10,9 @@ function showView(name, {sub=false, title=''} = {}){
 
   const targetView = document.querySelector(`.view[data-view="${name}"]`);
   if (targetView) {
+    profitPanel.desktop(name);
     targetView.classList.add('active');
+    if(name==='admin-panel')profitPanel.home();
   }
 
   document.getElementById('mainHeader').style.display = sub ? 'none' : 'flex';
@@ -104,6 +109,7 @@ function viewTitle(v){
     'order-detail': 'Чек заказа',
     'tickets': 'Мои тикеты',
     'ticket-detail': 'Тикет',
+    'admin-profit': 'Заказы и прибыль',
     'admin-panel': 'Админ-панель',
     'admin-stats': 'Статистика и заработок',
     'admin-tickets': 'Тикеты клиентов',

@@ -49,7 +49,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=7ee2850a8c29f633">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=007ee7cea1309a2d">
 </head>
 <body>
 <div class="phone">
@@ -213,6 +213,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <input class="inv-field" id="invDays" type="text" inputmode="numeric" placeholder="Пусто — без срока">
       <div class="inv-result" id="invResult" style="display:none;"></div>
       <button class="btn-primary" id="invCreateBtn">Выставить счёт</button>
+      <button class="btn-ghost" id="admBills" hidden>История счетов</button>
       <button class="btn-secondary" id="invAdminBackBtn">Назад</button>
     </section>
 
@@ -627,14 +628,40 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     </section>
     <!-- ===================== ADMIN PANEL (хаб админ-инструментов) ===================== -->
     <section class="view" data-view="admin-panel">
+      <div id="pfHero" hidden>
+        <div class="pfTop">Сводка<div class="pfPeriod" role="group" aria-label="Период сводки"><button type="button" data-days="1">24 часа</button><button type="button" data-days="7">7 дней</button><button type="button" data-days="30">30 дней</button></div></div>
+        <div id="pfOverview" aria-live="polite"></div>
+      </div>
       <div class="section-label">Управление</div>
-      <div class="list-link" id="linkInvoiceAdmin"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Выставить счёт</div><div class="r">›</div></div>
-      <div class="list-link" id="linkTicketsAdmin"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span>Тикеты клиентов</div><div class="r"><span class="notif-badge" id="admTkBadge" hidden></span>›</div></div>
-      <div class="list-link" id="linkAdminStats"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>Статистика и заработок</div><div class="r">›</div></div>
+      <div class="pfMenu">
+      <div class="list-link" role="button" tabindex="0" id="linkAdminStats"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>Статистика</div><div class="r">›</div></div>
+      <button type="button" class="list-link" hidden id="pfOpen"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l9 5v4"/></svg></span>Заказы и прибыль</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="users"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 4a4 4 0 0 1 0 7m1 4q5 0 5 6"/></svg></span>Пользователи</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="pay"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14q3 0 3 3v9q0 3-3 3H5q-3 0-3-3V8q0-3 3-3M2 10h20M6 15h4"/></svg></span>Платежи</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="goods"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l1 13H3zM8 10V6a4 4 0 0 1 8 0v4"/></svg></span>Товары</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="promo"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM9 15l6-6M9 9h.2M15 15h.2"/></svg></span>Промокоды</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="refs"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C2 9 6-3 12 9C18-3 22 9 12 9"/></svg></span>Рефералы</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="fraud"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM8 12l3 3 5-6"/></svg></span>Антифрод</span><span class="r">›</span></button>
+      <div class="list-link" role="button" tabindex="0" id="linkTicketsAdmin"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span>Тикеты клиентов</div><div class="r"><span class="notif-badge" id="admTkBadge" hidden></span>›</div></div>
+      <div class="list-link" role="button" tabindex="0" id="linkInvoiceAdmin"><div class="l"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Выставить счёт</div><div class="r">›</div></div>
+      <button type="button" class="list-link" hidden data-admtab="send"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l7-1 11-5v16l-11-5-7-1zM6 14l2 7h4l-2-7V8"/></svg></span>Рассылки</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="sys"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg></span>Система</span><span class="r">›</span></button>
+      <button type="button" class="list-link" hidden data-admtab="log"><span class="l"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2"/></svg></span>Журнал событий</span><span class="r">›</span></button>
+      </div>
       <button class="btn-ghost" id="admPanelBackBtn">Назад</button>
     </section>
     <!-- ===================== ADMIN STATS (статистика и заработок) ===================== -->
+    <section class="view" data-view="admin-data" id="admData"><div id="admBody"></div></section>
+    <section class="view" data-view="admin-profit" id="pfView">
+      <div class="pfBar"><select id="pfDays" aria-label="Период"><option value="1">24 часа</option><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="0">Всё время</option></select><label><input type="checkbox" id="pfTest">Только тесты</label><button id="pfReload">Обновить</button></div>
+      <div id="pfSum" aria-live="polite"></div>
+      <small>Из цены вычитаем списанные KCoin, закуп, кешбэк, начисленный реферальный бонус и указанные комиссии. Прогноз и отмены в итог не входят.</small>
+      <div id="pfRows" aria-live="polite"></div>
+      <div class="pfBar" id="pfPager" hidden><button id="pfPrev">Ранее</button><span id="pfPages"></span><button id="pfNext">Далее</button></div>
+      <button class="btn-ghost" id="pfBack">Назад</button>
+    </section>
     <section class="view" data-view="admin-stats">
+      <p class="section-label">Общая статистика включает тестовые заказы. Для расчёта прибыли открой «Заказы и прибыль» в Telegram.</p>
       <div class="as-seg" id="asSeg" role="tablist" aria-label="Период">
         <button type="button" class="as-pill active" data-p="day" role="tab" aria-selected="true">День</button>
         <button type="button" class="as-pill" data-p="week" role="tab" aria-selected="false">Неделя</button>
@@ -1094,7 +1121,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=781d34cfe465b770"></script>
+<script defer src="./bundles/shop.min.js?v=9a7c926098b452ff"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

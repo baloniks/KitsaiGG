@@ -155,7 +155,7 @@ function admRenderTicket(t, msgs, first){
   const f = document.getElementById('admTkFooter');
   if(t.status==='closed'){
     f.innerHTML = '<div class="tk-closed-note">Тикет закрыт. Писать в него нельзя, он удалится через 7 дней.</div>';
-  }else if(!document.getElementById('admReplyText')){
+  }else if(!profitPanel.can('reply')){f.textContent='Только чтение'}else if(!document.getElementById('admReplyText')){
     f.innerHTML =
       '<div class="tk-compose"><textarea id="admReplyText" rows="1" maxlength="2000" placeholder="Ответ клиенту…" aria-label="Ответ клиенту"></textarea>'
       +'<button class="tk-send" id="admSendBtn" aria-label="Отправить ответ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button></div>'

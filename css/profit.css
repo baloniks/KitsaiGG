@@ -1,0 +1,136 @@
+#pfView{max-width:740px;margin:auto}#pfOpen{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+#pfView .pfBar,#pfView .pfLine{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#pfView .pfBar{flex-wrap:wrap;margin:12px 0;font-size:14px}#pfView [hidden]{display:none!important}
+#pfView :is(button,select,input){font:inherit;color:inherit}#pfView button{cursor:pointer}
+#pfView .pfBar :is(button,select),#pfView form input{background:var(--surface-2);border:1px solid var(--border);padding:10px;border-radius:12px}
+#pfView input[type=checkbox]{accent-color:#477fff}#pfSum:not(:empty){display:grid;gap:6px;padding:19px;background:linear-gradient(125deg,#213665,#172238);border-radius:18px;margin-bottom:14px}
+#pfSum strong{font-size:29px;letter-spacing:-.6px}#pfView small{color:#adbcd6;display:block;font-size:13px;overflow-wrap:anywhere}
+#pfView .pfOrder{border-radius:16px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px;overflow-wrap:anywhere}
+#pfView summary{list-style:none;padding:15px;cursor:pointer}#pfView summary::-webkit-details-marker{display:none}
+#pfView .pfLine{font-size:14px;color:#bdc7dd;margin:6px 0}#pfView .pfLine b{color:#f5f6fa;text-align:right;flex-shrink:0;max-width:55%}
+#pfView summary .pfLine:first-child{font-weight:650;font-size:16px;color:#fff;margin-top:0}
+#pfView .pfGreen{color:#58dfb1!important}#pfView .pfRed{color:#ff8998!important}
+#pfView .pfBreakdown{padding:14px 15px;border-top:1px solid var(--border)}
+#pfView form label,#pfView form input,#pfView .pfBreakdown button{display:block;margin-top:10px;width:100%;box-sizing:border-box}#pfView form p{font-size:14px;color:#c1cce5}
+#pfView .pfBar button:disabled{opacity:.5}#pfRows{margin:12px 0}#pfView .pfBar label{display:flex;gap:6px;align-items:center;min-height:40px}
+
+#pfHero[hidden],#pfOpen[hidden]{display:none!important}
+#pfHero{padding:17px;border-radius:18px;border:1px solid #344a74;background:linear-gradient(125deg,#223355,#161e30);margin-bottom:22px;overflow:hidden}
+#pfHero .pfTop{display:flex;justify-content:space-between;align-items:center;gap:5px;font-weight:650;font-size:16px}
+#pfHero .pfPeriod{display:flex;gap:2px;background:#10182a;padding:3px;border-radius:11px}
+#pfHero button{border:0;background:transparent;color:#bdc9e3;font:inherit;cursor:pointer}
+#pfHero .pfPeriod button{font-size:13px;font-weight:500;border-radius:9px;padding:8px 11px}
+#pfHero [aria-pressed=true]{background:#295cd6;color:white}
+#pfOverview{margin-top:16px;font-size:14px}
+#pfOverview small{color:#bdc9df;font-size:12px;display:block;margin-top:6px}
+.pfTotals{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:12px}
+.pfTotals strong{display:block;font-size:clamp(17px,4.6vw,26px);letter-spacing:-.4px;overflow-wrap:anywhere;margin-top:4px}
+.pfTotals .pfGreen{color:#6deac2}.pfTotals .pfRed{color:#ff9cac}
+.pfTrend{position:relative;margin:12px 9px 0;height:80px}
+.pfTrend svg{height:100%;width:100%;overflow:visible}
+#pfHero .pfTrend button{position:absolute;top:0;bottom:0;width:5%;min-width:13px;padding:0;transform:translateX(-50%)}
+.pfTrend button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 1px #84aeff}
+.pfMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.pfMenu .list-link,.pfMenu #pfOpen{padding:15px;margin:0;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;cursor:pointer}
+.pfMenu .list-link .l{flex:1;min-width:0;flex-direction:column;align-items:flex-start;text-align:left;font-weight:600;font-size:15px;gap:10px;line-height:1.35}
+.pfMenu .list-link .r{display:flex;align-items:center;gap:3px;min-height:38px}
+.pfMenu .list-link .l .ic{width:38px;height:38px;color:#81aaff;background:#1a2742;border:1px solid #30456c;border-radius:12px}
+.pfMenu #pfOpen .l .ic{color:#68dfc1;background:#162e31;border-color:#27504e}
+.pfMenu #linkTicketsAdmin .ic{color:#b49bff;background:#29223e;border-color:#423360}
+.pfMenu .list-link:is(:hover,:focus-visible),.pfMenu #pfOpen:is(:hover,:focus-visible){border-color:#597ec7;background:#202a3e}
+@media(max-width:375px){#pfHero{padding:12px}#pfHero .pfPeriod button{font-size:12px;padding:7px}#pfOverview small{font-size:11px}.pfMenu{gap:8px}.pfMenu .list-link,.pfMenu #pfOpen{padding:11px}.pfMenu .list-link .l{font-size:14px}.pfTotals{grid-template-columns:repeat(2,minmax(0,1fr))}.pfTotals>div:last-child{grid-column:1/-1;display:flex;gap:6px;align-items:center}}
+@media(min-width:650px){html.web .pfMenu .list-link .l{flex-direction:row;align-items:center}.pfTrend{height:110px}}
+@media(prefers-reduced-motion:no-preference){#pfOverview>*,.pfMenu .list-link{animation:pfRise .22s ease-out}@keyframes pfRise{from{opacity:.2;transform:translateY(4px)}}}
+
+.pfMenu .list-link{position:relative}.pfMenu .list-link .r{position:absolute;top:12px;right:12px}.pfMenu .list-link .l{width:100%}.pfMenu .list-link .l .ic{flex-shrink:0}
+@media(min-width:650px){html.web .pfMenu .list-link .r{position:static}}
+
+
+#admData{max-width:720px;margin:auto;padding:6px 0 100px}
+#admBody,.admList,.admForm,#admConfirm:not(:empty){display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#admBody details,#admConfirm:not(:empty){padding:15px;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow-wrap:anywhere}
+#admBody summary{cursor:pointer;color:#accaff;line-height:1.45}
+#admBody small{display:block;color:#b4bdcf;line-height:1.5;margin-top:4px;font-size:13px}
+#admBody .pfLine{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px;margin-top:12px}
+#admBody .pfLine span{color:#a9b6d1}#admBody .pfLine b{text-align:right;white-space:pre-wrap}#admBody details button,.admForm{margin-top:14px}
+#admBody input,#admBody textarea{display:block;font:inherit;box-sizing:border-box;width:100%;min-width:0;padding:12px;border-radius:12px;color:inherit;background:#101521;border:1px solid #34435c}
+#admBody textarea{height:132px}#admBody label input,#admBody textarea{margin-top:8px}
+#admConfirm p{white-space:pre-wrap;overflow-wrap:anywhere}
+.admTabs,.admSearch{display:flex;gap:7px;flex-wrap:wrap}.admSearch{flex-wrap:nowrap}
+#admBody :is(.admTabs,.admSearch) button{width:auto;padding:11px;margin:0;font-size:14px}
+#admBody button[aria-pressed=true]{background:#2b519b;color:white}
+.pfMenu [data-admtab]{font:inherit;color:inherit;text-align:left}
+.pfMenu .list-link[hidden]{display:none!important}
+.pfMenu [data-admtab=log]{grid-column:1/-1}
+.pfMenu [data-admtab=log] .l{flex-direction:row;align-items:center}
+.pfMenu [data-admtab] .ic{display:grid;place-items:center}
+.pfMenu :is([data-admtab=promo],[data-admtab=fraud]) .l .ic{color:#ffb881;background:#392921;border-color:#62412d}
+.pfMenu :is([data-admtab=refs],[data-admtab=send]) .l .ic{color:#b89aff;background:#2d2546;border-color:#463569}
+.pfMenu :is([data-admtab=goods],[data-admtab=pay]) .l .ic{color:#69ddcf;background:#162e31;border-color:#27504e}
+@media(min-width:900px){html.web .pfMenu{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#deskRail,.deskRecent,.deskRecords{display:none}
+@media(min-width:860px){
+html.web #main.adminDesk{display:grid;grid-template-columns:224px minmax(0,1fr);gap:28px;align-items:start;margin-top:24px}
+html.web:has(#main.adminDesk) #subHeader{width:100%;max-width:var(--web-w);padding:24px 28px 0;box-sizing:border-box}
+html.web #main.adminDesk .view.active{margin:0;max-width:none;min-width:0;width:100%;box-sizing:border-box;border-radius:20px}
+html.web #main.adminDesk :is([data-view=admin-panel],#admData,#pfView).active{padding:0;background:none;border:none;box-shadow:none}
+html.web #main.adminDesk [data-view=admin-panel]>:is(.pfMenu,.section-label,#admPanelBackBtn){display:none}
+html.web #main.adminDesk #deskRail{display:grid;gap:3px;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;scrollbar-width:thin;padding:0 14px 12px 0;border-right:1px solid #ffffff14}
+#deskRail small{font:600 12px var(--font-body);color:#8896af;margin:15px 12px 4px}
+#deskRail small:first-child{margin-top:2px}
+#deskRail button{display:flex;align-items:center;gap:12px;text-align:left;color:#c8d0e1;background:transparent;padding:11px 12px;font:500 14px var(--font-body);border-radius:11px;border:none;cursor:pointer}
+#deskRail svg{width:19px;height:19px;flex:none;color:#899dbc}
+#deskRail button:hover{background:#1b2333}
+#deskRail button[aria-current]{background:#203866;color:#fff;box-shadow:inset 3px 0 #629bff}
+#deskRail button[aria-current] svg{color:#89b8ff}
+.adminDesk #pfHero{padding:22px 26px;background:linear-gradient(110deg,#192941,#151d2f);border-color:#304362;border-radius:20px}
+.adminDesk #pfHero .pfTop,.deskTitle h2{font:650 20px var(--font-body);letter-spacing:-.4px;margin:0}
+.adminDesk #pfOverview .pfTotals{grid-template-columns:1fr 1fr 1fr;margin-top:22px;gap:0}
+.adminDesk .pfTotals>div+div{border-left:1px solid #ffffff20;padding-left:24px}
+.adminDesk #pfOverview .pfTotals small{font-size:14px;margin:0}
+.adminDesk .pfTotals strong{font-size:clamp(24px,2.1vw,32px);font-variant-numeric:tabular-nums}
+.adminDesk .pfTrend{height:126px}
+.deskRecent{display:block}
+.deskTitle{display:flex;align-items:center;justify-content:space-between;margin:27px 0 12px}
+.adminDesk .deskMore{font:600 14px var(--font-body);color:#89b4ff;background:none;border:none;cursor:pointer;padding:9px 0}
+.adminDesk .deskMore:hover{color:white}
+.adminDesk table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;background:#151a24;overflow:hidden;border:1px solid #ffffff12;border-radius:17px;font-size:14px;font-variant-numeric:tabular-nums}
+.adminDesk :is(th,td){padding:14px;text-align:left;overflow-wrap:anywhere}
+.adminDesk th{background:#1b2230;font-weight:500;font-size:13px;color:#adbbd1}
+.adminDesk td{border-top:1px solid #ffffff0d}
+.adminDesk tr:hover td{background:#ffffff04}
+.deskRecent th:first-child{width:32%}
+.deskRecent :is(th,td):nth-child(n+3),.deskRecords :is(th,td):last-child{text-align:right}
+.deskRecent td small{display:block;margin-top:5px;color:#96a5bd;font-size:12px}
+.deskRecent .pfGreen{color:#6be3ba}.deskRecent .pfRed{color:#ff9298}
+.deskDone,.deskOther{display:inline-block;border-radius:7px;padding:5px 8px;font-size:12px;background:#25334a;color:#98bfff}
+.deskDone{color:#73e2b7;background:#17362f}
+.adminDesk .deskRecords{display:table}
+.adminDesk .admList>details{display:none}
+.adminDesk #admBody .deskRecords details{background:transparent;border:none;text-align:left;padding:0 12px}
+.adminDesk #admBody .deskRecords .pfLine{max-width:650px}
+.adminDesk #admBody .admSearch button{padding-inline:22px}
+.adminDesk #admBody .admTabs button{padding:12px 17px}
+.adminDesk .admForm{max-width:600px}
+@media(max-width:1080px){
+html.web #main.adminDesk{grid-template-columns:196px minmax(0,1fr);gap:16px}
+#deskRail button{font-size:13px;padding:10px 7px;gap:7px}
+.adminDesk :is(th,td){padding:12px 7px;font-size:12px}
+.deskDone,.deskOther{font-size:11px;padding:4px}
+.adminDesk .pfTotals>div+div{padding-left:12px}
+}
+}
+
+#deskRail [hidden],.pfMenu .list-link[hidden],.historyOnly>:not(#admBills,#invAdminBackBtn){display:none!important}
+#admBody .teamGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:6px;margin:18px 0}
+#admBody .teamGrid label{display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px;background:#ffffff05;border-radius:8px;font-size:14px}
+#admBody .teamGrid input{width:18px;height:18px;accent-color:#477fff;margin:0;flex:none;padding:0}
+.teamMember,.teamEditor{display:block;padding:18px;border:1px solid #ffffff17;border-radius:16px;color:inherit;background:#171e2c;text-align:left;width:100%;margin:0 0 10px;font:inherit;overflow-wrap:anywhere;box-sizing:border-box}
+.teamMember{cursor:pointer}.teamMember:hover{border-color:#769bff}.teamEditor h3{margin:0 0 14px}
+#admBody .admSearch button{white-space:nowrap;width:auto;margin:0}
+@media(min-width:860px){html.web #main.adminDesk [data-view=admin-panel].limited>.pfMenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}}
+
+.issueBadge:not([hidden]){display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;box-sizing:border-box;background:#ad3049;border:1px solid #e55f77;color:white;border-radius:20px;margin-left:auto;font:700 12px var(--font-body)}
+.issueBadge[hidden]{display:none!important}
+.pfMenu [data-admtab=sys] .r{flex-direction:row-reverse}

@@ -14,7 +14,8 @@
     "css/profile.css",
     "css/storefront.css",
     "css/reviews.css",
-    "css/product-header.css"
+    "css/product-header.css",
+    "css/profit.css"
   ],
   "js": [
     "js/config.js",
@@ -50,6 +51,7 @@
     "js/admin-tickets.js",
     "js/promo.js",
     "js/ton.js",
+    "js/profit.js",
     "js/bootstrap.js",
     "js/channel.js",
     "js/auth.js",

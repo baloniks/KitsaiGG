@@ -136,6 +136,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('invoiceBackBtn').addEventListener('click', goBack);
   document.getElementById('invoicePayBtn').addEventListener('click', payInvoice);
   document.getElementById('invAdminBackBtn').addEventListener('click', goBack);
+  profitPanel.bind();
+  for(const id of ['linkInvoiceAdmin','linkAdminStats'])document.getElementById(id).addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click()}
+  });
   document.getElementById('linkAdminPanel').addEventListener('click', () => pushView('admin-panel', {sub:true, title:'Админ-панель'}));
   document.getElementById('admPanelBackBtn').addEventListener('click', goBack);
   document.getElementById('linkAdminStats').addEventListener('click', openAdminStats);
