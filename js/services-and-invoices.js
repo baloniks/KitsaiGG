@@ -264,7 +264,7 @@ async function checkInvoiceAdmin(){
   const res = await invoiceCall({ action:'is_admin' });
   const el = document.getElementById('linkAdminPanel');
   if(el) el.style.display = res.admin ? '' : 'none';
-  if(res.admin) initAdminTickets();
+  // Ticket polling starts only after MFA.
 }
 async function createInvoiceFromForm(){
   const btn = document.getElementById('invCreateBtn');

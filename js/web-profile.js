@@ -169,4 +169,4 @@ async function initWebAuth(){
     }
   }catch(e){}
 }
-document.addEventListener('DOMContentLoaded', () => { initWebAuth().catch(e => console.error('initWebAuth', e)); });
+document.addEventListener('DOMContentLoaded', async () => { if(!(await kgAdminGate.ready()))return;initWebAuth().catch(e => console.error('initWebAuth', e)); });

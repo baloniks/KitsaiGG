@@ -11,7 +11,18 @@ const supabaseClient = (window.supabase && SUPABASE_URL.includes('YOUR_PROJECT_R
 // браузер блокирует запрос (FunctionsFetchError): тогда повторяем без региона и дальше регион не используем.
 // Для операций, которые нельзя повторять (счета, тикеты, заявки): регион без автоповтора.
 // В CORS каждой такой функции обязательно должен быть заголовок x-region.
-function invokeRegion(name, options){
+async function invokeRegion(name, options){
+  const op=options?.body?.action;
+  if(name==='invoice'&&op==='is_admin'&&getTelegramInitData()){
+   const verified=await kgAdminGate.identity();
+   if(verified)return {data:{admin:true},error:null};
+  }
+  if((name==='admin-profit'&&!['access','panel'].includes(op))||(name==='tickets'&&String(op).startsWith('admin_'))||(name==='invoice'&&['create','admin_analytics'].includes(op))){
+    if(!kgAdminGate.proof())throw Error('Войди в админку заново.');
+    const init_data=await kgAdminGate.identity();
+    if(!init_data)throw Error('Войди в админку заново.');
+    options={...options,body:{...options.body,init_data,panel_pass:kgAdminGate.proof()}};
+  }
   return supabaseClient.functions.invoke(name, { ...options, region: 'eu-central-1' });
 }
 let FN_REGION_OK = true;

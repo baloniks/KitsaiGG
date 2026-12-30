@@ -41,7 +41,7 @@ async function loadBalance(){
 
   try {
     const { data, error } = await invokeFast('get-profile', {
-      body: { init_data: initData }
+      body: { init_data: getTelegramInitData()?(await kgAdminGate.identity()||initData):initData }
     });
 
     if(error){

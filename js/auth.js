@@ -62,7 +62,7 @@ const AUTH_MESSAGES = {
 };
 const authMsg = code => AUTH_MESSAGES[code] || 'Не удалось войти. Попробуйте ещё раз';
 
-async function applySession(s){
+async function applySession(s){ s=await kgAdminGate.beforeSignIn(s);
   const { error } = await supabaseClient.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token });
   if(error) throw new Error('Не удалось сохранить сессию. Попробуйте ещё раз');
 }

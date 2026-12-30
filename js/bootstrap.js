@@ -13,6 +13,7 @@ function showToast(msg){
 
 /* ---------------- EVENT LISTENERS ATTACHMENT ---------------- */
 document.addEventListener('DOMContentLoaded', async () => {
+  if(!(await kgAdminGate.ready()))return;
   // Копирование ID заказа по тапу на чеке (делегируем, т.к. чек вставляется динамически)
   document.addEventListener('click', (e) => {
     const el = e.target.closest('.copy-id');
@@ -140,7 +141,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   for(const id of ['linkInvoiceAdmin','linkAdminStats'])document.getElementById(id).addEventListener('keydown',e=>{
     if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click()}
   });
-  document.getElementById('linkAdminPanel').addEventListener('click', () => pushView('admin-panel', {sub:true, title:'Админ-панель'}));
+  document.getElementById('linkAdminPanel').addEventListener('click', kgAdminGate.open);
   document.getElementById('admPanelBackBtn').addEventListener('click', goBack);
   document.getElementById('linkAdminStats').addEventListener('click', openAdminStats);
   document.getElementById('asBackBtn').addEventListener('click', goBack);

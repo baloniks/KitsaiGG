@@ -413,7 +413,7 @@ const profitPanel=(()=>{
 
  function desktop(name){
   const main=$('main'),admin=name.startsWith('admin-')||name==='invoice-admin';
-  main.classList.toggle('adminDesk',admin&&document.documentElement.classList.contains('web'));
+  if(!admin){kgAdminGate.lock();snapshot=null;allowed.clear();isOwner=false} main.classList.toggle('adminDesk',admin&&document.documentElement.classList.contains('web'));
   if(!document.documentElement.classList.contains('web'))return;
   if(name==='profile'&&supabaseClient){
    alertTime=0;
@@ -487,7 +487,7 @@ const profitPanel=(()=>{
 
  const permissions={manage_orders:'Управление заказами',"stats":"Статистика","orders":"Сводка, заказы и прибыль","cost":"Изменение расходов","users":"Пользователи","pay":"Платежи","goods":"Товары","promo":"Промокоды","editpromo":"Управление промокодами","refs":"Рефералы","award":"Начисление бонусов","fraud":"Антифрод","lift":"Снятие ограничений","approve":"Одобрение выдачи","tickets":"Тикеты","reply":"Ответы на тикеты","bills":"История счетов","invoice":"Выставление счетов","send":"История рассылок","broadcast":"Отправка рассылок","sys":"Система","manage_issues":"Управление ошибками","log":"Журнал"},depends={manage_orders:'orders',"lift":"fraud","approve":"fraud","manage_issues":"sys","cost":"orders","editpromo":"promo","award":"refs","reply":"tickets","invoice":"bills","broadcast":"send"};
  let allowed=new Set(),isOwner=false,accessSeq=0;
- const can=k=>k==='queue'?can('orders'):['manage_issues','lift','approve'].includes(k)?allowed.has(k):k==='staff'?isOwner:!!getTelegramInitData()||allowed.has(k);
+ const can=k=>k==='queue'?can('orders'):['manage_issues','lift','approve'].includes(k)?allowed.has(k):k==='staff'?isOwner:allowed.has(k);
  const keyOf=b=>({pfOpen:'orders',linkAdminStats:'stats',linkInvoiceAdmin:'bills',linkTicketsAdmin:'tickets'})[b.id]||b.dataset.admtab;
  const navKey=k=>({'admin-profit':'orders','admin-panel':'orders','admin-stats':'stats','invoice-admin':'bills','admin-tickets':'tickets'})[k]||k;
  function restrict(){
@@ -509,10 +509,10 @@ const profitPanel=(()=>{
   try{
    const res=await call({action:'access'});
    if(n!==accessSeq)return;
-   allowed=new Set(res.permissions||[]);if(!allowed.has('sys'))refreshAlerts();isOwner=res.owner===true;
+   if(res.admin){$('linkAdminPanel').style.display='';restrict();return} allowed=new Set(res.permissions||[]);if(!allowed.has('sys'))refreshAlerts();isOwner=res.owner===true;
   }catch{if(n!==accessSeq)return;allowed.clear();isOwner=false}
   $('linkAdminPanel').style.display=allowed.size?'':'none';
-  if(can('tickets'))initAdminTickets();
+  if(allowed.size&&can('tickets'))initAdminTickets();
   restrict()
  }
  function bindStaff(){
@@ -599,5 +599,9 @@ const profitPanel=(()=>{
   window.addEventListener('pagehide',()=>{clear();resetHome()});
   window.addEventListener('pageshow',e=>{if(e.persisted&&hubActive())home();if(e.persisted&&$('pfView').classList.contains('active'))load()});
  }
- return {msk,bind,can,desktop,discard,clear,home,leaveHome}
+ function authorize(info){
+  accessSeq++;allowed=new Set(info.permissions);isOwner=info.owner===true;restrict();
+  if(allowed.has('tickets'))initAdminTickets()
+ }
+ return {authorize,msk,bind,can,desktop,discard,clear,home,leaveHome}
 })();
