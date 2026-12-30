@@ -384,7 +384,7 @@ async function applyCheckoutPromoCode(p){
     const initData = await waitForTelegramInitData();
     if(!current()) return;
     if(!initData){ showPromoError('Войдите в аккаунт, чтобы применить промокод'); return; }
-    const { data, error } = await invokeFast('validate-promo', {body:{init_data:initData,code}});
+    const { data, error } = await invokeFast('validate-promo', {body:{init_data:initData,code,product_id:p.product_id}});
     if(!current()) return;
     const percent = Number(data?.discount_percent);
     if(error || !data?.valid || !(percent > 0 && percent < 100)){

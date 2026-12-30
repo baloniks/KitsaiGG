@@ -136,3 +136,28 @@ html.web #main.adminDesk{grid-template-columns:196px minmax(0,1fr);gap:16px}
 .pfMenu [data-admtab=sys] .r{flex-direction:row-reverse}
 
 #admBody .deskRecords td:first-child small{font-size:12px;line-height:1.45;color:#a9b8d5}#pfRows summary small:first-child{margin-bottom:8px}
+
+.admForm #promoScope,.admForm.kgCredit input{display:block;width:100%;min-width:0;max-width:100%;margin-top:7px;padding:12px;border:1px solid #354259;border-radius:12px;background:#111622;color:#f2f6ff;font:inherit;color-scheme:dark}
+#admBody .kgCredit{display:grid;gap:14px;margin:16px 0 4px;padding:16px;border:1px solid #304362;border-radius:16px;background:#171f2e}
+#admBody .kgCredit label,#admBody .kgCredit b{grid-column:1/-1;min-width:0}
+#admBody .kgCredit button{width:100%;grid-column:1/-1}
+#admBody .kgProviders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:14px 0}
+#admBody .kgProvider{min-width:0;padding:16px;background:#171d29;border:1px solid #303d53;border-radius:16px;overflow-wrap:anywhere}
+#admBody .kgProvider h3{margin:0 0 8px;font-size:18px}
+#admBody .kgProvider>b{display:flex;gap:8px;align-items:center;color:#ffc470;font-size:14px}
+#admBody .kgProvider>b:before{content:"";height:8px;width:8px;border-radius:50%;background:currentColor;flex:none}
+#admBody .kgProvider[data-health=fresh]>b{color:#61ddb1}
+#admBody .kgProvider[data-health=errors]>b{color:#ff8b91}
+#admBody .kgProvider small,#admBody .kgProvider strong,#admBody .kgProvider code{display:block;margin:12px 0 6px}
+#admBody .kgProvider small{color:#a5b2ca}
+#admBody .kgProvider code{color:#ffb6a2;font-size:13px}
+#admBody .kgProvider button{margin-top:12px}
+#admBody .admSearch[hidden]{display:none}
+#admConfirm p{white-space:pre-line;overflow-wrap:anywhere}
+.kgNew:not([hidden]){display:inline-block;padding:2px 7px;border-radius:12px;background:#3765df;color:white;font-size:12px;margin-right:6px}
+#admBody .kgCredit select,#admBody .kgCredit textarea{grid-column:1/-1;width:100%;min-width:0;padding:12px;background:#101521;color:#fff;font:inherit;border:1px solid #354259;border-radius:12px}
+#admBody .kgCredit textarea[hidden]{display:none}
+#admBody.kgOps{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+#admBody .kgFresh>summary,#admBody tr.kgFresh>td:first-child{box-shadow:inset 3px 0 #6492ff;background:#244b9029}
+#admBody tr.kgFresh>td:nth-child(2),#admBody .kgFresh>summary b{color:#90b5ff;font-weight:700}
+@media(max-width:600px){#admBody.kgOps{padding-inline:12px}#admBody .kgCredit{scroll-margin-block:96px}}
