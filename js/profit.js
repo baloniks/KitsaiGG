@@ -136,7 +136,7 @@ const profitPanel=(()=>{
   }
  }
  let alertSeq=0, alertTime=0;
- async function refreshAlerts(force=false){
+ async function refreshAlerts(force=false,current=null){
   const buttons=document.querySelectorAll('.pfMenu [data-admtab="sys"] .r,#deskRail [data-key="sys"]');
   if(!can('sys')){
    alertSeq++;alertTime=0;
@@ -148,8 +148,8 @@ const profitPanel=(()=>{
   alertTime=Date.now();
   let count=null,warning=[];
   try{
-   const res=await call({action:'browse',tab:'issueCount',offset:0,query:''});
-   warning=(res.providers||[]).filter(v=>v.health!=='fresh');if(Number.isSafeInteger(res.count)&&res.count>=0)count=res.count
+   const res=current||await call({action:'browse',tab:'issueCount',offset:0,query:''});
+   warning=(res.providers||[]).filter(v=>v.health!=='fresh');if(['unavailable','partially_available'].includes(res.gengine?.status))warning.push({provider:'G-Engine · система'});if(Number.isSafeInteger(res.count)&&res.count>=0)count=res.count
   }catch{}
   if(id!==alertSeq||!can('sys'))return;
   if(count===null)alertTime=0;
@@ -258,6 +258,26 @@ const profitPanel=(()=>{
     'Пополнить баланс на '+usd(value)+'?\n'+(r.username||'Пользователь')+' · ID '+id+'\n'+usd(r.balance)+' → '+usd(Number(r.balance)+Number(value))+'\n'+why)
   }
  }
+ function systemStatus(s){
+  const box=node('section',null,'kgSystem4');
+  const labels=new Map([['recharge','Пополнения'],['shop','Магазин'],['deposit','Депозит'],['rates','Курсы'],['gifts','Подарки'],['skins','Скины']]);
+  const states={available:'Все системы работают',partially_available:'Частичный сбой',unavailable:'Система недоступна',unknown:'Нет свежих данных'};
+  box.dataset.state=s?.status||'unknown';
+  box.append(node('h3','G-Engine · состояние системы'),node('strong',states[s?.status]||states.unknown),
+   node('small','Данные поставщика · '+(s?.checked_at?msk(s.checked_at):'—')+' · Проверка при открытии, не чаще раза в 15 минут'));
+  const grid=node('div',null,'kgGates4');
+  for(const m of s?.modules||[]){
+   const d=node('details'),head=node('summary'),up=m.gates.filter(g=>g.up===true).length;
+   d.dataset.state=m.status;
+   head.append(node('b',labels.get(m.name)||m.name),node('span',up+' / '+m.gates.length+' доступны'));
+   d.append(head);
+   if(m.status!=='available'){d.open=true;d.append(node('small',m.status==='unavailable'?'Недоступно':states[m.status]||states.unknown))}
+   for(const g of m.gates)d.append(line(g.name,g.up===true?'Работает':g.up===false?'Сбой':'Нет данных'));
+   grid.append(d)
+  }
+  const a=node('a','Страница статуса G-Engine ↗');a.href='https://b2b.g-engine.net/ru/status';a.target='_blank';a.rel='noopener noreferrer';
+  box.append(grid,a);return box
+ }
  function renderProviders(list,res){
   const states={errors:'Ошибки выдачи',late:'Задержка синхронизации',unknown:'Нет данных',fresh:'Синхронизация в норме'};
   const names={gameau:'Gameau',gengine:'G-Engine',holdboost:'Holdboost'};
@@ -271,8 +291,8 @@ const profitPanel=(()=>{
    if(r.errors)box.append(button('Открыть ошибки',()=>{tab='issues';pageOffset=0;query=r.provider;browse()}));
    wrap.append(box)
   }
-  list.replaceChildren(node('small','Проверено '+msk(res.checked_at)+' · По остаткам и открытым ошибкам выдачи. Сбои уведомлений Telegram не учитываются.'),wrap,
-   button('Обновить',()=>{refreshAlerts(true);browse()}))
+  list.replaceChildren(node('small','Проверено '+msk(res.checked_at)+' · По остаткам и открытым ошибкам выдачи. Сбои уведомлений Telegram не учитываются.'),wrap,systemStatus(res.gengine),
+   button('Обновить',()=>browse()))
  }
 
  let queueFilter='all';
@@ -298,24 +318,26 @@ const profitPanel=(()=>{
  function orderForm(box,r){
   const form=node('form',null,'admForm kgCredit'),status=node('select'),reason=node('textarea'),submit=node('button','Проверить','btn-primary');
   status.setAttribute('aria-label','Новый статус');status.append(new Option('Выбери статус',''));status.required=true;
-  for(const key of ['processing','completed','cancelled'])if(key!==r.stage)status.append(new Option(stages[key],key));
+  const fraud=r.mode==='fraud',review=r.mode==='review',check=node('input'),label=node('label',null,'kgVerify4');
+  check.type='checkbox';label.hidden=true;label.append(check,node('span','Проверил у поставщика. Списания и выдачи нет, отправка остановлена.'));
+  for(const key of (fraud?['cancelled']:['processing','completed','cancelled']))if(key!==r.stage)status.append(new Option(fraud?'Отклонить с возвратом':stages[key],key));
   reason.hidden=true;reason.placeholder='Причина отмены для покупателя';reason.setAttribute('aria-label','Причина отмены');reason.maxLength=300;
   form.oninput=()=>{$('admConfirm').replaceChildren();reason.setCustomValidity('')};
-  status.onchange=()=>{reason.required=status.value==='cancelled';reason.hidden=!reason.required;submit.textContent=reason.required?'Проверить возврат':'Проверить';form.scrollIntoView({block:'center'})};
+  status.onchange=()=>{check.checked=false;label.hidden=!(review&&['completed','cancelled'].includes(status.value));check.required=!label.hidden;reason.required=status.value==='cancelled';reason.hidden=!reason.required;submit.textContent=reason.required?'Проверить возврат':'Проверить';form.scrollIntoView({block:'center'})};
   form.onsubmit=e=>{
    e.preventDefault();const value=status.value,why=value==='cancelled'?reason.value.trim():'';
    if(value==='cancelled'&&!why){reason.setCustomValidity('Напиши причину отмены');reason.reportValidity();return}
-   const data={id:r.id,stage:r.stage,status:value,reason:why,price:r.price_rub,used:r.kcoin_used};
-   confirmAction('orderStatus',data,r.title+' · '+r.id+'\n'+stages[value]+'?'+(why?'\nВернуть на баланс '+usd(Math.max(0,r.price_rub-r.kcoin_used))+' · оплачено KCoin: '+r.kcoin_used+'\nПричина: '+why:''))
+   const data={version:r.version,verified:check.checked,id:r.id,stage:r.stage,status:value,reason:why,price:r.price_rub,used:r.kcoin_used};
+   confirmAction('orderStatus',data,r.title+' · '+r.id+'\n'+(fraud?'Отклонить заказ и вернуть оплату':review&&value==='completed'?'Подтверждаю, что выдал товар вручную. Завершить заказ':stages[value])+'?'+(why?'\nВернуть на баланс '+usd(Math.max(0,r.price_rub-r.kcoin_used))+' · оплачено KCoin: '+r.kcoin_used+'\nПричина: '+why:''))
   };
-  form.append(node('b','Статус заказа'),status,reason,submit);box.append(form)
+  form.append(node('b',fraud?'Решение антифрода':review?'Ручная проверка':'Статус заказа'),status,reason,label,submit);box.append(form)
  }
 
  function card(r){
   const box=node('details'),keys=columns[tab],summary=node('summary');
   if(tab==='queue'&&r.stage==='new')box.classList.add('kgFresh');const brief=keys.slice(0,3).map(k=>(['title','status','provider','code','event','kind','username'].includes(k)?'':names[k]+' ')+val(k,r[k]));
   summary.append(node('small',msk(rowTime(r))),node('b',brief[0]),node('small',brief.slice(1).join(' · ')));box.append(summary);
-  for(const k of keys)box.append(line(names[k]||k,val(k,r[k])));
+  for(const k of keys)if(k!=='blocked'||r[k])box.append(line(names[k]||k,val(k,r[k])));
   if(tab==='fraud'&&can('lift')){
    const lift=(op,label)=>box.append(button(label,()=>confirmAction(op,{uid:r.telegram_id,at:r.updated_at},label+'?\nTelegram ID '+r.telegram_id+'\nДругие ограничения сохранятся. Выдача заказов не запускается.')));
    if(r.status==='banned')lift('unban','Разблокировать пользователя');
@@ -323,7 +345,15 @@ const profitPanel=(()=>{
    if(r.force_moderation)lift('moderation','Снять обязательную модерацию');
    if(r.auto_issue_disabled)lift('enableAuto','Снять запрет автовыдачи')
   }
-  if(tab==='moderated'&&can('approve')&&!r.blocked&&r.provider){
+  if(tab==='queue'&&r.mode){
+   if(r.provider)box.append(line('Поставщик',r.provider));
+   if(r.delivery_state)box.append(line('Выдача',val('status',r.delivery_state)));
+   if(r.external_id)box.append(line('Заказ у поставщика',r.external_id));
+   if(r.delivery_error)box.append(line('Код ошибки',r.delivery_error));
+   if(r.reasons)box.append(line('Причина проверки',r.reasons));
+   if(r.mode==='fraud'&&r.approval_block)box.append(line('Автовыдача',r.approval_block))
+  }
+  if((tab==='moderated'&&can('approve')&&!r.blocked||tab==='queue'&&r.mode==='fraud'&&r.mayDecide&&!r.approval_block)&&r.provider){
    box.append(button('Одобрить и отправить на автовыдачу',()=>confirmAction('approve',{uid:r.telegram_id,id:r.id,provider:r.provider,amount:r.price_rub},
     'Одобрить и отправить заказ поставщику '+r.provider+'?\n'+r.title+' · '+usd(r.price_rub)+'\nTelegram ID '+r.telegram_id+'\nЗаказ '+r.id+'\nВозможны расходы у поставщика. Это действие нельзя отменить.')))
   }
@@ -332,7 +362,7 @@ const profitPanel=(()=>{
    box.append(button(label,()=>confirmAction(hide?'hide':'restore',{key:r.issue_key,version:r.version},
     label+' для всех администраторов?\n'+r.provider+' · '+r.issue+'\nЗаказ '+(r.purchase_id||r.id)+'\nЗаказ и автовыдача не изменятся.')))
   }
-  if(tab==='queue'&&r.canManage&&!r.blocked&&['new','processing'].includes(r.stage))orderForm(box,r);
+  if(tab==='queue'&&r.canManage&&(['manual','review'].includes(r.mode)||r.mode==='fraud'&&r.mayDecide||!r.mode&&!r.blocked)&&['new','processing'].includes(r.stage))orderForm(box,r);
   if(tab==='users'&&r.mayCredit===true)creditForm(box,r);
   if(tab==='users'&&can('orders'))box.append(button('История заказов',()=>{user=r.telegram_id;tab='history';query='';pageOffset=0;browse()}));
   if(tab==='promo'&&can('editpromo')&&(r.active||!r.expires_at||Date.parse(r.expires_at)>Date.now())){
@@ -365,9 +395,12 @@ const profitPanel=(()=>{
     for(const [k,v] of [['lift',res.mayLift],['approve',res.mayApprove]]){if(v)allowed.add(k);else allowed.delete(k)}
    }
    if(tab==='issues'&&getTelegramInitData()){if(res.mayManage)allowed.add('manage_issues');else allowed.delete('manage_issues');if(res.mayManage&&!tabs.querySelector('[data-hidden-issues]')){const b=button('Скрытые',()=>{tab='hiddenIssues';query='';pageOffset=0;browse()});b.dataset.hiddenIssues='';tabs.append(b)}}
-   if(tab==='queue'){queueCount(res.new_count);for(const r of res.rows)r.canManage=res.mayManageOrders===true}if(tab==='users'&&res.mayCredit===true){host.insertBefore(button('История пополнений',()=>{tab='credits';query='';pageOffset=0;browse()}),filter);for(const r of res.rows)r.mayCredit=true}
+   if(tab==='queue'){queueCount(res.new_count);for(const r of res.rows){
+    r.canManage=res.mayManageOrders===true;
+    if(r.mode)r.blocked=({manual:null,review:null,fraud:'Антифрод · решение по заказу',paid:'Есть списание или выдача',busy:'Автовыдача активна или не подтверждена',waiting:'Ожидаем запуск выдачи · обнови через 5 минут',closed:'Заказ закрыт',conflict:'Проверь очередь и решение антифрода'})[r.mode]||null
+   }}if(tab==='users'&&res.mayCredit===true){host.insertBefore(button('История пополнений',()=>{tab='credits';query='';pageOffset=0;browse()}),filter);for(const r of res.rows)r.mayCredit=true}
    if(tab==='promo'&&res.products){const scope=$('promoScope');if(scope){scope.replaceChildren(new Option('Все товары',''),...res.products.map(p=>new Option(p.title+' · '+p.id,p.id)));scope.disabled=false}}
-   if(tab==='providers'){renderProviders(list,res);return}
+   if(tab==='providers'){refreshAlerts(true,{providers:res.rows,count:res.count,gengine:res.gengine});renderProviders(list,res);return}
    list.replaceChildren(...res.rows.slice(0,20).map(card));gridList(list,res.rows.slice(0,20));if(!res.rows.length)list.textContent=tab==='issues'&&!query?'Активных ошибок выдачи нет.':'Записей нет.';
    const pager=node('div',null,'admTabs');
    if(pageOffset)pager.append(button('‹ Назад',()=>{pageOffset-=20;browse()}));

@@ -161,3 +161,18 @@ html.web #main.adminDesk{grid-template-columns:196px minmax(0,1fr);gap:16px}
 #admBody .kgFresh>summary,#admBody tr.kgFresh>td:first-child{box-shadow:inset 3px 0 #6492ff;background:#244b9029}
 #admBody tr.kgFresh>td:nth-child(2),#admBody .kgFresh>summary b{color:#90b5ff;font-weight:700}
 @media(max-width:600px){#admBody.kgOps{padding-inline:12px}#admBody .kgCredit{scroll-margin-block:96px}}
+#admBody .kgVerify4:not([hidden]){display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.45;color:#ffda91}
+#admBody .kgVerify4[hidden]{display:none}
+#admBody .kgVerify4 input{flex:0 0 20px;width:20px;height:20px;min-height:0;margin:1px 0;accent-color:#527fff}
+#admBody .kgSystem4{margin:16px 0;padding:16px;background:#161c29;border:1px solid #303c54;border-radius:18px;display:grid;gap:10px;overflow-wrap:anywhere}
+#admBody .kgSystem4 h3{margin:0;font-size:17px}
+#admBody .kgSystem4 a{color:#98bbff;font-size:14px}
+#admBody .kgGates4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));align-items:start;gap:10px}
+#admBody .kgGates4 details{margin:0;background:#101522;min-width:0}
+#admBody .kgGates4 summary{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer;font-size:14px}
+#admBody .kgGates4 summary b:before{content:'▸ ';color:#93a5c6}
+#admBody .kgGates4 details[open] summary b:before{content:'▾ '}
+#admBody .kgSystem4 strong,#admBody .kgGates4 summary span{color:#ffb57d}
+#admBody .kgSystem4 [data-state=available] summary span,#admBody .kgSystem4[data-state=available]>strong{color:#65e6b1}
+#admBody .kgSystem4 [data-state=unknown] summary span,#admBody .kgSystem4[data-state=unknown]>strong{color:#b5c1d7}
+
