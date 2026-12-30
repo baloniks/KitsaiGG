@@ -8,7 +8,7 @@
 #pfView .pfOrder{border-radius:16px;background:var(--surface);border:1px solid var(--border);margin-bottom:10px;overflow-wrap:anywhere}
 #pfView summary{list-style:none;padding:15px;cursor:pointer}#pfView summary::-webkit-details-marker{display:none}
 #pfView .pfLine{font-size:14px;color:#bdc7dd;margin:6px 0}#pfView .pfLine b{color:#f5f6fa;text-align:right;flex-shrink:0;max-width:55%}
-#pfView summary .pfLine:first-child{font-weight:650;font-size:16px;color:#fff;margin-top:0}
+#pfView summary .pfLine:first-of-type{font-weight:650;font-size:16px;color:#fff;margin-top:0}
 #pfView .pfGreen{color:#58dfb1!important}#pfView .pfRed{color:#ff8998!important}
 #pfView .pfBreakdown{padding:14px 15px;border-top:1px solid var(--border)}
 #pfView form label,#pfView form input,#pfView .pfBreakdown button{display:block;margin-top:10px;width:100%;box-sizing:border-box}#pfView form p{font-size:14px;color:#c1cce5}
@@ -134,3 +134,5 @@ html.web #main.adminDesk{grid-template-columns:196px minmax(0,1fr);gap:16px}
 .issueBadge:not([hidden]){display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;box-sizing:border-box;background:#ad3049;border:1px solid #e55f77;color:white;border-radius:20px;margin-left:auto;font:700 12px var(--font-body)}
 .issueBadge[hidden]{display:none!important}
 .pfMenu [data-admtab=sys] .r{flex-direction:row-reverse}
+
+#admBody .deskRecords td:first-child small{font-size:12px;line-height:1.45;color:#a9b8d5}#pfRows summary small:first-child{margin-bottom:8px}

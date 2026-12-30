@@ -245,7 +245,7 @@ async function asLoad(){
   asSet('asRefundSum', asMoney(res.refunds_usd));
   asRenderTop(res.top_products);
   asRenderChart(res.series);
-  asSet('asUpdated', 'Обновлено в ' + new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
+  asSet('asUpdated', 'Обновлено · ' + profitPanel.msk(new Date()));
 }
 function asSetPeriod(p){
   state.asPeriod = p;

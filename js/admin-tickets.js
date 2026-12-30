@@ -83,7 +83,7 @@ function admRenderList(){
     return '<div class="tk-card '+st+(needsR?' unread':'')+'" style="--i:'+i+'" tabindex="0" role="button" data-id="'+escapeHtml(t.id)+'">'
       +'<div class="tk-ic">'+TK_ICONS[st]+(needsR?'<span class="tk-dot" aria-label="Нужен ответ"></span>':'')+'</div>'
       +'<div class="tk-body">'
-        +'<div class="tk-eyebrow"><span class="tk-id">'+escapeHtml(t.ticket_number||'')+' · '+escapeHtml(admWho(t))+'</span><span class="tk-time">'+tkTime(t.updated_at)+'</span></div>'
+        +'<div class="tk-eyebrow"><span class="tk-id">'+escapeHtml(t.ticket_number||'')+' · '+escapeHtml(admWho(t))+'</span><span class="tk-time">'+profitPanel.msk(t.updated_at)+'</span></div>'
         +'<div class="tk-card-top"><span class="tk-topic">'+escapeHtml(t.topic)+'</span></div>'
         +'<div class="tk-prev">'+prev+'</div>'
         +'<div class="tk-card-bot">'+pill+'</div>'
@@ -104,7 +104,7 @@ function admRenderList(){
 }
 function admBubble(m){
   const mine = m.sender==='support';
-  return '<div class="tk-msg '+(mine?'support':'user')+'"><span class="tk-who">'+(mine?'Вы':'Клиент')+'</span>'+escapeHtml(m.body)+'<time>'+tkTime(m.created_at)+'</time></div>';
+  return '<div class="tk-msg '+(mine?'support':'user')+'"><span class="tk-who">'+(mine?'Вы':'Клиент')+'</span>'+escapeHtml(m.body)+'<time>'+profitPanel.msk(m.created_at)+'</time></div>';
 }
 async function openAdminTicket(id){
   state.admCur = id; state.admMsgCount = 0;
