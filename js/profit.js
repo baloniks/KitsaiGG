@@ -171,8 +171,9 @@ const profitPanel=(()=>{
   try{
    const result=snapshot?.days===homeDays&&Date.now()-snapshot.at<30000?snapshot.res:await call({action:'list',days:homeDays,test:false,offset:0});
    if(n!==homeSeq||!hubActive())return;
+   if(getTelegramInitData()){isOwner=result.owner===true;restrict()}
    snapshot={days:homeDays,res:result,at:Date.now()};drawHome(result);recent(result);
-  }catch(e){if(n===homeSeq){snapshot=null;$('pfOverview').textContent='Сводка недоступна. '+e.message}}
+  }catch(e){if(n===homeSeq){if(getTelegramInitData()){isOwner=false;restrict()}snapshot=null;$('pfOverview').textContent='Сводка недоступна. '+e.message}}
  }
  function leaveHome(next){
   homeSeq++;$('pfOverview').replaceChildren();document.querySelector('.deskRecent')?.remove();
@@ -372,7 +373,7 @@ const profitPanel=(()=>{
 
  const permissions={"stats":"Статистика","orders":"Сводка, заказы и прибыль","cost":"Изменение расходов","users":"Пользователи","pay":"Платежи","goods":"Товары","promo":"Промокоды","editpromo":"Управление промокодами","refs":"Рефералы","award":"Начисление бонусов","fraud":"Антифрод","lift":"Снятие ограничений","approve":"Одобрение выдачи","tickets":"Тикеты","reply":"Ответы на тикеты","bills":"История счетов","invoice":"Выставление счетов","send":"История рассылок","broadcast":"Отправка рассылок","sys":"Система","manage_issues":"Управление ошибками","log":"Журнал"},depends={"lift":"fraud","approve":"fraud","manage_issues":"sys","cost":"orders","editpromo":"promo","award":"refs","reply":"tickets","invoice":"bills","broadcast":"send"};
  let allowed=new Set(),isOwner=false,accessSeq=0;
- const can=k=>['manage_issues','lift','approve'].includes(k)?allowed.has(k):getTelegramInitData()?k!=='staff':k==='staff'?isOwner:allowed.has(k);
+ const can=k=>['manage_issues','lift','approve'].includes(k)?allowed.has(k):k==='staff'?isOwner:!!getTelegramInitData()||allowed.has(k);
  const keyOf=b=>({pfOpen:'orders',linkAdminStats:'stats',linkInvoiceAdmin:'bills',linkTicketsAdmin:'tickets'})[b.id]||b.dataset.admtab;
  const navKey=k=>({'admin-profit':'orders','admin-panel':'orders','admin-stats':'stats','invoice-admin':'bills','admin-tickets':'tickets'})[k]||k;
  function restrict(){
