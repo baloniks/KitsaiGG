@@ -164,7 +164,7 @@ const kgAdminGate=(()=>{
   form.onsubmit=async e=>{
    e.preventDefault();if(!ready||btn.disabled)return;
    const value=pw.value;
-   if(Array.from(value).length<15||!value.trim()||new TextEncoder().encode(value).length>72){msg.textContent='Минимум 15 символов, максимум 72 байта.';return}
+   if(Array.from(value).length<8||!value.trim()||new TextEncoder().encode(value).length>72){msg.textContent='Минимум 8 символов, максимум 72 байта.';return}
    if(setup&&value!==repeat.value){msg.textContent='Пароли не совпадают.';return}
    btn.disabled=true;msg.textContent='';
    try{
@@ -178,7 +178,7 @@ const kgAdminGate=(()=>{
    if(!res.ok||typeof res.configured!=='boolean')throw Error();
    setup=!res.configured;
    title.textContent=setup?'Создай пароль админки':'Вход в админку';
-   desc.textContent=setup?'Выбери отдельную фразу от 15 символов. Не используй пароль от аккаунта.':'Введи свой личный пароль администратора.';
+   desc.textContent=setup?'Выбери отдельную фразу от 8 символов. Не используй пароль от аккаунта.':'Введи свой личный пароль администратора.';
    pw.autocomplete=setup?'new-password':'current-password';
    repeat.required=setup;repeat.hidden=!setup;pw.required=true;btn.textContent=setup?'Сохранить и войти':'Войти';
    ready=true;pw.hidden=btn.hidden=false;pw.focus()
