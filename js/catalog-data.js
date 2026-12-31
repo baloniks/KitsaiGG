@@ -1,3 +1,47 @@
+// Только точные совпадения публичных адресов. Неизвестные URL остаются у поставщика.
+const kgCovers=new Map(Object.entries({
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/apple.png": "/assets/catalog-v1/b7e61a0b77a2d58ac9d1.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Arena-Breakout-Infinite-PC.png": "/assets/catalog-v1/be8e2ab94007cc82d66c.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Arena-Breakout-Mobile.png": "/assets/catalog-v1/6aa1a8fc21e86a988704.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/avatar%20(1).png": "/assets/catalog-v1/58a1ea7b61fcb180131f.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/banner1.png": "/assets/catalog-v1/9a5cc1cdb553b250722f.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Blood-Strike.png": "/assets/catalog-v1/55c4a022a57fa2a3642d.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Delta-Force.png": "/assets/catalog-v1/d7f82cabe637b3bfb9da.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Discord-Boost.png": "/assets/catalog-v1/9212716872435b633631.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Free-Fire.png": "/assets/catalog-v1/8c836366af075196576e.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/genshin%20(2).png": "/assets/catalog-v1/1c083c7344ed7a79aa7c.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/honkaistar.png": "/assets/catalog-v1/9ed4009f9c54caf8bc92.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Marvel-Rivals.png": "/assets/catalog-v1/331ee4739de920fd88b5.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Minecoins.png": "/assets/catalog-v1/acede853fb735037dbac.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/minecraft.png": "/assets/catalog-v1/c88ff6b44554b75bb67d.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Mobile-Legends.png": "/assets/catalog-v1/0be2d9124977c2dbe6a4.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Neverness-to-Everness.png": "/assets/catalog-v1/cf9f0c5ed5b079974762.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/PUBG-Mobile.png": "/assets/catalog-v1/0ad73e659ec463747238.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/roblox-1000.png": "/assets/catalog-v1/65d1f46654195da87ef3.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/steam.jpg": "/assets/catalog-v1/400009a1d028a94c3943.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/telegram1.jpg": "/assets/catalog-v1/25847ae6a127885eb230.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Tn7fDUd9keys.png": "/assets/catalog-v1/93d1883f2378aaa28330.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Valorant.png": "/assets/catalog-v1/7cdd89fb22c162fe8c4b.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Wuthering-Waves.png": "/assets/catalog-v1/1737c0b5137519d3dafc.webp",
+ "https://laseqzvdjbofjgdpsmai.supabase.co/storage/v1/object/public/Photo/Zenless-Zone-Zero.png": "/assets/catalog-v1/937c6632ae10cf40d2de.webp"
+}));
+const kgFallbacks=new Map([...kgCovers].map(([url,path])=>[path,url]));
+const kgBroken=new Set();
+function kgCoverUrl(url){
+ const local=kgCovers.get(url);
+ return local&&!kgBroken.has(local)?local:url;
+}
+function kgCoverImage(url){
+ return '<img src="'+escapeHtml(kgCoverUrl(url))+'" alt="" loading="lazy" decoding="async">';
+}
+if(typeof document!=='undefined')document.addEventListener('error',event=>{
+ const img=event.target;
+ if(img?.tagName!=='IMG')return;
+ let u;try{u=new URL(img.src)}catch{return}
+ if(u.origin!==location.origin||!kgFallbacks.has(u.pathname))return;
+ kgBroken.add(u.pathname);
+ img.src=kgFallbacks.get(u.pathname);
+},true);
 /* ---------------- CATALOG VIEW: разделы, поиск, категории, подкатегории ---------------- */
 
 // ----- Иконки. В колонке glyph можно писать 'icon:card' и т.п. (набор ниже), обычный эмодзи
@@ -31,7 +75,7 @@ function toneOf(t){ return TONES.includes(t) ? t : 'blue'; }
 // Содержимое плитки: фото (image_url) → иконка 'icon:имя' → эмодзи → иконка по умолчанию.
 function tileInner(glyph, imageUrl){
   const url = imageUrl && String(imageUrl).trim();
-  if(url) return `<img src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async">`;
+  if(url) return kgCoverImage(url);
   const g = (glyph || '').trim();
   if(g.startsWith('icon:') && ICONS[g.slice(5)]) return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[g.slice(5)]}</svg>`;
   if(g && !g.startsWith('icon:')) return `<span class="emo">${escapeHtml(g)}</span>`;

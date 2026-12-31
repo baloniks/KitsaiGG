@@ -183,3 +183,11 @@ html.web #main.adminDesk{grid-template-columns:196px minmax(0,1fr);gap:16px}
 .kgReview code,.kgReview small{color:#adb9ce;font-size:12px;line-height:1.5}
 .kgReview article span{color:#ffcf89;background:#392f23;border-radius:10px;padding:6px 10px;font-size:13px}
 @media(max-width:650px){#admBody .kgReview article{align-items:flex-start;flex-direction:column}.kgReview article div{flex:auto;width:100%}}
+
+#admBody .kgWallets{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr);padding-bottom:12px;border-bottom:1px solid #30394b}
+.kgWallets small{color:#a9b9d3;line-height:1.45}
+.kgWallets .kgProvider strong,.kgMoves strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#admBody .kgWallets [data-health=late] b,.kgMoves .kgOut{color:#ffb786}
+#admBody .kgWallets [data-health=fresh] b,.kgMoves .kgIn{color:#72dfb8}
+#admBody .kgMoves article span{color:#ccdaf4;background:#253146;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:660px){#admBody .kgWallets .kgProviders{grid-template-columns:minmax(0,1fr)}}

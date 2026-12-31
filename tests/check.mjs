@@ -28,6 +28,18 @@ for(const [name,size] of [['logo',160],['favicon',128],['apple-touch-icon',180]]
 }
 for(const file of readdirSync(new URL('../assets/',import.meta.url))){
   if(legacyBrand.has(file))continue;
+  if(file==='catalog-v1'){
+    const images=readdirSync(new URL('../assets/catalog-v1/',import.meta.url));
+    const code=read(bundled?'bundles/shop.min.js':'js/catalog-data.js');
+    const used=[...new Set(code.match(/\/assets\/catalog-v1\/[a-f0-9]{20}\.webp/g))].map(x=>x.split('/').pop());
+    assert.ok(used.length);assert.deepEqual(used.sort(),images.sort());
+    for(const name of images){
+      const data=readFileSync(new URL('../assets/catalog-v1/'+name,import.meta.url));
+      assert.equal(data.toString('ascii',8,12),'WEBP');
+      assert.ok(data.length<1000000);
+    }
+    continue;
+  }
   assert.ok((html+styles.map(read).join('')).includes('assets/'+file),file);
 }
 const noop=()=>{};

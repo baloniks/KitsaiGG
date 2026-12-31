@@ -47,10 +47,10 @@ label.append(title,hint);
 const src=row?.image_url||source?.getAttribute('src');
 hero.replaceChildren();
 let url;
-try{if(src)url=new URL(src,document.baseURI)}catch{}
+try{if(src)url=new URL(kgCoverUrl(src),document.baseURI)}catch{}
 if(url && ['https:','http:'].includes(url.protocol)){
  const pic=new Image();
- pic.alt='';pic.onerror=()=>pic.remove();pic.src=url.href;
+ pic.alt='';pic.onerror=()=>{if(pic.src===url.href)pic.remove()};pic.src=url.href;
  hero.append(pic);head.style.setProperty('--cover','url('+JSON.stringify(url.href)+')');
 }
 else{head.style.setProperty('--cover','radial-gradient(circle at center,#3f72ce,transparent 68%)');if(source?.tagName.toLowerCase()==='svg')hero.append(source.cloneNode(true))}

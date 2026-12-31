@@ -34,7 +34,7 @@ function renderListProduct(cat){
 // фото товара через таблицу products вместо эмодзи.
 function glyphHtml(glyph, imageUrl){
   const url = imageUrl && String(imageUrl).trim();
-  if(url) return `<img src="${url}" alt="" loading="lazy">`;
+  if(url) return kgCoverImage(url);
   return glyph || '';
 }
 
