@@ -176,3 +176,10 @@ html.web #main.adminDesk{grid-template-columns:196px minmax(0,1fr);gap:16px}
 #admBody .kgSystem4 [data-state=available] summary span,#admBody .kgSystem4[data-state=available]>strong{color:#65e6b1}
 #admBody .kgSystem4 [data-state=unknown] summary span,#admBody .kgSystem4[data-state=unknown]>strong{color:#b5c1d7}
 
+
+#admBody .kgReview article,.kgReviewInfo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#admBody .kgReview article{padding:16px;border:1px solid #30394b;border-radius:16px;background:#171d29}
+.kgReview article div{display:grid;gap:6px;overflow-wrap:anywhere;min-width:0;flex:1 1 265px}
+.kgReview code,.kgReview small{color:#adb9ce;font-size:12px;line-height:1.5}
+.kgReview article span{color:#ffcf89;background:#392f23;border-radius:10px;padding:6px 10px;font-size:13px}
+@media(max-width:650px){#admBody .kgReview article{align-items:flex-start;flex-direction:column}.kgReview article div{flex:auto;width:100%}}

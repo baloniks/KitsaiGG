@@ -144,7 +144,7 @@ function receiptHTML(p, id, stamped){
     ${extraFieldRowsHtml(p.recipient2, p.field2Label)}
     ${promoLabel ? `
     <div class="receipt-row"><span>Цена</span><span class="fill"></span><span class="value">${rub(p.price)}</span></div>
-    <div class="receipt-row promo-summary"><span>Промокод ${escapeHtml(promoLabel)}</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${promoPercent}%</span></div>
+    <div class="receipt-row promo-summary"><span>Промокод ${escapeHtml(promoLabel)} · ${promoPercent}%</span><span class="fill"></span><span class="value" style="color:var(--green)">− ${rub(checkoutTotal(p.price - (stamped ? (p.priceAfterPromoFinal ?? p.price) : promoDiscountedPrice(p))))}</span></div>
     ` : ''}
     <div class="receipt-row"><span>Способ оплаты</span><span class="fill"></span><span class="value">${kcoinUsed>0 ? (rubDue>0 ? 'Баланс + KCoin' : 'KCoin') : 'Баланс KitsaiGG'}</span></div>
     ${kcoinUsed>0 ? `
@@ -153,7 +153,7 @@ function receiptHTML(p, id, stamped){
     ${!stamped ? `
     <div class="receipt-row"><span>Баланс сейчас</span><span class="fill"></span><span class="value">${rub(balanceBefore)}</span></div>
     <div class="receipt-row"><span>Спишется с баланса</span><span class="fill"></span><span class="value">− ${rub(rubDue)}</span></div>
-    <div class="receipt-row"><span>Останется</span><span class="fill"></span><span class="value" style="color:${balanceAfter<0?'var(--danger)':'var(--green)'}">${rub(Math.max(balanceAfter,0))}${balanceAfter<0?' · не хватает':''}</span></div>
+    <div class="receipt-row"><span>${balanceAfter<0?'Не хватает':'Останется'}</span><span class="fill"></span><span class="value" style="color:${balanceAfter<0?'var(--danger)':'var(--green)'}">${rub(Math.abs(balanceAfter))}</span></div>
     ` : ''}
     </div>
     <div class="rstub">
@@ -251,6 +251,22 @@ function renderKcoinBox(p){
     updateAndRerender();
   };
 
+  // Сохраняем дробный ввод до окончания редактирования.
+  const syncKcoinField = () => {
+    if (state.pendingPurchase !== p) return;
+    const used = checkoutAmounts(p).kcoinUsed;
+    state.pendingKcoinToUse = used;
+    input.value = String(used);
+    toggle.checked = used > 0;
+  };
+  input.onblur = syncKcoinField;
+  input.onkeydown = event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      input.blur();
+    }
+  };
+
   document.getElementById('kcoinMinus').onclick = () => {
     state.pendingKcoinToUse = Math.max(0, roundKcoin((state.pendingKcoinToUse||0) - 0.01));
     input.value = state.pendingKcoinToUse;
@@ -273,6 +289,11 @@ function renderKcoinBox(p){
 
 function updateConfirmButton(p){
   const btn = document.getElementById('checkoutConfirmBtn');
+  const hint = document.getElementById('checkoutHint');
+  const {balanceAfter, rubDue, kcoinUsed} = checkoutAmounts(p);
+  const pending = Boolean(checkoutPending());
+  hint.hidden = !pending || p.checkoutPaid === true || Boolean(p.submitting);
+  hint.textContent = hint.hidden ? '' : 'У прошлой оплаты пока нет подтверждения. Кнопка проверит её статус без нового списания.';
   const waiting = promoCheck?.purchase === p;
   const total = promoDiscountedPrice(p);
   const invalid = !Number.isFinite(total) || total <= 0;
@@ -283,17 +304,17 @@ function updateConfirmButton(p){
   } else if(p.checkoutPaid){
     btn.textContent = 'Открыть заказы';
     btn.onclick = () => goTab('orders');
-  } else if(checkoutPending()){
+  } else if(pending){
     btn.textContent = 'Проверить статус заказа';
     btn.onclick = confirmPurchase;
   } else if(invalid){
     btn.textContent = 'Проверьте сумму заказа';
     btn.onclick = null;
-  } else if(checkoutAmounts(p).balanceAfter < 0){
-    btn.textContent = 'Недостаточно средств — пополнить';
+  } else if(balanceAfter < 0){
+    btn.textContent = 'Пополнить баланс · не хватает ' + rub(-balanceAfter);
     btn.onclick = () => openTopup();
   } else {
-    btn.textContent = 'Подтвердить и оплатить';
+    btn.textContent = 'Оплатить ' + [rubDue > 0 && rub(rubDue), kcoinUsed > 0 && fmtNum(kcoinUsed) + ' KCoin'].filter(Boolean).join(' + ');
     btn.onclick = confirmPurchase;
   }
 }

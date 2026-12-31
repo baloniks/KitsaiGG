@@ -126,15 +126,41 @@ const kgAdminGate=(()=>{
   if(!updated)throw Error('Войди заново.');
   return updated
  }
- async function start(){
+ async function start(done){
   if(!supabaseClient)return;
   const raw=await waitForTelegramInitData(2000);
   if(!raw)return;
-  if(await probe(raw))await second(raw.startsWith('web:')?supabaseClient:isolated())
+  if(await probe(raw)){
+   done();
+   await second(raw.startsWith('web:')?supabaseClient:isolated())
+  }
  }
  async function gate(){
-  try{await start();return true}
+  let wait;
+  const show=setTimeout(()=>{
+   wait=el('dialog');
+   wait.className='kgMfa kgLoginWait';
+   wait.setAttribute('aria-label','Проверяем вход');
+   wait.oncancel=e=>e.preventDefault();
+   const title=el('h2','Проверяем вход…');
+   title.setAttribute('role','status');
+   wait.append(title);
+   document.body.append(wait);
+   if(wait.showModal)wait.showModal();else wait.open=true;
+  },600);
+  const retry=setTimeout(()=>{
+   if(!wait)return;
+   const again=el('button','Повторить вход');
+   again.onclick=()=>location.reload();
+   wait.append(el('p','Проверка занимает больше времени, чем обычно. Можно подождать или попробовать ещё раз.'),again);
+  },6000);
+  function done(){
+   clearTimeout(show);clearTimeout(retry);
+   wait?.remove();wait=null;
+  }
+  try{await start(done);done();return true}
   catch(e){
+   done();
    const d=el('dialog'),form=el('form'),again=el('button','Повторить вход');
    d.className='kgMfa';d.oncancel=e=>e.preventDefault();
    form.append(el('h2','Вход не завершён'),el('p','Для продолжения нужно подтвердить аккаунт.'),again);

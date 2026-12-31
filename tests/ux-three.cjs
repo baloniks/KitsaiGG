@@ -44,6 +44,7 @@ async function launch(opts={}){
   return {select(){return this},eq(k,v){filters[k]=v;return this},order(){return this},limit(){return this},then(a,b){return get().then(a,b)}};
  }
  const invoke=async(name,options)=>{
+  if(name==='get-profile'&&options?.body?.probe)return {data:{admin:false,verified:false}};
   calls.push({name,body:options?.body});
   if(name==='get-orders'){
    const current=control.hold,orders=control.orders;if(current)await current.promise;

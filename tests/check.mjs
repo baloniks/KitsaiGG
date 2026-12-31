@@ -110,7 +110,9 @@ for(const [balance, kc, discount, due, remaining] of [
   assert.equal(amounts.balanceAfter,remaining);
   evaluate('updateConfirmButton({price:100})');
   assert.equal(by('checkoutConfirmBtn').onclick===evaluate('confirmPurchase'),remaining>=0);
-  assert.equal(evaluate("receiptHTML({price:100,title:'Test'},'123',false)").includes('не хватает'),remaining<0);
+  const receipt = evaluate("receiptHTML({price:100,title:'Test'},'123',false)");
+  assert.equal(receipt.includes('Не хватает'),remaining<0);
+  if(remaining<0)assert.ok(by('checkoutConfirmBtn').textContent.includes(evaluate('rub(0.01)')));
 }
 // Имитируем потерю ответа и перезагрузку с тем же хранилищем.
 const attempts = new Map(), requests = [], tabs = [];

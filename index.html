@@ -49,7 +49,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=4c952f3ec73a29d8">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=20dcd6350ddebd0e">
 </head>
 <body>
 <div class="phone">
@@ -399,6 +399,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <button type="button" class="kmax" id="kcoinMaxBtn" aria-label="Использовать максимум KCoin">Макс</button>
         </div>
       </div>
+      <p class="kgCheckoutHint" id="checkoutHint" role="status" hidden></p>
       <button class="btn-primary" id="checkoutConfirmBtn">Подтвердить и оплатить</button>
       <button class="btn-secondary" id="btnCheckoutCancel">Отменить</button>
     </section>
@@ -1121,7 +1122,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=768e3c5fde0685c3"></script>
+<script defer src="./bundles/shop.min.js?v=b9fe7d3a0f62120c"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

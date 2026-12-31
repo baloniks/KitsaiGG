@@ -180,8 +180,8 @@ const profitPanel=(()=>{
   if(next!=='admin-profit')snapshot=null;
  }
  let pageSeq=0,tab='',pageOffset=0,user=null,query='',busy=false;
- const groups={users:['users'],pay:['pay','ton','crypto','lave','top'],goods:['goods'],promo:['promo','uses'],refs:['refs','due','bonus'],fraud:['fraud','moderated','held','flags'],send:['send'],sys:['issues','providers','hiddenIssues','sys','hold','errors'],log:['log','changes'],history:['history'],bills:['bills']};
- const labels={queue:'Заказы',providers:'Поставщики',credits:'Пополнения владельца',moderated:'Заказы',hiddenIssues:'Скрытые',issues:'Ошибки выдачи',"users":"Пользователи","pay":"Antilopay","ton":"TON","crypto":"CryptoBot","lave":"LavePay","top":"Пополнения","goods":"Товары","promo":"Промокоды","uses":"Использования","refs":"Рефералы","bonus":"Начисления","fraud":"Антифрод","flags":"Сигналы","held":"На проверке","send":"Рассылки","sys":"Gameau и Gengine","hold":"HoldBoost","errors":"Ошибки сайта","log":"Журнал","history":"Заказы клиента","bills":"Счета","due":"К начислению","changes":"Действия админа"};
+ const groups={users:['users'],pay:['pay','ton','crypto','lave','top'],goods:['goods'],promo:['promo','uses'],refs:['refs','due','bonus'],fraud:['fraud','moderated','held','flags'],send:['send'],sys:['issues','review','providers','hiddenIssues','sys','hold','errors'],log:['log','changes'],history:['history'],bills:['bills']};
+ const labels={review:'На контроле',queue:'Заказы',providers:'Поставщики',credits:'Пополнения владельца',moderated:'Заказы',hiddenIssues:'Скрытые',issues:'Ошибки выдачи',"users":"Пользователи","pay":"Antilopay","ton":"TON","crypto":"CryptoBot","lave":"LavePay","top":"Пополнения","goods":"Товары","promo":"Промокоды","uses":"Использования","refs":"Рефералы","bonus":"Начисления","fraud":"Антифрод","flags":"Сигналы","held":"На проверке","send":"Рассылки","sys":"Gameau и Gengine","hold":"HoldBoost","errors":"Ошибки сайта","log":"Журнал","history":"Заказы клиента","bills":"Счета","due":"К начислению","changes":"Действия админа"};
  const columns={queue:['title','stage','price_rub','telegram_id','recipient','qty','id','kcoin_used','created_at','taken_at','cancel_reason','blocked'],credits:['telegram_id','amount_usd','reason','previous','resulting','created_at','id'],moderated:['title','telegram_id','provider','price_rub','reasons','blocked','created_at','id'],issues:['provider','title','issue','attempts','status','error_code','purchase_id','created_at','updated_at','next_poll_at','id'],"users":["telegram_id","username","balance","kcoin_balance","created_at"],"pay":["status","amount_usd","telegram_id","op_state","created_at","id"],"ton":["status","amount_usd","credited_usd","telegram_id","created_at","id"],"crypto":["status","amount_rub","telegram_id","created_at","id"],"lave":["status","amount_rub","telegram_id","created_at","id"],"top":["status","amount","telegram_id","created_at","id"],"goods":["title","active","delivery_provider","gengine_at","price_usd","rate_usd","synced","id"],"promo":["code","scope","discount_percent","active","expires_at","max_users","uses_per_user","created_at","id"],"uses":["code","telegram_id","used_at","order_id","id"],"refs":["referrer_id","referred_id","created_at"],"bonus":["referrer_telegram_id","kcoin_bonus","referred_telegram_id","created_at","order_id","id"],"fraud":["telegram_id","status","flags_count","last_flag_code","force_moderation","auto_issue_disabled","updated_at"],"flags":["code","telegram_id","created_at","payment_id","id"],"held":["status","amount_usd","telegram_id","op_state","created_at","id"],"send":["status","sent","failed","preview","created_at","id"],"sys":["provider","status","attempts","error_code","updated_at","purchase_id","id"],"hold":["status","attempts","error_code","created_at","purchase_id","id"],"errors":["kind","created_at","id"],"log":["event","actor","amount","currency","created_at","id"],"history":["title","status","price_rub","telegram_id","created_at","id"],"bills":["title","status","amount_usd","created_at","expires_at","id"],"due":["title","referrer_id","referred_id","profit","bonus_due","created_at","id"],"changes":["event","actor","subject","created_at","id"]};
  columns.hiddenIssues=[...columns.issues,'hidden_at','still_active'];
  const names={kcoin_used:'Оплачено KCoin',stage:'Статус',qty:'Количество',recipient:'Получатель',taken_at:'Взяли в работу',cancel_reason:'Причина отмены',scope:'Товар',gengine_at:'Синхронизация G-Engine',reason:'Причина',previous:'До пополнения',resulting:'После пополнения',reasons:'Причины проверки',blocked:'Ограничение',hidden_at:'Скрыто',still_active:'Ошибка ещё активна',issue:'Причина',next_poll_at:'Следующая проверка',telegram_id:'Telegram ID',username:'Ник',balance:'Баланс',kcoin_balance:'KCoin',created_at:'Дата',status:'Статус',amount_usd:'Сумма',amount_rub:'Сумма по счёту',credited_usd:'Зачислено',op_state:'Операция',amount:'Сумма',active:'Активен',delivery_provider:'Поставщик',price_usd:'Цена',rate_usd:'Курс товара',synced:'Проверка остатков',code:'Код',discount_percent:'Скидка, %',expires_at:'Действует до',max_users:'Лимит клиентов',uses_per_user:'На клиента',used_at:'Применён',order_id:'Заказ',referrer_id:'Пригласил',referred_id:'Клиент',referrer_telegram_id:'Пригласил',referred_telegram_id:'Клиент',kcoin_bonus:'Начислено KCoin',bonus_due:'К начислению KCoin',profit:'Прибыль до бонуса',flags_count:'Сигналы',last_flag_code:'Последний сигнал',force_moderation:'Ручная проверка',auto_issue_disabled:'Автовыдача отключена',updated_at:'Обновлено',payment_id:'Платёж',sent:'Отправлено',failed:'Ошибки',preview:'Текст',provider:'Поставщик',attempts:'Попытки',error_code:'Код ошибки',purchase_id:'Заказ',kind:'Тип',event:'Событие',actor:'Автор',currency:'Валюта',price_rub:'Продажа',subject:'Объект',id:'ID',title:'Название'};
@@ -376,7 +376,7 @@ const profitPanel=(()=>{
   const stamp=++pageSeq,host=$('admBody'),tabs=node('div',null,'admTabs'),filter=node('form',null,'admSearch'),search=node('input');
   const list=node('div','Загрузка…','admList'),confirm=node('div');confirm.id='admConfirm';
   const group=Object.values(groups).find(g=>g.includes(tab));
-  if(group?.length>1)for(const t of group){if(t==='hiddenIssues'&&!can('manage_issues'))continue;const b=button(labels[t],()=>{tab=t;query='';pageOffset=0;browse()});if(t==='hiddenIssues')b.dataset.hiddenIssues='';b.setAttribute('aria-pressed',String(t===tab));tabs.append(b)}
+  if(group?.length>1)for(const t of group){if(t==='review'&&!(can('orders')||can('pay')))continue;if(t==='hiddenIssues'&&!can('manage_issues'))continue;const b=button(labels[t],()=>{tab=t;query='';pageOffset=0;browse()});if(t==='hiddenIssues')b.dataset.hiddenIssues='';b.setAttribute('aria-pressed',String(t===tab));tabs.append(b)}
   host.classList.toggle('kgOps',['credits','users','queue','goods','promo','providers'].includes(tab));host.replaceChildren(tabs);if(tab==='queue')queueTabs(tabs);
   if(tab==='history')host.append(button('‹ Все пользователи',()=>{tab='users';user=null;pageOffset=0;query='';browse()}),node('h3','Заказы · '+user));
   if(tab==='moderated')host.append(node('small','На проверке • только заказы без начатой выдачи. Одобрение запускает один заказ. Ограничения профиля сохраняются.'));
@@ -387,7 +387,7 @@ const profitPanel=(()=>{
   search.type='search';search.value=query;search.maxLength=60;search.placeholder='Поиск по записям';search.setAttribute('aria-label','Поиск по записям');
   filter.append(search,node('button','Найти','btn-ghost'));filter.onsubmit=e=>{e.preventDefault();pageOffset=0;query=search.value.trim();browse()};
   if(tab==='credits')host.append(button('‹ Пользователи',()=>openSection('users')));
-  if(tab==='providers')filter.hidden=true;
+  if(tab==='providers'||tab==='review')filter.hidden=true;
   host.append(confirm,filter,list);$('main').scrollTop=0;
   try{
    const res=await call({action:'browse',tab,filter:queueFilter,offset:pageOffset,query,uid:user});if(stamp!==pageSeq)return;
@@ -401,7 +401,23 @@ const profitPanel=(()=>{
    }}if(tab==='users'&&res.mayCredit===true){host.insertBefore(button('История пополнений',()=>{tab='credits';query='';pageOffset=0;browse()}),filter);for(const r of res.rows)r.mayCredit=true}
    if(tab==='promo'&&res.products){const scope=$('promoScope');if(scope){scope.replaceChildren(new Option('Все товары',''),...res.products.map(p=>new Option(p.title+' · '+p.id,p.id)));scope.disabled=false}}
    if(tab==='providers'){refreshAlerts(true,{providers:res.rows,count:res.count,gengine:res.gengine});renderProviders(list,res);return}
+   if(tab==='review'){
+    list.classList.add('kgReview');
+    const intro=node('div',null,'kgReviewInfo');
+    intro.append(node('strong','На контроле · '+res.count),node('small','Проверено '+msk(res.checked_at)));
+    const notes=[];
+    if(can('orders'))notes.push('Заказы после срока выдачи. Без срока — через 30 минут.');
+    if(can('pay'))notes.push('Пополнения через 15 минут после отметки об оплате. Отсутствие записи в журнале требует сверки.');
+    list.replaceChildren(intro,node('small',notes.join(' ')));
+    for(const r of res.rows.slice(0,20)){
+     const row=node('article'),details=node('div'),time=node('small',msk(r.started));
+     details.append(node('strong',r.source+' · '+r.item),node('code',r.ref));
+     row.append(details,node('span',r.reason),time);list.append(row)
+    }
+    if(!res.rows.length)list.append(node('p',pageOffset?'На этой странице записей нет.':'Сейчас нет операций для сверки.'));
+   }else{
    list.replaceChildren(...res.rows.slice(0,20).map(card));gridList(list,res.rows.slice(0,20));if(!res.rows.length)list.textContent=tab==='issues'&&!query?'Активных ошибок выдачи нет.':'Записей нет.';
+   }
    const pager=node('div',null,'admTabs');
    if(pageOffset)pager.append(button('‹ Назад',()=>{pageOffset-=20;browse()}));
    pager.append(button('Обновить',()=>{if(tab==='issues')refreshAlerts(true);browse()}));

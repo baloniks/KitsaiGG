@@ -169,4 +169,11 @@ async function initWebAuth(){
     }
   }catch(e){}
 }
-document.addEventListener('DOMContentLoaded', async () => { if(!(await kgAdminGate.ready()))return;initWebAuth().catch(e => console.error('initWebAuth', e)); });
+document.addEventListener('DOMContentLoaded', async () => {
+  if(!inTelegramProfile()){
+    setWebProfileAuth('pending');
+    renderOrders();
+  }
+  if(!(await kgAdminGate.ready()))return;
+  initWebAuth().catch(e => console.error('initWebAuth', e));
+});

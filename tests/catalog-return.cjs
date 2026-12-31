@@ -47,7 +47,7 @@ async function launch(options={}){
   };
   return {select(x){col=x;return this},eq(k,v){where[k]=v;return this},order(){return this},limit(n){take=n;return this},then(a,b){return exec().then(a,b)}};
  }
- w.supabase={createClient:()=>({from:query,rpc:async(n,o)=>{calls.push({rpc:n});return {data:n==='antilopay_public_rate'?89:n==='catalog_offer_prices_v1'?Object.fromEntries((o?.p_product_ids||[]).map(k=>[k,[]])):[],error:null}},functions:{invoke:async(n,o)=>{calls.push({edge:n,body:o?.body});throw Error('Unexpected Edge function/payment')}},auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{}})}})};
+ w.supabase={createClient:()=>({from:query,rpc:async(n,o)=>{calls.push({rpc:n});return {data:n==='antilopay_public_rate'?89:n==='catalog_offer_prices_v1'?Object.fromEntries((o?.p_product_ids||[]).map(k=>[k,[]])):[],error:null}},functions:{invoke:async(n,o)=>{if(n==='get-profile'&&o?.body?.probe)return {data:{admin:false,verified:false}};calls.push({edge:n,body:o?.body});throw Error('Unexpected Edge function/payment')}},auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{}})}})};
  if(options.setup)options.setup({w,rows,tables,hold,fail});
  run(baseline||source?bundle:emitted);
  run('logClientError=()=>{};loadOrders=async()=>{};loadBalance=async()=>{};loadReferralStats=async()=>{};tkCheckReplies=async()=>{};');
