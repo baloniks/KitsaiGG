@@ -181,7 +181,7 @@ function openStockSheet(productId, idx, chip){
 }
 
 /* ---------- Колокольчик: уведомления «снова в наличии» в браузере ---------- */
-const INBOX = { items: [], timer: null, wrap: null, btn: null, badge: null, loading: false };
+const INBOX = { items: [], timer: null, wrap: null, btn: null, badge: null, loading: null, revision: 0, failed: false, removing: new Set() };
 const INBOX_SEEN_KEY = 'stockInboxSeen';
 function inboxSeen(){ try { return JSON.parse(localStorage.getItem(INBOX_SEEN_KEY)) || {}; } catch(_){ return {}; } }
 function inboxMarkSeen(){
@@ -212,27 +212,36 @@ function paintBell(){
   INBOX.badge.hidden = n === 0;
 }
 async function loadStockInbox(silent){
-  if(!supabaseClient || !window.__webUid || INBOX.loading) return;
-  INBOX.loading = true;
-  try {
-    const { data, error } = await supabaseClient.from('stock_notifications')
-      .select('id, product_id, variant_index, notified_at')
-      .eq('user_id', window.__webUid).not('notified_at', 'is', null)
-      .order('notified_at', { ascending: false }).limit(50);
-    if(error) return;
-    const seen = inboxSeen();
-    const fresh = (data || []).filter(i => !seen[i.id] && !INBOX.items.some(o => o.id === i.id));
-    INBOX.items = data || [];
-    paintBell();
-    if(fresh.length && !silent){
-      const f = inboxProductInfo(fresh[0]);
-      showToast('🔔 Снова в наличии: ' + f.title + (f.label ? ' · ' + f.label : '') + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
-    }
-  } catch(_){} finally { INBOX.loading = false; }
+  const uid = window.__webUid;
+  if(!supabaseClient || !uid || isTgApp()) return;
+  if(INBOX.loading) return INBOX.loading;
+  const revision = INBOX.revision;
+  const current = () => uid === window.__webUid && revision === INBOX.revision;
+  INBOX.loading = (async () => {
+    try {
+      const { data, error } = await supabaseClient.rpc('kg_stock_inbox_v1');
+      if(!current()) return;
+      if(error || !Array.isArray(data)){ INBOX.failed = true; return; }
+      INBOX.failed = false;
+      const seen = inboxSeen();
+      const fresh = data.filter(i => !seen[i.id] && !INBOX.items.some(o => o.id === i.id));
+      INBOX.items = data;
+      paintBell();
+      if(fresh.length && !silent){
+        const f = inboxProductInfo(fresh[0]);
+        showToast('🔔 Снова в наличии: ' + f.title + (f.label ? ' · ' + f.label : '') + (fresh.length > 1 ? ' и ещё ' + (fresh.length - 1) : ''));
+      }
+    } catch(_){ if(current()) INBOX.failed = true; }
+  })();
+  try { await INBOX.loading; } finally { INBOX.loading = null; }
 }
 function renderInbox(){
   const list = INBOX.wrap.querySelector('.nb-list');
   list.innerHTML = '';
+  if(INBOX.failed){
+    list.innerHTML = '<div class="nb-empty">Не удалось обновить уведомления. Откройте список ещё раз.</div>';
+    if(!INBOX.items.length) return;
+  }
   if(!INBOX.items.length){
     list.innerHTML = '<div class="nb-empty">Пока пусто. Нажмите на товар «Нет в наличии» и выберите «Сообщить о наличии» — когда он появится, уведомление будет здесь.</div>';
     return;
@@ -247,11 +256,26 @@ function renderInbox(){
     const open = el.querySelector('.nb-open');
     if(!info.ref) open.hidden = true;
     open.onclick = () => { closeInbox(); openCatalogItem(info.ref); };
-    el.querySelector('.nb-x').onclick = async () => {
+    const remove = el.querySelector('.nb-x');
+    remove.onclick = async () => {
+      const uid = window.__webUid;
+      if(!uid || INBOX.removing.has(row.id)) return;
+      INBOX.removing.add(row.id);
+      remove.disabled = true;
+      try {
+        const { data, error } = await supabaseClient.rpc('kg_stock_dismiss_v1', { p_id: row.id });
+        if(uid !== window.__webUid) return;
+        if(error || data !== true) throw new Error('dismiss_failed');
+      } catch(_){
+        if(uid === window.__webUid) showToast('Не удалось убрать уведомление. Попробуйте ещё раз.');
+        return;
+      } finally {
+        INBOX.removing.delete(row.id);
+        remove.disabled = false;
+      }
+      INBOX.revision++;
       INBOX.items = INBOX.items.filter(i => i.id !== row.id);
       renderInbox(); paintBell();
-      try { await supabaseClient.from('stock_notifications').delete().eq('id', row.id).eq('user_id', window.__webUid); } catch(_){}
-      // подписка закрыта — кнопка у номинала снова обычная
       saveStockSub(stockSubKey(row.product_id, row.variant_index), false);
       repaintNotifyChips(stockSubKey(row.product_id, row.variant_index));
     };
