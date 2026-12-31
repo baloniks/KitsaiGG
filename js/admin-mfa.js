@@ -19,11 +19,15 @@ const kgAdminGate=(()=>{
   const tg=getTelegramInitData(),d=el('dialog'),form=el('form'),head=el('h2'),desc=el('p'),field=el('input'),error=el('div'),next=el('button'),cancel=el('button','Закрыть'),media=el('div');
   d.className='kgMfa';head.id='kgMfaTitle';d.setAttribute('aria-labelledby',head.id);
   error.setAttribute('role','alert');cancel.type='button';cancel.onclick=()=>d.close();next.type='submit';
-  form.append(el('small','KITSAIGG  /  АДМИН-ПАНЕЛЬ'),head,desc,media,field,error,next,cancel);d.append(form);
+  const link=el('button','Привязать почту');link.type='button';link.hidden=true;
+  link.onclick=()=>{if(!busy)kgSecurity.open(true,addr=>{
+   if(d.open&&step==='email'){field.value=addr;error.textContent='';desc.textContent='Почта привязана. Получи код входа.';next.focus()}
+  })};
+  form.append(el('small','KITSAIGG  /  АДМИН-ПАНЕЛЬ'),head,desc,media,field,error,next,link,cancel);d.append(form);
   document.body.append(d);d.onclose=()=>{reject(Error('Вход отменён'));field.value='';media.replaceChildren();d.remove()};
   let email='',factor='',step='',busy=false,token='';
   function screen(key,title,copy,btn){
-   step=key;head.textContent=title;desc.textContent=copy;next.textContent=btn;
+   link.hidden=!tg||key!=='email';step=key;head.textContent=title;desc.textContent=copy;next.textContent=btn;
    field.value='';field.required=true;field.type=key==='email'?'email':'text';
    field.inputMode=key==='email'?'email':'numeric';
    field.autocomplete=key==='email'?'email':'one-time-code';
@@ -69,6 +73,7 @@ const kgAdminGate=(()=>{
     if(step==='email'){
      email=value;
      const result=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
+     if(result.error?.code==='otp_disabled')throw Error('Проверь адрес. Если у тебя только Telegram, нажми «Привязать почту».');
      if(result.error)throw Error('Не удалось отправить код. Проверь почту и повтори позже.');
      screen('mail','Подтверди почту','Введи код из письма для входа в мини-приложение.','Продолжить')
     }else if(step==='mail'){
@@ -210,5 +215,5 @@ const kgAdminGate=(()=>{
    ready=true;pw.hidden=btn.hidden=false;pw.focus()
   }catch{desc.textContent='Не удалось подтвердить доступ. Войди в аккаунт заново.'}
  }
- return {open,identity,beforeSignIn,ready:()=>boot??=gate(),proof:()=>pass,lock(){pass=''}}
+ return {open,identity,setupFactor:()=>second(getTelegramInitData()?isolated():supabaseClient).catch(()=>false),beforeSignIn,ready:()=>boot??=gate(),proof:()=>pass,lock(){pass=''}}
 })();

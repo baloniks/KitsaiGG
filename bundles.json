@@ -54,6 +54,7 @@
     "js/ton.js",
     "js/profit.js",
     "js/admin-mfa.js",
+    "js/security.js",
     "js/bootstrap.js",
     "js/channel.js",
     "js/auth.js",

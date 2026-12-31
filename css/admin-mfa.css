@@ -19,4 +19,6 @@
 .kgMfa [hidden],.kgMfa div:empty{display:none!important}
 .kgMfa img{display:block;background:white;padding:10px;width:168px;margin:0 auto 14px;border-radius:12px}
 .kgMfa summary{cursor:pointer}
+#kgSecurityOpen{width:100%;font:inherit;color:inherit;background:transparent;border:0;text-align:left;cursor:pointer}
+.kgSecurityFields{display:grid;gap:10px;min-width:0}.kgSecurity input{min-width:0}.kgSecurity p{overflow-wrap:anywhere}.kgSecurity form{grid-template-columns:minmax(0,1fr)}
 .kgMfa code{display:block;overflow-wrap:anywhere;user-select:all;margin-top:10px}
