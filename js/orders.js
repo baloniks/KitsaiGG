@@ -371,9 +371,6 @@ function bindPurchaseTools(){
   el('kgOrderQuery').oninput=refresh;
   el('kgOrderStatus').onchange=refresh;
   el('kgReset').onclick=()=>{resetPurchaseFilters();refresh();el('kgOrderQuery').focus()};
-  el('kgToOrders').onclick=()=>{resetPurchaseFilters();goTab('orders')};
-  el('kgToSupport').onclick=()=>el('linkSupport').click();
-  el('kgToTickets').onclick=()=>el('linkMyTickets').click();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindPurchaseTools,{once:true});
 else bindPurchaseTools();

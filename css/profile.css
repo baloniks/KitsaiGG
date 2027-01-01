@@ -285,10 +285,8 @@
 /* Wallet and recent receipts */
 .kgRecent,.kgRecBody,.pf-main{min-width:0}
 .kgRecent:not([hidden]){display:flex;flex-direction:column;gap:14px;margin-top:16px}
-.kgShortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.kgShortcuts button,.kgRecBody,#kgFind label,#kgOrderStatus{border:1px solid var(--border,#323949);border-radius:16px;background:var(--surface);color:var(--text)}
-.kgShortcuts button{display:flex;flex-direction:column;align-items:center;gap:7px;font:600 12px var(--font-body);padding:13px 0;cursor:pointer}
-.kgShortcuts svg,#kgFind svg{width:21px;height:21px;color:#84adff;flex-shrink:0}
+.kgRecBody,#kgFind label,#kgOrderStatus{border:1px solid var(--border,#323949);border-radius:16px;background:var(--surface);color:var(--text)}
+#kgFind svg{width:21px;height:21px;color:#84adff;flex-shrink:0}
 .kgRecBody{padding:16px;flex:1}
 .kgRecBody h3{font-size:17px;font-weight:700;margin:0 0 6px}
 #kgRecList{font-size:13px;color:var(--text-muted);line-height:1.5}
@@ -327,15 +325,13 @@
  .kgRecentRow{gap:7px}
 }
 @media(hover:hover){
- .kgShortcuts button:hover,.kgRecentRow:hover{color:#93b7ff}
- .kgShortcuts button:hover{border-color:#6292fa}
+ .kgRecentRow:hover{color:#93b7ff}
 }
 @media(min-width:860px){
  html.web .view.active[data-view="orders"]{max-width:1040px}
  html.web .view.active[data-view="profile"]>.pf-ref{grid-column:2;grid-row:3/span 3}
  html.web .view.active[data-view="profile"]>#linkAdminPanel{order:1}
  html.web .kgRecent:not([hidden]){margin:0}
- html.web .kgShortcuts button{flex-direction:row;justify-content:center;min-height:60px}
  html.web .kgRecBody{padding:22px}
  html.web .kgRecentRow{gap:14px;padding:16px 0}
  html.web .kgRecentRow b{font-size:15px}
