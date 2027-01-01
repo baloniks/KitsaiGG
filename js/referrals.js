@@ -1,25 +1,62 @@
+// Preserve a landing invite across catalog navigation and the login dialog.
+const kgInvite = (() => {
+  const key='kg_invite_v3', ttl=7*86400000;
+  const valid=s=>typeof s==='string' && (/^[a-z][a-z0-9_]{2,19}$/i.test(s) ||
+    (/^-?[1-9][0-9]{0,15}$/.test(s)&&Number.isSafeInteger(Number(s))));
+  let pending=null;
+  const save=item=>{pending=item;try{localStorage.setItem(key,JSON.stringify(item))}catch{}};
+  try{pending=JSON.parse(localStorage.getItem(key))}catch{}
+  function code(){
+    return valid(pending?.code)&&pending.until>Date.now()&&pending.until<=Date.now()+ttl ? pending.code : '';
+  }
+  const params=new URLSearchParams(location.search);
+  if(!window.Telegram?.WebApp?.initData && params.getAll('ref').length===1 && valid(params.get('ref'))){
+    save({code:params.get('ref').toLowerCase(),until:Date.now()+ttl});
+    try{const url=new URL(location.href);url.searchParams.delete('ref');history.replaceState(history.state,'',url)}catch{}
+  }
+  let channel;
+  function render(){
+    const tg=!!window.Telegram?.WebApp?.initData;
+    const choice=channel || (tg?'tg':'web');
+    const value=valid(state.loginName)?state.loginName.toLowerCase():String(state.telegramId||state.referralId||'');
+    const link=valid(value)?(choice==='web'?'https://kitsai.shop/?ref=':'https://t.me/'+BOT_USERNAME+'?start=')+encodeURIComponent(value):'';
+    document.querySelectorAll('[data-invite-channel]').forEach(button=>{
+      button.setAttribute('aria-pressed',String(button.dataset.inviteChannel===choice));
+      button.style.order=button.dataset.inviteChannel===(tg?'tg':'web')?'0':'1';
+      button.onclick=()=>{channel=button.dataset.inviteChannel;render()};
+    });
+    document.getElementById('refLinkText').textContent=link||'Загрузка…';
+    document.getElementById('btnCopyRef').disabled=!link;
+    document.getElementById('fxLink').value=link;
+    document.getElementById('fxCopy').disabled=document.getElementById('fxShare').disabled=!link;
+  }
+  let loading=false;
+  async function ensureLink(){
+    render();
+    if(loading||!state.webLoggedIn||state.telegramId||state.referralId||valid(state.loginName))return;
+    loading=true;
+    try{
+      const ctx=await ordersContext();
+      if(ctx.status!=='ready')return;
+      const {data,error}=await invokeFast('kg-referrals-v2',{body:{init_data:ctx.initData,tab:'all',query:'',page:0}});
+      if(error||!valid(String(data?.referral_id))||(await ordersContext()).owner!==ctx.owner)return;
+      state.referralId=data.referral_id;
+      state.referral.count=data.total;state.referral.earned=data.earned;
+      renderReferral();
+    }catch{}finally{
+      loading=false;
+      if(document.getElementById('btnCopyRef').disabled)document.getElementById('refLinkText').textContent='Открой «Мои лисички» для обновления';
+    }
+  }
+  return {render,ensureLink,fields:()=>code()?{ref_code:code()}:{},finish(){if(pending)save(null)}};
+})();
+
 function renderReferral(){
   document.getElementById('refCount').textContent = state.referral.count;
-  // Бонус реферера начисляется в KCoin, а не в рублях — не показываем как $
   document.getElementById('refEarned').textContent = state.referral.earned.toLocaleString('ru-RU') + ' KC';
-
-  const linkEl = document.getElementById('refLinkText');
-  const refId = state.telegramId || state.referralId;
-  // Если у аккаунта задан логин с сайта (только у входа по почте, см. set-credentials) —
-  // ссылка показывает его вместо служебного числового id: короче, читается и не меняется.
-  // Бот (/start) понимает оба варианта — см. resolveReferrerId на сервере.
-  const refCode = state.loginName || refId;
-  if (refCode) {
-    // Ссылка ведёт на самого бота: новый пользователь придёт в личку с
-    // сообщением "/start <id или логин>", и вебхук бота (не мини-апп)
-    // сразу зафиксирует, кто кого привёл, ещё до открытия мини-аппа.
-    linkEl.textContent = `https://t.me/${BOT_USERNAME}?start=${refCode}`;
-  } else if (state.webLoggedIn) {
-    linkEl.textContent = 'Загрузка...';
-  } else {
-    linkEl.textContent = 'Откройте через Telegram, чтобы получить свою ссылку';
-  }
+  kgInvite.render();
 }
+
 
 /* Подтягиваем статистику по рефералам с сервера */
 // Кэш реферальной статистики — данные меняются только при покупках рефералов,
@@ -245,8 +282,8 @@ const foxHub=(()=>{
   function clear(){
     ++generation; clearTimeout(timer);
     by('Rows').replaceChildren(); by('Pages').hidden=true;
-    by('Note').textContent=''; by('Link').value='';
-    by('Share').disabled=by('Copy').disabled=true;
+    by('Note').textContent='';
+    kgInvite.render();
     for(const id of ['Total','Paid','Earn'])by(id).textContent='—';
   }
   function exit(){
@@ -288,10 +325,8 @@ const foxHub=(()=>{
       state.referral.count=data.total;state.referral.earned=data.earned;
       if(!state.telegramId)state.referralId=data.referral_id;
       renderReferral();setReferralStatsCache(data.total,data.earned);
-      by('Link').value='https://t.me/'+BOT_USERNAME+'?start='+encodeURIComponent(/^[a-z][a-z0-9_]{2,19}$/i.test(state.loginName||'')?state.loginName:data.referral_id);
-      by('Share').disabled=by('Copy').disabled=false;
       by('Total').textContent=data.total;by('Paid').textContent=data.paid;by('Earn').textContent=money(data.earned);
-      by('Note').textContent=data.matches?'Найдено '+data.matches:by('Search').value||(!history&&by('Filter').value!=='all')?'Нет совпадений':history?'Начислений пока нет':'Здесь появятся друзья, которые запустят бота по твоей ссылке.';
+      by('Note').textContent=data.matches?'Найдено '+data.matches:by('Search').value||(!history&&by('Filter').value!=='all')?'Нет совпадений':history?'Начислений пока нет':'Здесь появятся друзья, которые зарегистрируются по твоей ссылке.';
       by('Rows').replaceChildren(...data.rows.map(row));
       by('Pages').hidden=data.matches<=20;by('Prev').disabled=!page;by('Next').disabled=(page+1)*20>=data.matches;
       by('Page').textContent=(page+1)+' из '+Math.ceil(data.matches/20);

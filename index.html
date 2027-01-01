@@ -49,7 +49,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=04c8462d4311d34c">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=9a5f896b281c8857">
 </head>
 <body>
 <div class="phone">
@@ -521,7 +521,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <div class="pf-ref-stat"><div class="n" id="refCount">0</div><div class="l">рефералов</div></div>
           <div class="pf-ref-stat gold"><div class="n" id="refEarned">0 KC</div><div class="l">заработано</div></div>
         </div>
-        <div class="pf-ref-linklbl">Ваша ссылка</div>
+        <div class="pf-ref-linklbl">Ваша ссылка</div><div class="inviteTabs" role="group" aria-label="Куда ведёт приглашение"><button type="button" data-invite-channel="web">Сайт</button><button type="button" data-invite-channel="tg">Telegram</button></div>
         <div class="pf-link">
           <span id="refLinkText">Загрузка...</span>
           <button id="btnCopyRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</button>
@@ -566,9 +566,9 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <div class="fxHero">
           <span>Реферальная программа</span>
           <h2>Мои лисички</h2>
-          <p>Отправь ссылку другу. Когда он запустит бота и привяжется к тебе, ты сможешь получать 35% от прибыли с его покупок в KCoin.</p>
+          <p>Отправь ссылку другу. За покупки друзей, которые впервые зарегистрируются на сайте или запустят бота по твоей ссылке, ты получишь 35% от прибыли в KCoin.</p>
           <div class="fxStats"><div>Приглашено<b id="fxTotal">—</b></div><div>С бонусом<b id="fxPaid">—</b></div><div>Заработано<b id="fxEarn">—</b></div></div>
-          <div class="fxTools"><input id="fxLink" readonly aria-label="Ссылка для приглашения"><button id="fxCopy">Копировать</button><button id="fxShare">Поделиться</button></div>
+          <div class="inviteTabs" role="group" aria-label="Куда ведёт приглашение"><button type="button" data-invite-channel="web">Сайт</button><button type="button" data-invite-channel="tg">Telegram</button></div><div class="fxTools"><input id="fxLink" readonly aria-label="Ссылка для приглашения"><button id="fxCopy">Копировать</button><button id="fxShare">Поделиться</button></div>
         </div>
         <div class="fxTools"><button id="fxPeople">Друзья</button><button id="fxHistory">Начисления</button><button id="fxTop">Топ-15</button></div>
         <div class="fxTools"><input type="search" id="fxSearch" maxlength="64" placeholder="Поиск по нику" aria-label="Поиск по нику"><select id="fxFilter" aria-label="Фильтр начислений"><option value="all">Все друзья</option><option value="paid">С бонусом</option><option value="waiting">Без бонуса</option></select><button id="fxRefresh">Обновить</button></div>
@@ -1148,7 +1148,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=364540d44a016460"></script>
+<script defer src="./bundles/shop.min.js?v=f27744c20f7d3a10"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

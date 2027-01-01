@@ -5,6 +5,7 @@ function showView(name, {sub=false, title=''} = {}){
   if(name!=='admin-panel' && document.querySelector('.view.active[data-view="admin-panel"]')) profitPanel.leaveHome(name);
   if(name==='profile' && ordersOwner?.startsWith('tg:') && ordersOwner!==ordersTelegramOwner())renderOrders();
   if(name==='profile' && ordersOwner && ordersAccess==='ready' && !state.ordersLoaded)renderRecentOrders(state.orders.length>0);
+  if(name==='profile')kgInvite.ensureLink();
   if(name==='foxes')foxHub.open();else foxHub.exit();
   catalogRouteBefore(name);
   closeStockSheet();

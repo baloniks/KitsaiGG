@@ -65,11 +65,13 @@ const authMsg = code => AUTH_MESSAGES[code] || 'Не удалось войти. 
 async function applySession(s){ s=await kgAdminGate.beforeSignIn(s);
   const { error } = await supabaseClient.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token });
   if(error) throw new Error('Не удалось сохранить сессию. Попробуйте ещё раз');
+  kgInvite.finish();
 }
 
 let _tgLoginToken = 0; // новый запуск или закрытие окна отменяют прежний опрос
 async function tgLogin(onLink){
   const token = ++_tgLoginToken;
+  const referral=kgInvite.fields();
   const start = await fnCall('login-start', {});
   if(!start || !start.link) throw new Error(authMsg(start && start.error));
   onLink(start.link);
@@ -84,7 +86,7 @@ async function tgLogin(onLink){
       document.addEventListener('visibilitychange', onVis);
     });
     if(token !== _tgLoginToken) throw new Error('cancelled');
-    const p = await fnCall('login-poll', { id: start.id, poll_secret: start.poll_secret });
+    const p = await fnCall('login-poll', { id: start.id, poll_secret: start.poll_secret, ...referral });
     if(p && p.status === 'ok'){ await applySession(p.session); return true; }
     if(p && p.status === 'expired') break;
     if(p && (p.status === 'limited' || (p.error && p.error !== 'network_error'))) throw new Error(authMsg(p.error));
@@ -96,7 +98,7 @@ async function emailStart(email, captchaToken){
   if(!r || !r.ok) throw new Error(authMsg(r && r.error));
 }
 async function emailVerify(email, code){
-  const r = await fnCall('email-verify', { email, code });
+  const r = await fnCall('email-verify', { email, code, ...kgInvite.fields() });
   if(!r || r.status !== 'ok') throw new Error(authMsg(r && r.error));
   await applySession(r.session);
   return r;

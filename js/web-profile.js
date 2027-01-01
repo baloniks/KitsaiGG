@@ -102,6 +102,7 @@ async function initWebAuth(){
     return;
   }
   if(inTelegramProfile()){ setWebProfileAuth('telegram'); return; }
+  if(session)kgInvite.finish();
   window.__webUid = (session && session.user && session.user.id) || 0;
   renderOrderRecovery();
   refreshNotifyKeys();
@@ -154,6 +155,7 @@ async function initWebAuth(){
       state.loginName = loginName || null; // логин для реф. ссылки — только у почтовых аккаунтов, у Telegram его не бывает
       if(typeof renderReferral === 'function') renderReferral();
     }
+    if(document.querySelector('.view.active[data-view=profile]'))kgInvite.ensureLink();
     const nameEl = document.getElementById('userName');
     const handleEl = document.getElementById('userHandle');
     const avatarEl = document.getElementById('userAvatar');
