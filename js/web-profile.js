@@ -35,7 +35,7 @@ function setWebProfileAuth(mode){
   }
 
   let status = document.getElementById('profileAuthStatus');
-  if(mode !== 'pending' && mode !== 'error'){
+  if(mode !== 'error'){
     if(status) status.remove();
     return;
   }
@@ -46,7 +46,7 @@ function setWebProfileAuth(mode){
     status.setAttribute('role', 'status');
     profile.prepend(status);
   }
-  status.textContent = mode === 'pending' ? 'Проверяем вход…' : 'Не удалось проверить вход. Попробуйте ещё раз.';
+  status.textContent = 'Не удалось проверить вход. Попробуйте ещё раз.';
   if(mode === 'error'){
     const retry = document.createElement('button');
     retry.type = 'button';

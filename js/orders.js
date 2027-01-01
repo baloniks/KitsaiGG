@@ -137,6 +137,7 @@ function ordersTelegramContext(){
 }
 function ordersClearPrivate(){
   state.orders=[];state.ordersLoaded=false;state.currentOrderId=null;
+  document.querySelector('#successReceipt .kgGuideReceipt')?.remove();
   const receipt=document.getElementById('orderDetailReceipt');
   if(receipt) receipt.innerHTML='';
   const review=document.getElementById('kgReview');
@@ -380,7 +381,7 @@ function renderOrders(filter='all'){
     return;
   }
   if(ordersAccess==='pending'||(ordersAccess==='loading'&&!state.ordersLoaded)){
-    accessState('pending','Загружаем чеки…','Проверяем вход и историю покупок.');
+    accessState('pending','Загружаем чеки…','Загружаем историю покупок.');
     return;
   }
   if(ordersAccess==='error'&&!state.orders.length){
@@ -435,6 +436,44 @@ function filterOrders(f){
 // чеке при оформлении (см. receiptHTML/rubDue) — "Итого к оплате" считается
 // как o.price минус o.kcoinUsed, а сама цена товара (со скидкой, если она
 // есть) показывается отдельной строкой "Цена".
+async function showPaidGuide(receipt,order){
+ if(!receipt||!order?.id||!['processing','completed'].includes(order.status)||orderTab(order)!=='guides')return;
+ const box=document.createElement('div');
+ box.className='kgGuideReceipt';
+ box.setAttribute('aria-live','polite');
+ receipt.insertBefore(box,receipt.querySelector(':scope > .repeat-card'));
+ const retry=()=>{
+  if(!box.isConnected)return;
+  const b=document.createElement('button');
+  b.type='button';b.className='btn-secondary';b.textContent='Проверить доступ к инструкции';
+  b.onclick=load;box.replaceChildren(b)
+ };
+ async function load(){
+  box.textContent='Получаем инструкцию…';
+  try{
+   const ctx=await ordersContext();
+   if(ctx.status!=='ready'||!box.isConnected){box.replaceChildren();return}
+   const token=getTelegramInitData()?(await kgAdminGate.identity()||ctx.initData):ctx.initData;
+   const {data,error}=await invokeRegion('get-profile',{body:{init_data:token,guide_order:order.id}});
+   const current=await ordersContext();
+   if(!box.isConnected||current.status!=='ready'||ctx.owner!==current.owner){box.replaceChildren();return}
+   if(error||!Array.isArray(data?.guide_links))return retry();
+   const links=[];
+   for(const raw of data.guide_links.slice(0,10)){
+    let url;try{url=new URL(raw)}catch{continue}
+    if(url.protocol!=='https:'||url.username||url.password)continue;
+    const a=document.createElement('a');
+    a.className='btn-primary';a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+    a.textContent='Открыть инструкцию'+(links.length?' · '+(links.length+1):'');
+    links.push(a)
+   }
+   if(!links.length)return retry();
+   box.replaceChildren(...links)
+  }catch{retry()}
+ }
+ await load()
+}
+
 function orderReceiptHTML(o){
   const meta = orderStatusMeta(o.status);
   const rubDue = Math.max(0, o.price - (o.kcoinUsed || 0));
@@ -506,6 +545,7 @@ function openOrderDetail(id){
   state.currentOrderId = order.id;
   kgReview(order);
   document.getElementById('orderDetailReceipt').innerHTML = orderReceiptHTML(order);
+  void showPaidGuide(document.getElementById('orderDetailReceipt'),order);
   const rb = document.querySelector('#orderDetailReceipt .repeat-card');
   if(rb) rb.addEventListener('click', () => repeatOrder(order));
   pushView('order-detail', {sub:true, title:'Чек заказа'});

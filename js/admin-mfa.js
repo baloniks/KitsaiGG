@@ -42,19 +42,19 @@ const kgAdminGate=(()=>{
    if(tg)telegram={raw:tg,client};
    resolve(true);d.close()
   }
-  async function inspect(){
+  async function inspect(fresh=false){
    const s=(await client.auth.getSession()).data?.session;
    if(!s?.access_token)throw Error('Войди в аккаунт заново.');
    token='web:'+s.access_token;
    const info=await access(token,tg);
    if(!d.open)return;
-   if(info.verified){finish(info);return}
+   if(info.verified&&!fresh){finish(info);return}
    const factors=await client.auth.mfa.listFactors();
    if(factors.error)throw Error('Не удалось проверить привязку приложения.');
    const found=factors.data.totp.find(f=>f.status==='verified');
    if(found){
     factor=found.id;
-    screen('totp','Google Authenticator','Введи код для KitsaiGG из приложения.','Войти в админку')
+    screen('totp','Google Authenticator','Введи код для KitsaiGG из приложения.','Подтвердить вход')
    }else{
     screen('setup','Подключи Google Authenticator','Открой приложение и нажми «+». На телефоне можно ввести ключ вручную.','Показать QR-код');
     field.hidden=true;field.required=false
@@ -104,16 +104,22 @@ const kgAdminGate=(()=>{
     }
    })
   };
-  head.textContent='Проверяем доступ…';field.hidden=next.hidden=true;d.showModal();
+  head.textContent='Вход администратора';field.hidden=next.hidden=true;d.showModal();
   run(async()=>{
    if(tg){
+    const saved=(await client.auth.getSession()).data?.session;
+    if(saved?.access_token){
+     try{await inspect(true);return}catch{if(!d.open)return}
+    }
     screen('email','Вход в аккаунт','Укажи почту, привязанную к этому Telegram.','Получить код')
    }else await inspect()
   })
   })
  }
- function isolated(){
-  return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'kg-admin-tg'}})
+ function isolated(remember=false){
+  const id=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"");
+  const persist=remember&&/^[1-9][0-9]{0,15}$/.test(id);
+  return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:persist,autoRefreshToken:persist,detectSessionInUrl:false,storageKey:persist?'kg-tg-admin-v3-'+id:'kg-admin-tg'}})
  }
  async function probe(raw){
   const {data,error}=await invokeRegion('get-profile',{body:{init_data:raw,probe:true}});
@@ -137,7 +143,7 @@ const kgAdminGate=(()=>{
   if(!raw)return;
   if(await probe(raw)){
    done();
-   await second(raw.startsWith('web:')?supabaseClient:isolated())
+   await second(raw.startsWith('web:')?supabaseClient:isolated(true))
   }
  }
  async function gate(){
@@ -145,19 +151,19 @@ const kgAdminGate=(()=>{
   const show=setTimeout(()=>{
    wait=el('dialog');
    wait.className='kgMfa kgLoginWait';
-   wait.setAttribute('aria-label','Проверяем вход');
+   wait.setAttribute('aria-label','Вход');
    wait.oncancel=e=>e.preventDefault();
-   const title=el('h2','Проверяем вход…');
+   const title=el('h2','Вход занимает больше времени');
    title.setAttribute('role','status');
    wait.append(title);
    document.body.append(wait);
    if(wait.showModal)wait.showModal();else wait.open=true;
-  },600);
+  },5900);
   const retry=setTimeout(()=>{
    if(!wait)return;
    const again=el('button','Повторить вход');
    again.onclick=()=>location.reload();
-   wait.append(el('p','Проверка занимает больше времени, чем обычно. Можно подождать или попробовать ещё раз.'),again);
+   wait.append(el('p','Можно подождать или попробовать ещё раз.'),again);
   },6000);
   function done(){
    clearTimeout(show);clearTimeout(retry);

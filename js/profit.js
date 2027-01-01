@@ -14,7 +14,7 @@ const profitPanel=(()=>{
  const line=(title,value,css='')=>{const e=node('div',null,'pfLine');e.append(node('span',title),node('b',value,css));return e};
  const color=n=>n==null?'':n<0?'pfRed':'pfGreen';
  const statuses={completed:'Выполнен',processing:'В работе',cancelled:'Отменён',refunded:'Возврат',pending:'Ожидает'};
- const sources={manual:'Введено вручную',supplier:'По данным поставщика',unknown:'Нет данных о закупе',fx_missing:'Нет курса на дату закупа',multiple:'Несколько списаний · нужна сверка',review:'Нужно проверить выдачу',invalid:'Нужно проверить сумму'};
+ const sources={guide:'Инструкция · закупка $0',manual:'Введено вручную',supplier:'По данным поставщика',unknown:'Нет данных о закупе',fx_missing:'Нет курса на дату закупа',multiple:'Несколько списаний · нужна сверка',review:'Нужно проверить выдачу',invalid:'Нужно проверить сумму'};
  async function call(payload){
   const init_data=getTelegramInitData()||await getWebInitData();
   if(!init_data)throw Error('Войди в аккаунт администратора.');
@@ -36,16 +36,17 @@ const profitPanel=(()=>{
   body.append(node('small',r.id),line('Сумма заказа',usd(r.sale)),line('Списано KCoin',usd(r.used)),line('Закуп',usd(r.cost)),node('small',sources[r.source]));
   if(r.rub!=null)body.append(line('Списано HoldBoost',r.rub+' ₽'),line('Курс ₽/$',r.fx??'—'));
   body.append(line(done?'Кешбэк':'Ожидаемый кешбэк',usd(r.reward)),line('Реферальный бонус',usd(r.bonus)),line('Комиссия',r.fee==null?'Не указана':usd(r.fee)),line(done?'Результат заказа':'Прогноз',label,color(r.profit)));
-  if(r.profit!=null&&r.sale>0)body.append(line('Маржа от цены продажи',(100*r.profit/r.sale).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%'));
-  if(can("cost")&&done&&['manual','supplier','unknown','fx_missing'].includes(r.source)){
-   const edit=node('button',r.source==='supplier'?'Указать комиссию':'Указать расходы','btn-ghost');
+  if(r.source==='guide'&&r.sale>0)body.append(line('Валовая маржа до бонусов и комиссии','100%'));
+  if(r.profit!=null&&r.sale>0)body.append(line(r.source==='guide'?'Маржа после расходов':'Маржа от цены продажи',(100*r.profit/r.sale).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%'));
+  if(can("cost")&&done&&['manual','supplier','guide','unknown','fx_missing'].includes(r.source)){
+   const edit=node('button',['supplier','guide'].includes(r.source)?'Указать комиссию':'Указать расходы','btn-ghost');
    edit.type='button';body.append(edit);
    edit.onclick=()=>{
     edit.hidden=true;
     const form=node('form'),input=(text,val)=>{
      const l=node('label',text),f=node('input');f.inputMode='decimal';f.maxLength=17;f.value=val==null?'':String(val).replace('.',',');f.placeholder='Не указано';l.append(f);form.append(l);return f
     };
-    const cost=r.source==='supplier'?null:input('Полный закуп за заказ, $',r.cost);
+    const cost=['supplier','guide'].includes(r.source)?null:input('Полный закуп за заказ, $',r.cost);
     const fee=input('Комиссия за заказ, $',r.fee),msg=node('p','Пустое поле сохранит прежнее значение. Введи 0 только при отсутствии расходов. Баланс клиента не изменится.');
     const submit=node('button','Проверить','btn-primary');submit.type='submit';
     const cancel=node('button','Отмена','btn-ghost');cancel.type='button';
@@ -208,7 +209,7 @@ const profitPanel=(()=>{
    busy=true;ok.disabled=cancel.disabled=true;const stamp=pageSeq;
    try{
     const res=await call({action:op==='orderStatus'?'orderStatus':'change',op,data,confirm:true});
-    if(op==='orderStatus'&&stamp===pageSeq){snapshot=null;showToast('Статус сохранён');browse();return}
+    if(op==='orderStatus'&&stamp===pageSeq){snapshot=null;showToast(res.status==='paused'?'Очередь на паузе. Деньги ещё не возвращены. Проверь поставщика и повтори отмену.':'Статус сохранён');browse();return}
     if(op==='credit'&&stamp===pageSeq){const n=pageSeq+1;await browse();if(n===pageSeq)$('admConfirm').append(node('p',(res.duplicate?'Уже зачислено':'Зачислено')+' · '+usd(data.amount)+' · ID '+data.uid+' · баланс после операции '+usd(res.balance)));return}
     if(op==='approve'&&stamp===pageSeq){
      const outcome=res.delivery==='unknown'?'Заказ одобрен. Запуск не подтверждён. Проверь очередь у поставщика перед любым повтором.':res.delivery==='manual_review'?'Заказ одобрен. Требуется ручная проверка выдачи.':'Заказ одобрен и передан в автовыдачу.';
@@ -344,19 +345,20 @@ const profitPanel=(()=>{
  function orderForm(box,r){
   const form=node('form',null,'admForm kgCredit'),status=node('select'),reason=node('textarea'),submit=node('button','Проверить','btn-primary');
   status.setAttribute('aria-label','Новый статус');status.append(new Option('Выбери статус',''));status.required=true;
-  const fraud=r.mode==='fraud',review=r.mode==='review',check=node('input'),label=node('label',null,'kgVerify4');
+  const fraud=r.mode==='fraud',stop=['busy','waiting'].includes(r.mode),review=r.mode==='review'||stop,check=node('input'),label=node('label',null,'kgVerify4');
   check.type='checkbox';label.hidden=true;label.append(check,node('span','Проверил у поставщика. Списания и выдачи нет, отправка остановлена.'));
-  for(const key of (fraud?['cancelled']:['processing','completed','cancelled']))if(key!==r.stage)status.append(new Option(fraud?'Отклонить с возвратом':stages[key],key));
+  for(const key of (fraud||stop?['cancelled']:['processing','completed','cancelled']))if(key!==r.stage)status.append(new Option(r.mode==='busy'?'Остановить очередь без возврата':fraud?'Отклонить с возвратом':stages[key],key));
   reason.hidden=true;reason.placeholder='Причина отмены для покупателя';reason.setAttribute('aria-label','Причина отмены');reason.maxLength=300;
   form.oninput=()=>{$('admConfirm').replaceChildren();reason.setCustomValidity('')};
-  status.onchange=()=>{check.checked=false;label.hidden=!(review&&['completed','cancelled'].includes(status.value));check.required=!label.hidden;reason.required=status.value==='cancelled';reason.hidden=!reason.required;submit.textContent=reason.required?'Проверить возврат':'Проверить';form.scrollIntoView({block:'center'})};
+  status.onchange=()=>{check.checked=false;label.hidden=!(review&&['completed','cancelled'].includes(status.value));check.required=!label.hidden;reason.required=status.value==='cancelled';reason.hidden=!reason.required;submit.textContent=r.mode==='busy'?'Проверить остановку':reason.required?'Проверить возврат':'Проверить';form.scrollIntoView({block:'center'})};
   form.onsubmit=e=>{
    e.preventDefault();const value=status.value,why=value==='cancelled'?reason.value.trim():'';
    if(value==='cancelled'&&!why){reason.setCustomValidity('Напиши причину отмены');reason.reportValidity();return}
    const data={version:r.version,verified:check.checked,id:r.id,stage:r.stage,status:value,reason:why,price:r.price_rub,used:r.kcoin_used};
+   if(r.mode==='busy'){confirmAction('orderStatus',data,'Приостановить очередь по заказу '+r.id+'? Деньги останутся на месте. Для возврата заново проверь статус у поставщика и подтверди отмену.');return}
    confirmAction('orderStatus',data,r.title+' · '+r.id+'\n'+(fraud?'Отклонить заказ и вернуть оплату':review&&value==='completed'?'Подтверждаю, что выдал товар вручную. Завершить заказ':stages[value])+'?'+(why?'\nВернуть на баланс '+usd(Math.max(0,r.price_rub-r.kcoin_used))+' · оплачено KCoin: '+r.kcoin_used+'\nПричина: '+why:''))
   };
-  form.append(node('b',fraud?'Решение антифрода':review?'Ручная проверка':'Статус заказа'),status,reason,label,submit);box.append(form)
+  form.append(node('b',fraud?'Решение антифрода':stop?'Остановка и возврат':review?'Ручная проверка':'Статус заказа'),status,reason,label,submit);box.append(form)
  }
 
  function card(r){
@@ -408,7 +410,8 @@ const profitPanel=(()=>{
    box.append(button(label,()=>confirmAction(hide?'hide':'restore',{key:r.issue_key,version:r.version},
     label+' для всех администраторов?\n'+r.provider+' · '+r.issue+'\nЗаказ '+(r.purchase_id||r.id)+'\nЗаказ и автовыдача не изменятся.')))
   }
-  if(tab==='queue'&&r.canManage&&(['manual','review'].includes(r.mode)||r.mode==='fraud'&&r.mayDecide||!r.mode&&!r.blocked)&&['new','processing'].includes(r.stage))orderForm(box,r);
+  if(tab==='queue'&&r.canManage&&['busy','waiting'].includes(r.mode))box.append(node('p','Сначала останови выдачу у поставщика и проверь отсутствие списания. Пока запрос выполняется, возврат заблокирован.'));
+  if(tab==='queue'&&r.canManage&&(['manual','review','busy','waiting'].includes(r.mode)||r.mode==='fraud'&&r.mayDecide||!r.mode&&!r.blocked)&&['new','processing'].includes(r.stage))orderForm(box,r);
   if(tab==='users'&&r.mayCredit===true)creditForm(box,r);
   if(tab==='users'&&can('finance_history'))box.append(button('История баланса',()=>{user=r.telegram_id;tab='movements';pageOffset=0;query='';browse()}));
   if(tab==='users'&&can('orders'))box.append(button('История заказов',()=>{user=r.telegram_id;tab='history';query='';pageOffset=0;browse()}));

@@ -191,3 +191,5 @@ html.web #main.adminDesk{grid-template-columns:196px minmax(0,1fr);gap:16px}
 #admBody .kgWallets [data-health=fresh] b,.kgMoves .kgIn{color:#72dfb8}
 #admBody .kgMoves article span{color:#ccdaf4;background:#253146;overflow-wrap:anywhere;max-width:100%}
 @media(max-width:660px){#admBody .kgWallets .kgProviders{grid-template-columns:minmax(0,1fr)}}
+
+.kgGuideReceipt:not(:empty){display:grid;gap:8px;margin:14px 0;text-align:center}.kgGuideReceipt a{display:block;padding:14px;text-decoration:none;border-radius:14px}

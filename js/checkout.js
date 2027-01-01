@@ -639,6 +639,7 @@ async function kgConfirm(){
 
     const successReceipt = document.getElementById('successReceipt');
     successReceipt.innerHTML = receiptHTML(p, id, true) + repeatCardHtml(newOrder);
+    void showPaidGuide(successReceipt,newOrder);
     successReceipt.querySelector('.repeat-card')?.addEventListener('click', () => {
       goTab('catalog'); // чтобы «Назад» вело в каталог, а не на экран успеха
       repeatOrder(newOrder);

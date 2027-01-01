@@ -17,7 +17,7 @@ const kgSecurity=(()=>{
  }
  async function open(entry=false,linkedCallback){
   if(document.querySelector('.kgSecurity'))return;
-  const tg=getTelegramInitData(),d=el('dialog'),form=el('form'),title=el('h2','Проверяем аккаунт…'),copy=el('p'),box=el('div'),alert=el('div'),submit=el('button'),cancel=el('button','Закрыть');
+  const tg=getTelegramInitData(),d=el('dialog'),form=el('form'),title=el('h2','Безопасность'),copy=el('p'),box=el('div'),alert=el('div'),submit=el('button'),cancel=el('button','Закрыть');
   d.className='kgMfa kgSecurity';d.setAttribute('aria-label','Безопасность аккаунта');
   alert.setAttribute('role','alert');box.className='kgSecurityFields';submit.type='submit';submit.hidden=true;
   cancel.type='button';cancel.onclick=()=>d.close();
