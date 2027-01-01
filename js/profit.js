@@ -379,6 +379,26 @@ const profitPanel=(()=>{
    if(r.reasons)box.append(line('Причина проверки',r.reasons));
    if(r.mode==='fraud'&&r.approval_block)box.append(line('Автовыдача',r.approval_block))
   }
+  const autoBlocked=tab==='queue'&&r.mode==='fraud'&&r.approval_block==='Автовыдача запрещена'
+   ||tab==='moderated'&&r.blocked==='Автовыдача запрещена';
+  if(autoBlocked&&can('fraud')&&can('lift')&&r.telegram_id){
+   const liftAuto=button('Снять запрет автовыдачи',async()=>{
+    const stamp=pageSeq,uid=String(r.telegram_id);
+    if(busy||liftAuto.disabled)return;
+    liftAuto.disabled=true;
+    try{
+     const res=await call({action:'browse',tab:'fraud',offset:0,query:uid});
+     if(stamp!==pageSeq||!liftAuto.isConnected)return;
+     const item=res.rows?.find(x=>String(x.telegram_id)===uid);
+     if(!res.mayLift||!item||!item.auto_issue_disabled||!item.updated_at||item.status==='banned'){
+      showToast('Проверь ограничения в разделе «Антифрод» и обнови заказ.');return
+     }
+     confirmAction('enableAuto',{uid,at:item.updated_at},'Снять запрет автовыдачи для Telegram ID '+uid+'? Это затронет и будущие заказы. Остальные ограничения сохранятся. Для этого заказа затем нажми «Одобрить и отправить на автовыдачу».')
+    }catch(e){if(stamp===pageSeq)showToast(e.message)}
+    finally{liftAuto.disabled=false}
+   });
+   box.append(liftAuto)
+  }
   if((tab==='moderated'&&can('approve')&&!r.blocked||tab==='queue'&&r.mode==='fraud'&&r.mayDecide&&!r.approval_block)&&r.provider){
    box.append(button('Одобрить и отправить на автовыдачу',()=>confirmAction('approve',{uid:r.telegram_id,id:r.id,provider:r.provider,amount:r.price_rub},
     'Одобрить и отправить заказ поставщику '+r.provider+'?\n'+r.title+' · '+usd(r.price_rub)+'\nTelegram ID '+r.telegram_id+'\nЗаказ '+r.id+'\nВозможны расходы у поставщика. Это действие нельзя отменить.')))
