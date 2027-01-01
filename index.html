@@ -516,7 +516,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
           <h4>Реферальная программа</h4>
         </div>
-        <p>Приглашайте друзей и получайте <b>35%</b> от прибыли с каждой их покупки. Обрабатывается администратором в течение дня.</p>
+        <p>Получайте <b>35%</b> от прибыли с покупок друзей. KCoin начисляются автоматически после завершения заказа и учёта расходов.</p>
         <div class="pf-ref-stats">
           <div class="pf-ref-stat"><div class="n" id="refCount">0</div><div class="l">рефералов</div></div>
           <div class="pf-ref-stat gold"><div class="n" id="refEarned">0 KC</div><div class="l">заработано</div></div>
@@ -574,7 +574,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <div class="fxTools"><input type="search" id="fxSearch" maxlength="64" placeholder="Поиск по нику" aria-label="Поиск по нику"><select id="fxFilter" aria-label="Фильтр начислений"><option value="all">Все друзья</option><option value="paid">С бонусом</option><option value="waiting">Без бонуса</option></select><button id="fxRefresh">Обновить</button></div>
         <div id="fxNote" role="status"></div><div id="fxRows"></div>
         <div class="fxTools" id="fxPages" hidden><button id="fxPrev">Назад</button><span id="fxPage"></span><button id="fxNext">Дальше</button></div>
-        <p>Время указано по Москве. Бонусы начисляются после проверки. При возврате заказа бонус может быть отменён.</p>
+        <p>Время указано по Москве. Бонус появится автоматически, когда заказ завершён и учтены себестоимость и комиссия. При возврате заказа бонус может быть отменён.</p>
       </div>
     </section>
     <!-- ===================== REF TOP (ТОП ПО РЕФЕРАЛАМ) ===================== -->
@@ -773,7 +773,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <p style="color:var(--text); font-weight:600; margin-bottom:6px;">3. Возвраты</p>
         <p style="margin-bottom:16px;">Если товар не пришёл в течение 30 минут — откройте тикет с номером заказа, средства вернутся на баланс после проверки.</p>
         <p style="color:var(--text); font-weight:600; margin-bottom:6px;">4. Реферальная программа</p>
-        <p>Вы получаете 35% от прибыли с покупок всех зарегистрировавшихся по вашей ссылке пользователей. Начисление обрабатывается администратором в течение дня.</p>
+        <p>Вы получаете 35% от прибыли с покупок всех зарегистрировавшихся по вашей ссылке пользователей. KCoin начисляются автоматически после завершения заказа, когда известны себестоимость и комиссия. Если прибыли нет, бонус не начисляется.</p>
       </div>
       <button class="btn-secondary" id="btnRulesBack">Назад</button>
     </section>
@@ -826,7 +826,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 </div></details>
 <details class="lg-sec" id="lg-terms-6"><summary>7. Реферальная программа</summary><div class="lg-body">
 <p><span class="n">7.1.</span> Пользователь, пригласивший других по своей реферальной ссылке, получает вознаграждение в размере 35% от прибыли Сервиса с покупок зарегистрировавшихся по ссылке пользователей. Вознаграждение начисляется в KCoin.</p>
-<p><span class="n">7.2.</span> Начисление проверяется и обрабатывается Администратором, как правило, в течение дня.</p>
+<p><span class="n">7.2.</span> Вознаграждение начисляется автоматически после завершения заказа и учёта себестоимости и комиссии. Если прибыль по заказу нулевая или отрицательная, вознаграждение не начисляется.</p>
 <p><span class="n">7.3.</span> Запрещены самореферальство, создание фиктивных аккаунтов, накрутка рефералов, обман и иные действия, направленные на получение вознаграждения без реальных покупок.</p>
 <p><span class="n">7.4.</span> Администрация вправе отказать в начислении, аннулировать начисленное вознаграждение и ограничить доступ при нарушении п. 7.3 либо при возврате или отмене покупки реферала.</p>
 <p><span class="n">7.5.</span> Администрация вправе изменить размер вознаграждения и условия программы, публикуя новые условия в Сервисе. Уже начисленное вознаграждение не пересчитывается, если оно получено без нарушений.</p>
