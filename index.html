@@ -49,7 +49,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=22ef0cf658aa23df">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=04c8462d4311d34c">
 </head>
 <body>
 <div class="phone">
@@ -526,6 +526,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
           <span id="refLinkText">Загрузка...</span>
           <button id="btnCopyRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</button>
         </div>
+        <button class="pf-top" id="foxOpen" type="button"><span class="t">Мои лисички</span><span class="chev">›</span></button>
         <button class="pf-top" id="btnRefTop" type="button">
           <span class="pf-ic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16M10 14.7V17c0 .6-.5 1-1.1 1.2C7.8 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.1 1.2 1.1.6 1.9 2 1.9 3.8M18 2H6v7a6 6 0 0 0 12 0z"/></svg></span>
           <span class="t">Топ по рефералам</span><span class="chev">›</span>
@@ -560,6 +561,22 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       </div>
     </section>
 
+    <section class="view" data-view="foxes">
+      <div id="foxHub">
+        <div class="fxHero">
+          <span>Реферальная программа</span>
+          <h2>Мои лисички</h2>
+          <p>Отправь ссылку другу. Когда он запустит бота и привяжется к тебе, ты сможешь получать 35% от прибыли с его покупок в KCoin.</p>
+          <div class="fxStats"><div>Приглашено<b id="fxTotal">—</b></div><div>С бонусом<b id="fxPaid">—</b></div><div>Заработано<b id="fxEarn">—</b></div></div>
+          <div class="fxTools"><input id="fxLink" readonly aria-label="Ссылка для приглашения"><button id="fxCopy">Копировать</button><button id="fxShare">Поделиться</button></div>
+        </div>
+        <div class="fxTools"><button id="fxPeople">Друзья</button><button id="fxHistory">Начисления</button><button id="fxTop">Топ-15</button></div>
+        <div class="fxTools"><input type="search" id="fxSearch" maxlength="64" placeholder="Поиск по нику" aria-label="Поиск по нику"><select id="fxFilter" aria-label="Фильтр начислений"><option value="all">Все друзья</option><option value="paid">С бонусом</option><option value="waiting">Без бонуса</option></select><button id="fxRefresh">Обновить</button></div>
+        <div id="fxNote" role="status"></div><div id="fxRows"></div>
+        <div class="fxTools" id="fxPages" hidden><button id="fxPrev">Назад</button><span id="fxPage"></span><button id="fxNext">Дальше</button></div>
+        <p>Время указано по Москве. Бонусы начисляются после проверки. При возврате заказа бонус может быть отменён.</p>
+      </div>
+    </section>
     <!-- ===================== REF TOP (ТОП ПО РЕФЕРАЛАМ) ===================== -->
     <section class="view" data-view="ref-top">
       <div class="hero reftop-hero">
@@ -1131,7 +1148,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=ab80d54509529f8d"></script>
+<script defer src="./bundles/shop.min.js?v=364540d44a016460"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

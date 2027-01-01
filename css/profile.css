@@ -99,10 +99,7 @@
   .pf-head{ display:flex; align-items:center; gap:14px; padding:2px 2px 4px; }
   .pf-head .avatar{ width:56px; height:56px; border-radius:18px; font-size:20px; flex:none; box-shadow:0 0 0 3px rgba(96,146,250,.25); }
   .pf-head .avatar{ font-size:0; line-height:0; color:transparent; }
-  .pf-head .avatar::before{
-    content:""; width:30px; height:30px; display:block;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E") center/contain no-repeat;
-  }
+  .pf-head .avatar::before{content:"";display:block;width:94%;height:94%;background:url("../assets/kitsune.png") center/contain no-repeat}
   .pf-head .avatar[style*="background-image"]::before{ display:none; }
   .pf-who{ min-width:0; flex:1; }
   .pf-who h2{ font-family:var(--font-display); font-size:20px; font-weight:700; letter-spacing:-.015em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -352,3 +349,27 @@
  html.web #ordersList .meta h4{font-size:15px}
  html.web #ordersList .badge{font-size:12px}
 }
+
+#foxHub{max-width:890px;margin:auto;padding:12px 0 42px;color:var(--text)}
+#foxHub [hidden]{display:none}
+.fxHero{padding:clamp(14px,3vw,30px);border:1px solid #788fce43;border-radius:22px;background:radial-gradient(ellipse at 98% 0%,#e985321c,transparent 54%),linear-gradient(135deg,#182c52,#131928);color:#fff}
+.fxHero>span{font-size:12px;color:#ffba7b;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.fxHero h2{font-size:clamp(24px,4vw,36px);margin:9px 0}
+#foxHub p,#fxNote,#fxRows small{font-size:13px;line-height:1.5;color:var(--text-muted)}
+#foxHub .fxHero p{color:#c2cde1;max-width:60ch}
+.fxStats,.fxTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+.fxStats{gap:14px 22px;padding:17px 0;border-block:1px solid #ffffff20}
+.fxStats div{flex:1;color:#b4c3df;font-size:12px}
+.fxStats b{display:block;margin-top:6px;color:#fff;font-size:clamp(18px,3vw,26px);overflow-wrap:anywhere}
+.fxStats div:last-child b,#fxRows strong{color:#ffbe6e}
+#foxHub .fxTools>*{min-width:0;max-width:100%;border-radius:12px;font:600 13px var(--font-body);padding:12px;background:#192235;color:#edf3ff;border:1px solid #384866;min-height:44px;flex:auto}
+#foxHub .fxTools input{flex:1 1 210px;background:#101725}
+#foxHub .fxTools button{cursor:pointer}
+#foxHub .fxTools button:hover{border-color:#80aaff}
+#foxHub .fxTools button:disabled{opacity:.5;cursor:default}
+#foxHub .fxTools [aria-pressed=true],#foxHub #fxShare{background:#3565dd;border-color:#497ce9}
+#fxRows>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 2px;border-bottom:1px solid var(--border);font-size:14px;overflow-wrap:anywhere}
+#fxRows strong{text-align:right}
+#fxRows small{display:block;margin-top:4px;font-weight:400}
+#foxHub #fxPage{text-align:center;background:none;color:inherit;border:none}
+@media(max-width:520px){#foxHub .fxTools input{flex-basis:100%}.fxStats div:last-child{flex-basis:100%}#foxHub .fxTools>*{padding:10px 7px}}

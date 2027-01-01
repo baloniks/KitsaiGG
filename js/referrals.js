@@ -236,3 +236,84 @@ function openExternalLink(url) {
   window.location.assign(url);
 }
 
+
+// Private referral data exists only while the view is active.
+const foxHub=(()=>{
+  const by=id=>document.getElementById('fx'+id);
+  let generation=0, history=false, page=0, timer, owner, bound=false;
+  const money=n=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:8})+' KC';
+  function clear(){
+    ++generation; clearTimeout(timer);
+    by('Rows').replaceChildren(); by('Pages').hidden=true;
+    by('Note').textContent=''; by('Link').value='';
+    by('Share').disabled=by('Copy').disabled=true;
+    for(const id of ['Total','Paid','Earn'])by(id).textContent='—';
+  }
+  function exit(){
+    if(!bound)return;
+    clear(); owner=null; by('Search').value=''; by('Filter').value='all';
+    history=false; page=0;
+  }
+  function row(r){
+    const item=document.createElement('div'), left=document.createElement('div');
+    const nick=document.createElement('b'), time=document.createElement('small'), bonus=document.createElement('strong');
+    nick.textContent=r.nick;
+    const label=history?'Начисление':r.registered?'Регистрация':'Привязка';
+    time.textContent=label+' · '+(r.dt?new Date(r.dt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'}):'—');
+    bonus.textContent=money(r.amount);
+    if(!history){
+      const count=document.createElement('small');
+      count.textContent='Начислений '+r.n; bonus.append(count);
+    }
+    left.append(nick,time);item.append(left,bonus);return item;
+  }
+  async function load(next=0){
+    clear();const id=generation; page=next;
+    by('People').setAttribute('aria-pressed',String(!history));
+    by('History').setAttribute('aria-pressed',String(history));
+    by('Filter').hidden=history;by('Note').textContent='Загружаем статистику…';
+    try{
+      const ctx=await ordersContext();
+      if(id!==generation)return;
+      if(ctx.status!=='ready'){by('Note').textContent='Войди в аккаунт, чтобы увидеть приглашённых.';return}
+      if(owner&&owner!==ctx.owner){exit();return load()}
+      owner=ctx.owner;
+      const {data,error}=await invokeFast('kg-referrals-v2',{body:{init_data:ctx.initData,tab:history?'history':by('Filter').value,query:by('Search').value.trim(),page}});
+      if(id!==generation)return;
+      const current=await ordersContext();
+      if(id!==generation)return;
+      if(current.owner!==owner){exit();return}
+      if(error||!Array.isArray(data?.rows))throw Error();
+      if(page>0&&!data.rows.length)return load(0);
+      state.referral.count=data.total;state.referral.earned=data.earned;
+      if(!state.telegramId)state.referralId=data.referral_id;
+      renderReferral();setReferralStatsCache(data.total,data.earned);
+      by('Link').value='https://t.me/'+BOT_USERNAME+'?start='+encodeURIComponent(/^[a-z][a-z0-9_]{2,19}$/i.test(state.loginName||'')?state.loginName:data.referral_id);
+      by('Share').disabled=by('Copy').disabled=false;
+      by('Total').textContent=data.total;by('Paid').textContent=data.paid;by('Earn').textContent=money(data.earned);
+      by('Note').textContent=data.matches?'Найдено '+data.matches:by('Search').value||(!history&&by('Filter').value!=='all')?'Нет совпадений':history?'Начислений пока нет':'Здесь появятся друзья, которые запустят бота по твоей ссылке.';
+      by('Rows').replaceChildren(...data.rows.map(row));
+      by('Pages').hidden=data.matches<=20;by('Prev').disabled=!page;by('Next').disabled=(page+1)*20>=data.matches;
+      by('Page').textContent=(page+1)+' из '+Math.ceil(data.matches/20);
+    }catch{if(id===generation)by('Note').textContent='Подробная статистика пока недоступна. Нажми «Обновить» позже.'}
+  }
+  function open(){
+    if(!bound){
+      bound=true;
+      by('People').onclick=()=>{history=false;load()};
+      by('History').onclick=()=>{history=true;load()};
+      by('Refresh').onclick=()=>load(page);
+      by('Top').onclick=openRefTop;
+      by('Filter').onchange=()=>load();
+      by('Search').oninput=()=>{clear();timer=setTimeout(()=>load(),420)};
+      by('Prev').onclick=()=>load(page-1);by('Next').onclick=()=>load(page+1);
+      by('Copy').onclick=()=>copyToClipboard(by('Link').value,'Ссылка скопирована');
+      by('Share').onclick=()=>openExternalLink('https://t.me/share/url?url='+encodeURIComponent(by('Link').value)+'&text='+encodeURIComponent('Заходи в KitsaiGG!'));
+      supabaseClient?.auth?.onAuthStateChange?.((event,session)=>{
+        if(owner?.startsWith('web:')&&owner!=='web:'+session?.user?.id)exit();
+      });
+    }
+    load();
+  }
+  return {open,exit};
+})();

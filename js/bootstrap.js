@@ -357,6 +357,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     copyToClipboard(link, 'Ссылка скопирована');
   });
 
+  document.getElementById('foxOpen').onclick=()=>pushView('foxes',{sub:true,title:'Мои лисички'});
   // Топ по рефералам (кнопка под реферальной ссылкой)
   document.getElementById('btnRefTop').addEventListener('click', openRefTop);
 
