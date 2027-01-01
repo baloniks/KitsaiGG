@@ -23,11 +23,17 @@ function setTicketBadges(n){
   });
 }
 let tkLastRefresh = 0;
+const tkPendingReads = { list: 0, unread: 0 };
 let tkHasOpen = true; // пока не знаем: первый запрос после запуска выполняется всегда
 async function refreshTicketsUnread(full){
   const onList = !!document.querySelector('.view.active[data-view="tickets"]');
   // Нет открытого тикета, ответа ждать не от кого: фоновый опрос вообще не вызывает функцию
   if(full !== true && !onList && !tkHasOpen) return;
+  // Фоновый таймер и возврат во вкладку могут совпасть. Явные обновления после действий не пропускаем.
+  const read = full === true || onList ? 'list' : 'unread';
+  const age = Date.now() - tkLastRefresh;
+  if(full !== true && (tkPendingReads[read] || (tkLastRefresh && age >= 0 && age < 30000))) return;
+  tkPendingReads[read]++;
   tkLastRefresh = Date.now();
   try{
     if(full === true || onList){
@@ -55,6 +61,7 @@ async function refreshTicketsUnread(full){
       tkHasOpen = (d.open || 0) > 0;
     }
   }catch(e){ /* тихо: функция может быть ещё не задеплоена */ }
+  finally { tkPendingReads[read]--; }
 }
 function tkTime(iso){
   const d = new Date(iso), now = new Date();

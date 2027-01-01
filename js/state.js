@@ -118,9 +118,16 @@ function buildTonkeeperLink(amountUsdt, comment){
 // null — курс сейчас недоступен. Реальная сумма всегда считается на сервере.
 let ANTILOPAY_USD_RUB_RATE = null;
 let antilopayRateLoadedAt = 0;
+let antilopayRateRequest = null;
 async function loadAntilopayRate(force = false){
   if(!supabaseClient) return;
-  if(!force && ANTILOPAY_USD_RUB_RATE && Date.now() - antilopayRateLoadedAt < 5 * 60 * 1000) return;
+  if(antilopayRateRequest) return antilopayRateRequest;
+  const age = Date.now() - antilopayRateLoadedAt;
+  if(!force && ANTILOPAY_USD_RUB_RATE && age >= 0 && age < 5 * 60 * 1000) return;
+  antilopayRateRequest = requestAntilopayRate().finally(()=>{ antilopayRateRequest = null; });
+  return antilopayRateRequest;
+}
+async function requestAntilopayRate(){
   try{
     const { data, error } = await supabaseClient.rpc('antilopay_public_rate');
     const r = Number(data);

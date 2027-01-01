@@ -49,7 +49,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=5e48206208a059b2">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=c9225c238e0270ff">
 </head>
 <body>
 <div class="phone">
@@ -436,6 +436,11 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         <div class="filter-pill" data-f="guides"><span class="pill-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span><span>Инструкции</span></div>
         <div class="filter-pill" data-f="invoice"><span class="pill-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>Счета</span></div>
       </div>
+      <div id="kgFind" hidden>
+        <label><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg><input type="search" id="kgOrderQuery" autocomplete="off" maxlength="100" placeholder="Товар или номер заказа" aria-label="Поиск по товару или номеру заказа"></label>
+        <select id="kgOrderStatus" aria-label="Статус заказа"><option value="">Все статусы</option><option value="processing">В обработке</option><option value="completed">Выполнены</option><option value="cancelled">Отменены</option></select>
+        <small role="status" id="kgCount"></small><button id="kgReset" type="button" hidden>Сбросить</button>
+      </div>
       <div id="ordersList"></div>
     </section>
 
@@ -502,6 +507,14 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
         </div>
       </div>
 
+      <section class="kgRecent" aria-label="Последние покупки">
+        <div class="kgShortcuts">
+          <button type="button" id="kgToOrders"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6M9 12h4"/></svg>Заказы</button>
+          <button type="button" id="kgToSupport"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4M3 11h4v7H5a2 2 0 0 1-2-2zM21 11h-4v7h3"/></svg>Поддержка</button>
+          <button type="button" id="kgToTickets"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/></svg>Тикеты</button>
+        </div>
+        <div class="kgRecBody"><h3>Последние покупки</h3><div id="kgRecList"></div></div>
+      </section>
       <div class="pf-group"><div class="pf-list"><button class="pf-row" type="button" id="kgSecurityOpen"><span class="l"><span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6z"/><path d="m8 12 3 3 5-6"/></svg></span>Безопасность</span><span class="r">›</span></button></div></div>
       <div class="pf-ref">
         <div class="pf-ref-head">
@@ -1123,7 +1136,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=30b9835ab8f0b149"></script>
+<script defer src="./bundles/shop.min.js?v=e81ae20b330cb098"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

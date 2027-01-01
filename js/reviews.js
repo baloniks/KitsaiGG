@@ -11,6 +11,42 @@ function rvScore(id){
  const s=kg.stats.get(id);
  return s?.votes>0?'<b>'+rvStar+Number(s.rating).toFixed(1).replace('.',',')+'</b><small>'+rvCount(Number(s.votes))+'</small>':'<b>Отзывы</b><small>Пока нет оценок</small>';
 }
+// Только публичные страницы отзывов. Данные не сохраняются на диске.
+const rvPages = new Map();
+let rvLegacyAt = null;
+async function rvFetchPage(args){
+ const age = Date.now() - rvLegacyAt;
+ const legacy = rvLegacyAt!==null && age>=0 && age<300000;
+ if(!legacy){
+  const result = await supabaseClient.rpc('kg_comments_v2',args);
+  if(!['PGRST202','42883'].includes(result.error?.code)) return result;
+ }
+ try{
+  const result = await supabaseClient.rpc('kg_comments',args);
+  if(result.error || !Array.isArray(result.data)) rvLegacyAt=null;
+  else if(!legacy) rvLegacyAt=Date.now();
+  return result;
+ }catch(e){rvLegacyAt=null;throw e}
+}
+function rvReadPage(id,offset){
+ const key=JSON.stringify([id,offset]), now=Date.now();
+ for(const [k,entry] of rvPages){
+  if(entry.at!==null && (now<entry.at || now-entry.at>=60000)) rvPages.delete(k);
+ }
+ if(rvPages.has(key))return rvPages.get(key).promise;
+ const entry={at:null};
+ entry.promise=rvFetchPage({pid:id,skip_count:offset}).then(result=>{
+  if(result.error || !Array.isArray(result.data))throw Error('reviews_unavailable');
+  entry.at=Date.now();
+  return result.data;
+ }).catch(e=>{
+  if(rvPages.get(key)===entry)rvPages.delete(key);
+  throw e;
+ });
+ if(rvPages.size>=40)rvPages.delete(rvPages.keys().next().value);
+ rvPages.set(key,entry);
+ return entry.promise;
+}
 function rvList(details,id){
  const list=details.querySelector('.kgComments');
  let offset=0,loading=false;
@@ -21,11 +57,8 @@ function rvList(details,id){
   const info=document.createElement('div');info.className='rvStatus';list.append(info);info.textContent='Загружаем отзывы…';
   let failed=false;
   try{
-   const args={pid:id,skip_count:offset};
-   let result=await supabaseClient.rpc('kg_comments_v2',args);
-   if(result.error?.code==='PGRST202'||result.error?.code==='42883')result=await supabaseClient.rpc('kg_comments',args);
-   const {data,error}=result;
-   if(error||!Array.isArray(data))throw Error();
+   const data=await rvReadPage(id,offset);
+   if(!list.contains(info))return;
    info.remove();
    if(!offset&&!data.length)list.innerHTML='<div class="rvStatus"><strong>Здесь появится первый отзыв</strong>После выполнения заказа оценку можно оставить в чеке.</div>';
    if(!offset&&data.length){
@@ -46,7 +79,7 @@ function rvList(details,id){
    });
    offset+=data.length;
    if(data.length<5||offset>=Number(kg.stats.get(id)?.votes??Infinity))return;
-  }catch{failed=true;info.textContent='Не удалось загрузить отзывы.'}
+  }catch{if(!list.contains(info))return;failed=true;info.textContent='Не удалось загрузить отзывы.'}
   finally{loading=false}
   const more=document.createElement('button');more.type='button';more.textContent=failed?'Повторить':'Показать ещё';more.onclick=()=>{info.remove();read()};list.append(more);
  }
@@ -226,6 +259,7 @@ async function rvCompose(order,start){
     message.textContent=data?.error==='name_changed'?'Ник изменился. Откройте форму заново.':data?.error==='not_eligible'?'Этот заказ уже оценён или недоступен.':'Не удалось отправить отзыв. Повторите позже.';
     return;
    }
+   rvPages.clear(); // После публикации меняются и первая страница, и смещения следующих.
    order.reviewed=true;
    const current=state.orders.find(o=>o.id===order.id);
    if(current)current.reviewed=true;

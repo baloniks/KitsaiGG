@@ -136,6 +136,8 @@ function ordersTelegramContext(){
   return !!(tg && (tg.initData || (tg.platform && tg.platform!=='unknown')));
 }
 function ordersClearPrivate(){
+  document.getElementById('kgRecList')?.replaceChildren();
+  resetPurchaseFilters();
   state.orders=[];state.ordersLoaded=false;state.currentOrderId=null;
   document.querySelector('#successReceipt .kgGuideReceipt')?.remove();
   const receipt=document.getElementById('orderDetailReceipt');
@@ -332,6 +334,50 @@ function ordersEmptyText(filter){
   return 'Здесь появятся чеки за купленные звёзды, Premium, Robux, ключи и карты.';
 }
 
+function resetPurchaseFilters(){
+  const query=document.getElementById('kgOrderQuery'),status=document.getElementById('kgOrderStatus');
+  if(query)query.value='';
+  if(status)status.value='';
+  state.currentOrdersFilter='all';
+}
+function renderRecentOrders(visible){
+  const list=document.getElementById('kgRecList');
+  if(!list)return;
+  list.replaceChildren();
+  if(!visible){
+    list.textContent=ordersAccess==='ready'?'Здесь появятся чеки покупок.':ordersAccess==='error'?'Не удалось обновить историю.':'';
+    return;
+  }
+  for(const o of state.orders.slice(0,3)){
+    const row=document.createElement('button'),meta=orderStatusMeta(o.status);
+    row.type='button';
+    row.className='kgRecentRow';
+    row.innerHTML=orderTileHtml(o)+'<span><b></b><small></small></span><span><b></b><small></small></span>';
+    const [info,amount]=Array.from(row.children).slice(-2);
+    info.firstChild.textContent=o.title;
+    info.lastChild.textContent=o.date;
+    amount.firstChild.textContent=rub(Math.max(0,o.price-(o.kcoinUsed||0)));
+    if(meta.badgeClass==='cancelled')amount.firstChild.style.textDecoration='line-through';
+    amount.lastChild.textContent=meta.label;
+    amount.lastChild.className=meta.badgeClass;
+    row.onclick=()=>openOrderDetail(o.id);
+    list.append(row);
+  }
+}
+function bindPurchaseTools(){
+  const el=id=>document.getElementById(id);
+  if(!el('kgFind'))return;
+  const refresh=()=>renderOrders(state.currentOrdersFilter||'all');
+  el('kgOrderQuery').oninput=refresh;
+  el('kgOrderStatus').onchange=refresh;
+  el('kgReset').onclick=()=>{resetPurchaseFilters();refresh();el('kgOrderQuery').focus()};
+  el('kgToOrders').onclick=()=>{resetPurchaseFilters();goTab('orders')};
+  el('kgToSupport').onclick=()=>el('linkSupport').click();
+  el('kgToTickets').onclick=()=>el('linkMyTickets').click();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindPurchaseTools,{once:true});
+else bindPurchaseTools();
+
 function renderOrders(filter='all'){
   renderOrderRecovery();
   state.currentOrdersFilter = filter;
@@ -350,6 +396,10 @@ function renderOrders(filter='all'){
     const key=checkoutKey();
     if(!ordersRecoveryOwner || key!=='kg:checkout:'+ordersRecoveryOwner)recovery.hidden=true;
   }
+  const tools=document.getElementById('kgFind');
+  const visible=state.orders.length>0 && ['ready','loading','error'].includes(ordersAccess) && !!ordersOwner;
+  if(tools)tools.hidden=!visible;
+  renderRecentOrders(visible);
   const confirmedEmpty=ordersAccess==='ready' && state.ordersLoaded && !state.orders.length && !state.ordersLoading;
   if(filterRow){
     const available=new Set(state.orders.map(orderTab));
@@ -393,23 +443,33 @@ function renderOrders(filter='all'){
     return;
   }
 
-  const filtered = state.orders.filter(o => filter==='all' ? true : orderTab(o)===filter);
+  const term=(document.getElementById('kgOrderQuery')?.value||'').trim().toLowerCase();
+  const status=document.getElementById('kgOrderStatus')?.value||'';
+  const filtered=state.orders.filter(o=>
+    (filter==='all'||orderTab(o)===filter) &&
+    (!status||(orderStatusMeta(o.status).badgeClass||'completed')===status) &&
+    (!term||[o.title,orderNumber(o.id),o.id].some(s=>String(s||'').toLowerCase().includes(term))));
+  if(tools){
+    document.getElementById('kgCount').textContent='Показано '+filtered.length+' из '+state.orders.length;
+    document.getElementById('kgReset').hidden=!(term||status||filter!=='all');
+  }
   if(filtered.length === 0){
     if(ordersAccess==='error'){
       accessState('error','Не удалось обновить заказы','Повторите загрузку или выберите другой фильтр.',false,true);
       return;
     }
+    if(term||status){accessState('empty','Ничего не найдено','Измени запрос или сбрось фильтры.');return}
     list.innerHTML = `<div class="empty-state">${emptyIcon('receipt')}<h3>Пока пусто</h3><p>${ordersEmptyText(filter)}</p></div>`;
     return;
   }
-  list.innerHTML = (ordersAccess==='error' ? '<div class="order-loading" role="status">Не удалось обновить. Показаны ранее загруженные заказы.</div>' : '') + filtered.map(o => {
+  list.innerHTML = (ordersAccess==='error' ? '<div class="order-loading" role="status">Не удалось обновить. Показаны ранее загруженные заказы.</div>' : '') + '<div class="kgOrderHeading" aria-hidden="true"><span>Товар и номер заказа</span><span>Дата и время</span><span>Статус</span><span>Сумма</span></div>' + filtered.map(o => {
     const meta = orderStatusMeta(o.status);
     const isCancelled = o.status === 'cancelled' || o.status === 'refunded';
     return `
     <div class="order-item${isCancelled ? ' is-cancelled' : ''}" data-order-id="${o.id}" role="button" tabindex="0">
       ${orderTileHtml(o)}
-      <div class="meta"><h4>${o.title}</h4><span>${orderNumber(o.id)} · ${o.date}</span>${meta.badgeClass==='processing'?`<span>Обычно до ${fmtEtaMinutes(o.processingMinutes||kgEta(o.productId))}</span>`:''}${o.recipient2 ? `<span class="order-item-field2">${extraFieldSummaryLine(o.recipient2, o.field2Label)}</span>` : ''}${isCancelled && o.cancelReason ? `<span class="order-item-reason">Причина: ${escapeHtml(o.cancelReason)}</span>` : ''}</div>
-      <div class="right"><div class="price">${rub(Math.max(0, o.price - (o.kcoinUsed || 0)))}</div><div class="badge ${meta.badgeClass}">${meta.label}</div></div>
+      <div class="meta"><h4>${escapeHtml(o.title)}</h4><span>${orderNumber(o.id)}<i class="kgMobileTime"> · ${o.date}</i></span>${meta.badgeClass==='processing'?`<span>Обычно до ${fmtEtaMinutes(o.processingMinutes||kgEta(o.productId))}</span>`:''}${o.recipient2 ? `<span class="order-item-field2">${extraFieldSummaryLine(o.recipient2, o.field2Label)}</span>` : ''}${isCancelled && o.cancelReason ? `<span class="order-item-reason">Причина: ${escapeHtml(o.cancelReason)}</span>` : ''}</div>
+      <time class="kgOrderTime">${o.date}</time><div class="right"><div class="price">${rub(Math.max(0, o.price - (o.kcoinUsed || 0)))}</div><div class="badge ${meta.badgeClass}">${meta.label}</div></div>
       <div class="chevron">›</div>
     </div>
   `;

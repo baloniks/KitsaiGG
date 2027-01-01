@@ -18,9 +18,13 @@ function admWho(t){
   const u = t.username ? '@'+t.username : '';
   return u || ('ID '+t.telegram_id);
 }
+let admBadgePending = false;
 async function admRefreshBadge(){
+  if(!kgAdminGate.proof() || admBadgePending) return;
+  admBadgePending = true;
   try{ const d = await admCall({ action:'admin_stats' }); admSetBadge(d.needs_reply||0); }
   catch(e){ if(String(e.message).includes('forbidden')){ const l=document.getElementById('linkTicketsAdmin'); if(l) l.style.display='none'; } }
+  finally{ admBadgePending = false; }
 }
 function initAdminTickets(){
   if(admInited) return; admInited = true;
@@ -36,7 +40,7 @@ function initAdminTickets(){
   admPollTimer = setInterval(()=>{ if(document.visibilityState==='visible') admRefreshBadge(); }, 120000);
   // пока открыт список, обновляем его раз в 30 секунд
   setInterval(()=>{
-    if(document.visibilityState==='visible' && document.querySelector('.view.active[data-view="admin-tickets"]')) admLoadList(true);
+    if(document.visibilityState==='visible' && kgAdminGate.proof() && document.querySelector('.view.active[data-view="admin-tickets"]')) admLoadList(true);
   }, 30000);
 }
 function openAdminTickets(){

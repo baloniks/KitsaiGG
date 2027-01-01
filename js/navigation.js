@@ -3,6 +3,8 @@ function showView(name, {sub=false, title=''} = {}){
   if(name!=='admin-data' && document.getElementById('admData')?.classList.contains('active'))profitPanel.discard();
   if(name!=='admin-profit' && document.getElementById('pfView')?.classList.contains('active')) profitPanel.clear();
   if(name!=='admin-panel' && document.querySelector('.view.active[data-view="admin-panel"]')) profitPanel.leaveHome(name);
+  if(name==='profile' && ordersOwner?.startsWith('tg:') && ordersOwner!==ordersTelegramOwner())renderOrders();
+  if(name==='profile' && ordersOwner && ordersAccess==='ready' && !state.ordersLoaded)renderRecentOrders(state.orders.length>0);
   catalogRouteBefore(name);
   closeStockSheet();
   const views = document.querySelectorAll('.view');
@@ -38,7 +40,14 @@ function goTab(tab){
   state.categoryStack = [];
   markActiveTab(tab);
   showView(tab);
-  if(!state.ordersLoading&&(tab==='orders'||(kg.enabled&&(tab==='profile'||tab==='catalog')&&(!state.ordersLoaded||Date.now()-kg.loaded>30000))))loadOrders();
+  if(state.ordersLoading) return;
+  if(tab==='orders'){ loadOrders(); return; }
+  if(!kg.enabled || (tab!=='profile' && tab!=='catalog')) return;
+  // Увеличиваем интервал только для успешно загруженной истории без активных заказов.
+  const age = Date.now() - kg.loaded;
+  const settled = state.ordersLoaded && ordersAccess==='ready' &&
+    state.orders.every(o=>['completed','cancelled','refunded'].includes(o.status));
+  if(!state.ordersLoaded || !Number.isFinite(age) || age<0 || (settled ? age>=120000 : age>30000)) loadOrders();
 }
 
 function pushView(name, opts){

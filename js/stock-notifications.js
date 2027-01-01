@@ -181,7 +181,7 @@ function openStockSheet(productId, idx, chip){
 }
 
 /* ---------- Колокольчик: уведомления «снова в наличии» в браузере ---------- */
-const INBOX = { items: [], timer: null, wrap: null, btn: null, badge: null, loading: null, revision: 0, failed: false, removing: new Set() };
+const INBOX = { checkedAt: null, checkedUid: null, items: [], timer: null, wrap: null, btn: null, badge: null, loading: null, revision: 0, failed: false, removing: new Set() };
 const INBOX_SEEN_KEY = 'stockInboxSeen';
 function inboxSeen(){ try { return JSON.parse(localStorage.getItem(INBOX_SEEN_KEY)) || {}; } catch(_){ return {}; } }
 function inboxMarkSeen(){
@@ -215,6 +215,13 @@ async function loadStockInbox(silent){
   const uid = window.__webUid;
   if(!supabaseClient || !uid || isTgApp()) return;
   if(INBOX.loading) return INBOX.loading;
+  // Ручная проверка тоже начинает новый интервал.
+  if(INBOX.btn){
+    clearInterval(INBOX.timer);
+    INBOX.timer = setInterval(() => { if(!document.hidden) loadStockInbox(false); }, 10 * 60 * 1000);
+  }
+  INBOX.checkedAt = Date.now();
+  INBOX.checkedUid = uid;
   const revision = INBOX.revision;
   const current = () => uid === window.__webUid && revision === INBOX.revision;
   INBOX.loading = (async () => {
@@ -312,7 +319,10 @@ function initStockInbox(){
   INBOX.btn = b; INBOX.badge = b.querySelector('.notif-badge');
   b.addEventListener('click', openInbox);
   loadStockInbox(false);
-  INBOX.timer = setInterval(() => { if(!document.hidden) loadStockInbox(false); }, 3 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) loadStockInbox(false); });
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden) return;
+    const age = Date.now() - INBOX.checkedAt;
+    if(INBOX.checkedUid !== window.__webUid || age < 0 || age >= 120000) loadStockInbox(false);
+  });
 }
 
