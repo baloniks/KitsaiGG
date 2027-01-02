@@ -25,6 +25,7 @@ const kgAdminGate=(()=>{
   })};
   form.append(el('small','KITSAIGG  /  АДМИН-ПАНЕЛЬ'),head,desc,media,field,error,next,link,cancel);d.append(form);
   document.body.append(d);d.onclose=()=>{reject(Error('Вход отменён'));field.value='';media.replaceChildren();d.remove()};
+  const device=tg&&deviceSession();
   let email='',factor='',step='',busy=false,token='';
   function screen(key,title,copy,btn){
    link.hidden=!tg||key!=='email';step=key;head.textContent=title;desc.textContent=copy;next.textContent=btn;
@@ -70,7 +71,7 @@ const kgAdminGate=(()=>{
   form.onsubmit=e=>{
    e.preventDefault();const value=field.value.trim();
    run(async()=>{
-    if(step==='email'){
+    if(step==='retry'){await resume()}else if(step==='email'){
      email=value;
      const result=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
      if(result.error?.code==='otp_disabled')throw Error('Проверь адрес. Если у тебя только Telegram, нажми «Привязать почту».');
@@ -80,7 +81,7 @@ const kgAdminGate=(()=>{
      const r=await client.auth.verifyOtp({email,token:value,type:'email'});
      if(r.error||!r.data.session)throw Error('Код из письма неверный или истёк.');
      if(!d.open)return;
-     step='loading';field.value='';await inspect()
+     step='loading';field.value='';await resume()
     }else if(step==='setup'){
      const r=await client.auth.mfa.enroll({factorType:'totp',issuer:'KitsaiGG',friendlyName:'KitsaiGG '+Date.now()});
      if(!d.open)return;
@@ -100,24 +101,77 @@ const kgAdminGate=(()=>{
      const s=(await client.auth.getSession()).data?.session;
      if(!s?.access_token)throw Error('Сессия истекла.');
      token='web:'+s.access_token;
-     finish(await access(token,tg))
+     const info=await access(token,tg);
+     if(info.verified&&device&&d.open&&tg===getTelegramInitData()&&s.refresh_token){
+      const uid=s.user?.id;
+      await device('setItem',s.refresh_token);
+      client.auth.onAuthStateChange((event,session)=>{
+       if(event==='SIGNED_OUT')void device('removeItem');
+       else if(event==='TOKEN_REFRESHED'&&session?.user?.id===uid&&session.refresh_token)void device('setItem',session.refresh_token)
+      })
+     }
+     finish(info)
     }
    })
   };
   head.textContent='Вход администратора';field.hidden=next.hidden=true;d.showModal();
-  run(async()=>{
-   if(tg){
-    const saved=(await client.auth.getSession()).data?.session;
-    if(saved?.access_token){
-     try{await inspect(true);return}catch{if(!d.open)return}
+  function askEmail(){
+   if(!d.open)return;
+   media.replaceChildren();
+   screen('email','Вход в аккаунт','Укажи почту, привязанную к этому Telegram.','Получить код')
+  }
+  async function resume(){
+   step='loading';field.hidden=next.hidden=link.hidden=true;media.replaceChildren();
+   try{
+    const saved=await client.auth.getSession();
+    if(saved.error)throw saved.error;
+    if(!saved.data?.session?.access_token){
+     const refresh=device&&await device('getItem');
+     if(typeof refresh!=='string'||!refresh)return askEmail();
+     const restored=await client.auth.refreshSession({refresh_token:refresh});
+     if(restored.error){
+      if(['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired'].includes(restored.error.code))return askEmail();
+      throw restored.error
+     }
+     if(!restored.data?.session)throw Error()
     }
-    screen('email','Вход в аккаунт','Укажи почту, привязанную к этому Telegram.','Получить код')
-   }else await inspect()
+    if(d.open)await inspect(true)
+   }catch{
+    if(!d.open)return;
+    step='retry';head.textContent='Не удалось проверить вход';
+    desc.textContent='Проверь подключение и повтори проверку. Если сессия истекла, войди по почте.';
+    field.hidden=true;field.required=false;next.hidden=false;next.textContent='Повторить проверку';
+    const other=el('button','Войти по почте');other.type='button';other.onclick=()=>{if(!busy)askEmail()};media.append(other)
+   }
+  }
+  run(async()=>{if(tg)await resume();else await inspect()})
   })
+ }
+ function telegramId(){
+  const app=window.Telegram?.WebApp;
+  try{
+   const raw=new URLSearchParams(getTelegramInitData()).get('user');
+   const id=String((raw&&JSON.parse(raw)?.id)||app?.initDataUnsafe?.user?.id||'');
+   return /^[1-9][0-9]{0,15}$/.test(id)?id:''
+  }catch{return ''}
+ }
+ // The device copy only restores a session. Access still requires a matching
+ // signed Telegram identity, the authenticator challenge and the panel password.
+ function deviceSession(){
+  const app=window.Telegram?.WebApp,id=telegramId();
+  if(!id||!app?.isVersionAtLeast?.('9.0')||!app.SecureStorage)return null;
+  const key='kg_admin_v4_'+id;
+  return (method,...args)=>new Promise(resolve=>{
+   const timer=setTimeout(()=>resolve(undefined),2200);
+   try{
+    app.SecureStorage[method](key,...args,(error,value)=>{
+     clearTimeout(timer);resolve(error?undefined:value)
+    })
+   }catch{clearTimeout(timer);resolve(undefined)}
   })
  }
  function isolated(remember=false){
-  const id=String(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||"");
+  const id=telegramId();
   const persist=remember&&/^[1-9][0-9]{0,15}$/.test(id);
   return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:persist,autoRefreshToken:persist,detectSessionInUrl:false,storageKey:persist?'kg-tg-admin-v3-'+id:'kg-admin-tg'}})
  }

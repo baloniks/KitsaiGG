@@ -328,21 +328,23 @@ const profitPanel=(()=>{
    }).catch(()=>review()))
   }
   if(isOwner){
-   const wallets=node('div');list.append(wallets);addWallets(wallets,names);pauseControls(list)
+   const wallets=node('div');list.append(wallets);addWallets(wallets,names)
   }
+  if(mayPause())pauseControls(list);
   await Promise.all(tasks);
   if(active())refresh.disabled=false
  }
+ function mayPause(){return can('sys')&&(isOwner||can('manage_purchases'))}
  function pauseControls(list){
   const box=node('section',null,'kgPause'),rows=node('div'),hint=node('small','Пауза влияет только на новые покупки. Оплаченные заказы продолжат выполняться.');
   const names={shop:'Весь магазин',gameau:'Gameau',gengine:'G-Engine',holdboost:'Holdboost'};
   let pending=false;
   async function read(change){
-   if(pending||!isOwner||!can('sys')||!box.isConnected)return;
+   if(pending||!mayPause()||!box.isConnected)return;
    pending=true;rows.textContent='Получаю настройки…';
    try{
     const data=await call({action:'maintenance',...change});
-    if(!box.isConnected||!isOwner||!can('sys'))return;
+    if(!box.isConnected||!mayPause())return;
     if(!Object.keys(names).every(key=>data.rows?.some(r=>r.scope===key&&typeof r.paused==='boolean')))throw Error();
     rows.replaceChildren();
     for(const [key,title] of Object.entries(names)){
@@ -651,7 +653,7 @@ const profitPanel=(()=>{
   host.prepend(table)
  }
 
- const permissions={finance_history:'История баланса',manage_orders:'Управление заказами',"stats":"Статистика","orders":"Сводка, заказы и прибыль","cost":"Изменение расходов","users":"Пользователи","pay":"Платежи","goods":"Товары","promo":"Промокоды","editpromo":"Управление промокодами","refs":"Рефералы","award":"Начисление бонусов","fraud":"Антифрод","lift":"Снятие ограничений","approve":"Одобрение выдачи","tickets":"Тикеты","reply":"Ответы на тикеты","bills":"История счетов","invoice":"Выставление счетов","send":"История рассылок","broadcast":"Отправка рассылок","sys":"Система","manage_issues":"Управление ошибками","log":"Журнал"},depends={finance_history:'users',manage_orders:'orders',"lift":"fraud","approve":"fraud","manage_issues":"sys","cost":"orders","editpromo":"promo","award":"refs","reply":"tickets","invoice":"bills","broadcast":"send"};
+ const permissions={finance_history:'История баланса',manage_orders:'Управление заказами',"stats":"Статистика","orders":"Сводка, заказы и прибыль","cost":"Изменение расходов","users":"Пользователи","pay":"Платежи","goods":"Товары","promo":"Промокоды","editpromo":"Управление промокодами","refs":"Рефералы","award":"Начисление бонусов","fraud":"Антифрод","lift":"Снятие ограничений","approve":"Одобрение выдачи","tickets":"Тикеты","reply":"Ответы на тикеты","bills":"История счетов","invoice":"Выставление счетов","send":"История рассылок","broadcast":"Отправка рассылок","sys":"Система","manage_purchases":"Управление покупками","manage_issues":"Управление ошибками","log":"Журнал"},depends={manage_purchases:'sys',finance_history:'users',manage_orders:'orders',"lift":"fraud","approve":"fraud","manage_issues":"sys","cost":"orders","editpromo":"promo","award":"refs","reply":"tickets","invoice":"bills","broadcast":"send"};
  let allowed=new Set(),isOwner=false,accessSeq=0;
  const can=k=>k==='queue'?can('orders'):['manage_issues','lift','approve'].includes(k)?allowed.has(k):k==='staff'?isOwner:allowed.has(k);
  const keyOf=b=>({pfOpen:'orders',linkAdminStats:'stats',linkInvoiceAdmin:'bills',linkTicketsAdmin:'tickets'})[b.id]||b.dataset.admtab;
