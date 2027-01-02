@@ -141,7 +141,7 @@ function toAddons(v){
 async function fetchActiveRows(table){
   for(let a = 0; a < 3; a++){
     try {
-      const { data, error } = await supabaseClient.from(table).select('*').eq('active', true).order('sort_order', { ascending:true });
+      const { data, error } = await supabaseClient.from(table).select(({guides:'id,sort_order,title,sub,description,glyph,image_url,accent,subcats,product_id,price_text,button_label,price_usd,highlights',offers:'id,sort_order,title,sub,description,glyph,image_url,accent,subcats,product_id,price_text,button_label,price_usd,includes,term,addons'})[table]||'*').eq('active', true).order('sort_order', { ascending:true });
       if(error) throw error;
       // Сортируем и на клиенте (стабильно): меньше sort_order — выше; пустой — в конец.
       return (data || []).slice().sort((a, b) => (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9));

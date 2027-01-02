@@ -580,11 +580,13 @@ async function kgConfirm(){
         try { code = (await error.context.json())?.error; } catch(_){}
       }
       console.error('create-order failed:', code, error);
-      if(code !== 'insufficient_funds') logClientError('order_failed', String(code || (error && error.message) || 'unknown'));
+      if(!['insufficient_funds','shop_paused','provider_paused'].includes(code)) logClientError('order_failed', String(code || (error && error.message) || 'unknown'));
       const messages = {
         gift_unavailable: 'Проверьте @username. Получатель должен открыть бота и обновить профиль. Дарить себе нельзя.',
         insufficient_funds: 'Недостаточно средств',
         offer_unavailable: 'Выбранное предложение больше недоступно, выберите другое',
+        shop_paused:'Покупки временно приостановлены. Средства не списаны.',
+        provider_paused:'Поставщик на паузе. Средства не списаны.',
         price_changed: 'Цена предложения изменилась, откройте товар заново',
         unauthorized: 'Не удалось подтвердить пользователя Telegram',
         invalid_params: 'Некорректные данные заказа',

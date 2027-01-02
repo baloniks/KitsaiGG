@@ -104,6 +104,15 @@ function setReferralStatsCache(count, earned) {
   }
 }
 
+let referralRead=null;
+function profileStats(){
+ const owner=getTelegramInitData()||window.__webUid;
+ if(referralRead&&referralRead.owner===owner)return referralRead.promise;
+ const item={owner};
+ referralRead=item;
+ item.promise=loadReferralStats().finally(()=>{if(referralRead===item)referralRead=null});
+ return item.promise
+}
 async function loadReferralStats({ force = false } = {}){
   if(!supabaseClient) return;
   const initData = await waitForTelegramInitData();
@@ -130,6 +139,7 @@ async function loadReferralStats({ force = false } = {}){
       return;
     }
 
+    if(initData!==await waitForTelegramInitData())return;
     const count = Number(data?.referral_count) || 0;
     const earned = Number(data?.kcoin_earned) || 0;
 

@@ -49,7 +49,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="./bundles/shop.min.css?v=9a5f896b281c8857">
+<link rel="stylesheet" href="./bundles/shop.min.css?v=3617aca38e859d7b">
 </head>
 <body>
 <div class="phone">
@@ -538,6 +538,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
       <div class="pf-group">
         <div class="pf-group-label">Поддержка</div>
         <div class="pf-list">
+          <div class="pf-row" id="linkHow" role="button" tabindex="0"><div class="l"><span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6z"/><path d="m8 12 3 3 5-6"/></svg></span>Как мы работаем</div><div class="r" aria-hidden="true">›</div></div>
           <div class="pf-row" id="linkSupport"><div class="l"><span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span>Написать в поддержку</div><div class="r">›</div></div>
           <div class="pf-row" id="linkMyTickets"><div class="l"><span class="pf-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 1 1-1Z"/><path d="M15 5.5V7m0 4v2m0 4v1.5M7 10h4m-4 4h2"/></svg></span>Мои тикеты</div><div class="r"><span class="notif-badge" data-tk-badge hidden></span>›</div></div>
         </div>
@@ -596,6 +597,18 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
     </section>
 
     <!-- ===================== SUPPORT ===================== -->
+    <section class="view" data-view="how">
+      <div class="kgHow">
+        <h2>От оплаты до получения</h2>
+        <article><h3>01 · Проверь данные</h3><p>Сверь регион, номинал и получателя. Для подарка проверь аккаунт друга. После выдачи исправить данные может быть невозможно.</p></article>
+        <article><h3>02 · Оплати с баланса</h3><p>Если средств не хватает, открой пополнение в профиле и выбери доступный способ. Перед оплатой проверь итоговую сумму и списание KCoin.</p></article>
+        <article><h3>03 · Открой «Заказы»</h3><p>В чеке появятся номер и статус заказа. Для купленной инструкции там же будет ссылка. Если платёж завис, проверь историю перед повторной оплатой.</p></article>
+        <article><h3>Если что-то пошло не так</h3><p>При задержке укажи в обращении номер заказа. Не отправляй пароли и коды входа. Возврат по умолчанию поступает на баланс магазина.</p>
+        <button type="button" class="btn-ghost" id="howRefund">Условия возврата</button></article>
+        <button type="button" class="btn-primary" id="howReviews">Отзывы покупателей</button>
+        <button type="button" class="btn-ghost" id="howSupport">Написать в поддержку</button>
+      </div>
+    </section>
     <section class="view" data-view="support">
       <div class="support-hero">
         <div class="tile tone-blue" style="--ts:72px">
@@ -1148,7 +1161,7 @@ if(!window.supabase){ document.write('<script src="https://unpkg.com/@supabase/s
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
-<script defer src="./bundles/shop.min.js?v=549a1d2bebc071ac"></script>
+<script defer src="./bundles/shop.min.js?v=9f9a46bd68d96177"></script>
 
 <!-- ============ ВХОД НА САЙТ ============ -->
 <div class="auth-overlay" id="authOverlay">

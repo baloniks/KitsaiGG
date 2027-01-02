@@ -136,11 +136,11 @@ const profitPanel=(()=>{
    host.append(node('small',info.join(' · ')));
   }
  }
- let alertSeq=0, alertTime=0;
+ let alertSeq=0, alertTime=0, lastAlert=null;
  async function refreshAlerts(force=false,current=null){
   const buttons=document.querySelectorAll('.pfMenu [data-admtab="sys"] .r,#deskRail [data-key="sys"]');
   if(!can('sys')){
-   alertSeq++;alertTime=0;
+   alertSeq++;alertTime=0;lastAlert=null;
    for(const badge of document.querySelectorAll('.issueBadge'))badge.hidden=true;
    return
   }
@@ -150,10 +150,11 @@ const profitPanel=(()=>{
   let count=null,warning=[];
   try{
    const res=current||await call({action:'browse',tab:'issueCount',offset:0,query:''});
+   if(id===alertSeq&&can('sys'))lastAlert={count:res.count,providers:res.providers,gengine:res.gengine};
    warning=(res.providers||[]).filter(v=>v.health!=='fresh');if(['unavailable','partially_available'].includes(res.gengine?.status))warning.push({provider:'G-Engine · система'});if(Number.isSafeInteger(res.count)&&res.count>=0)count=res.count
   }catch{}
   if(id!==alertSeq||!can('sys'))return;
-  if(count===null)alertTime=0;
+  if(count===null){alertTime=0;lastAlert=null}
   for(const host of buttons){
    let b=host.querySelector('.issueBadge');
    if(!b){b=node('span','','issueBadge');host.append(b)}
@@ -279,11 +280,11 @@ const profitPanel=(()=>{
   const a=node('a','Страница статуса G-Engine ↗');a.href='https://b2b.g-engine.net/ru/status';a.target='_blank';a.rel='noopener noreferrer';
   box.append(grid,a);return box
  }
- async function overview(list,stamp){
+ async function overview(list,stamp,force){
   list.replaceChildren();
   if(!can('sys'))return;
   const header=node('div',null,'kgReviewInfo'),grid=node('div',null,'kgProviders');
-  const refresh=button('Обновить сводку',()=>browse());
+  const refresh=button('Обновить сводку',()=>browse(true));
   refresh.disabled=true;
   header.append(node('strong','Состояние операций'),refresh);
   grid.setAttribute('aria-live','polite');
@@ -304,9 +305,10 @@ const profitPanel=(()=>{
   }
   const issues=tile('Ошибки выдачи','issues'),providers=tile('Поставщики','providers');
   const read=t=>call({action:'browse',tab:t,offset:0,query:''});
-  const tasks=[read('issueCount').then(r=>{
+  const cached=!force&&lastAlert&&Date.now()>=alertTime&&Date.now()-alertTime<30000;
+  const tasks=[(cached?Promise.resolve(lastAlert):read('issueCount')).then(r=>{
    if(!active())return;
-   refreshAlerts(true,r);
+   if(!cached)refreshAlerts(true,r);
    if(Number.isSafeInteger(r.count)&&r.count>=0)issues(r.count?'Открыто · '+r.count:'Нет открытых ошибок','Ошибки и задержки выдачи',!r.count);
    else issues();
    const bad=(r.providers||[]).filter(x=>x.health!=='fresh').map(x=>names[x.provider]||x.provider);
@@ -326,10 +328,40 @@ const profitPanel=(()=>{
    }).catch(()=>review()))
   }
   if(isOwner){
-   const wallets=node('div');list.append(wallets);addWallets(wallets,names)
+   const wallets=node('div');list.append(wallets);addWallets(wallets,names);pauseControls(list)
   }
   await Promise.all(tasks);
   if(active())refresh.disabled=false
+ }
+ function pauseControls(list){
+  const box=node('section',null,'kgPause'),rows=node('div'),hint=node('small','Пауза влияет только на новые покупки. Оплаченные заказы продолжат выполняться.');
+  const names={shop:'Весь магазин',gameau:'Gameau',gengine:'G-Engine',holdboost:'Holdboost'};
+  let pending=false;
+  async function read(change){
+   if(pending||!isOwner||!can('sys')||!box.isConnected)return;
+   pending=true;rows.textContent='Получаю настройки…';
+   try{
+    const data=await call({action:'maintenance',...change});
+    if(!box.isConnected||!isOwner||!can('sys'))return;
+    if(!Object.keys(names).every(key=>data.rows?.some(r=>r.scope===key&&typeof r.paused==='boolean')))throw Error();
+    rows.replaceChildren();
+    for(const [key,title] of Object.entries(names)){
+     const r=data.rows.find(x=>x.scope===key),row=node('div',null,'kgReviewInfo');
+     const label=node('b',title+' · '+(r.paused?'На паузе':'Включено'));
+     label.dataset.paused=String(r.paused);
+     const action=r.paused?'Возобновить':'Приостановить';
+     row.append(label,button(action,()=>{
+      const yes=button('Подтвердить',()=>read({scope:key,paused:!r.paused,revision:r.revision,confirm:true}));
+      const no=button('Назад',()=>read());
+      rows.replaceChildren(node('p',action+' покупки? '+title),yes,no)
+     }));rows.append(row)
+    }
+    if(data.rows.some(x=>x.scope==='shop'&&x.paused))rows.append(node('small','Общая пауза действует для всех поставщиков.'));
+   }catch(e){rows.replaceChildren(node('p','Не удалось подтвердить состояние. Проверь настройки ещё раз.'),button('Обновить',()=>read()))}
+   finally{pending=false}
+  }
+  box.append(node('strong','Управление покупками'),hint,rows);
+  rows.append(button('Показать настройки',()=>read()));list.append(box)
  }
  function addWallets(list,names){
   const block=node('section',null,'kgWallets'),summary=node('div',null,'kgReviewInfo'),rows=node('div',null,'kgProviders');
@@ -475,13 +507,13 @@ const profitPanel=(()=>{
   if(tab==='due'&&can('award'))box.append(button('Начислить '+r.bonus_due+' KCoin',()=>confirmAction('award',{id:r.id,profit:r.profit,referrer_id:r.referrer_id,bonus_due:r.bonus_due},'Заказ '+r.title+' · '+r.id+'\nНачислить '+r.referrer_id+' бонус '+r.bonus_due+' KCoin (35% прибыли)?')));
   return box
  }
- async function browse(){
+ async function browse(forceOverview=false){
   const stamp=++pageSeq,host=$('admBody'),tabs=node('div',null,'admTabs'),filter=node('form',null,'admSearch'),search=node('input');
   const list=node('div','Загрузка…','admList'),confirm=node('div');confirm.id='admConfirm';
   const group=Object.values(groups).find(g=>g.includes(tab));
   if(group?.length>1)for(const t of group){if(t==='review'&&!(can('orders')||can('pay')))continue;if(t==='hiddenIssues'&&!can('manage_issues'))continue;const b=button(labels[t],()=>{tab=t;query='';pageOffset=0;browse()});if(t==='hiddenIssues')b.dataset.hiddenIssues='';b.setAttribute('aria-pressed',String(t===tab));tabs.append(b)}
   host.classList.toggle('kgOps',['credits','users','queue','goods','promo','providers'].includes(tab));host.replaceChildren(tabs);if(tab==='queue')queueTabs(tabs);
-  if(tab==='overview'){host.append(list);$('main').scrollTop=0;return overview(list,stamp)}
+  if(tab==='overview'){host.append(list);$('main').scrollTop=0;return overview(list,stamp,forceOverview)}
   if(tab==='movements'){
    host.append(button('‹ Пользователи',()=>openSection('users')),node('h3','История баланса · '+user),node('small','Изменения в USD. В архиве только ранее записанные операции.'));
    filter.hidden=true;
@@ -547,7 +579,7 @@ const profitPanel=(()=>{
 
  function desktop(name){
   const main=$('main'),admin=name.startsWith('admin-')||name==='invoice-admin';
-  if(!admin){kgAdminGate.lock();snapshot=null;allowed.clear();isOwner=false} main.classList.toggle('adminDesk',admin&&document.documentElement.classList.contains('web'));
+  if(!admin){lastAlert=null;alertTime=0;alertSeq++;kgAdminGate.lock();snapshot=null;allowed.clear();isOwner=false} main.classList.toggle('adminDesk',admin&&document.documentElement.classList.contains('web'));
   if(!document.documentElement.classList.contains('web'))return;
   if(name==='profile'&&supabaseClient){
    alertTime=0;
@@ -734,7 +766,7 @@ const profitPanel=(()=>{
   window.addEventListener('pageshow',e=>{if(e.persisted&&hubActive())home();if(e.persisted&&$('pfView').classList.contains('active'))load()});
  }
  function authorize(info){
-  accessSeq++;allowed=new Set(info.permissions);isOwner=info.owner===true;restrict();
+  accessSeq++;lastAlert=null;alertTime=0;alertSeq++;allowed=new Set(info.permissions);isOwner=info.owner===true;restrict();
   if(allowed.has('tickets'))initAdminTickets()
  }
  return {authorize,msk,bind,can,desktop,discard,clear,home,leaveHome}

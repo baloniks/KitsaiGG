@@ -155,7 +155,7 @@ async function initWebAuth(){
       state.loginName = loginName || null; // логин для реф. ссылки — только у почтовых аккаунтов, у Telegram его не бывает
       if(typeof renderReferral === 'function') renderReferral();
     }
-    if(document.querySelector('.view.active[data-view=profile]'))kgInvite.ensureLink();
+    if(document.querySelector('.view.active[data-view=profile]')){kgInvite.ensureLink();profileStats()}
     const nameEl = document.getElementById('userName');
     const handleEl = document.getElementById('userHandle');
     const avatarEl = document.getElementById('userAvatar');

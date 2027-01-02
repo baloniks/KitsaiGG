@@ -192,6 +192,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   // создаёт счёт через create-invoice (Edge Function) и открывает оплату в CryptoBot.
 
   // Ссылки в профиле
+  const how=document.getElementById('linkHow');
+  how.onclick=()=>pushView('how',{sub:true,title:'Как мы работаем'});
+  how.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();how.click()}};
+  document.getElementById('howReviews').onclick=rvOpen;
+  document.getElementById('howSupport').onclick=()=>document.getElementById('linkSupport').click();
+  document.getElementById('howRefund').onclick=()=>document.getElementById('linkRefundPolicy').click();
   document.getElementById('linkSupport').addEventListener('click', () => pushView('support', {sub:true, title:'Поддержка'}));
   document.getElementById('btnOrderSupport').addEventListener('click', () => {
     document.getElementById('ticketOrder').value = orderNumber(state.currentOrderId);
@@ -368,6 +374,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderBalance();
   renderReferral();
   loadBalance(); // подтягиваем реальный баланс из Supabase, если открыто в Telegram
-  loadReferralStats(); // подтягиваем статистику по рефералам (после того как loadBalance вызвал upsert_profile_with_referral и зафиксировал referred_by)
+  // Статистика приглашений нужна только при открытии профиля.
   loadOrders(); // подтягиваем историю заказов, чтобы сразу показать баннер "оставить отзыв", если есть недавний выполненный заказ
 });
