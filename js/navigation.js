@@ -16,6 +16,9 @@ function showView(name, {sub=false, title=''} = {}){
   if (targetView) {
     profitPanel.desktop(name);
     targetView.classList.add('active');
+    if(name==='guide-detail')storePauses.detail(name,state.currentGuide?.productId);
+    if(name==='offer-detail')storePauses.detail(name,state.currentOffer?.productId);
+    if(['item-detail','premium-product','rate-product','guide-detail','offer-detail'].includes(name))storePauses.refresh();
     if(name==='admin-panel')profitPanel.home();
   }
 

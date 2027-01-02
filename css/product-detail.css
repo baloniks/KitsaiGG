@@ -188,3 +188,7 @@
   .rate-tier.active .rt-range{color:var(--text); font-weight:600;}
   .rate-tier.single .rt-range{font-size:12.5px;}
 
+
+/* Keep the product route and header, without paused prices or controls. */
+.view.active.pausedProduct > *{display:none!important}
+.view.active.pausedProduct::before{content:"Временно недоступно";display:block;text-align:center;padding:32px 16px;margin:20px auto;background:#171e2c;border-radius:16px;color:#ffca8b;font-weight:600}

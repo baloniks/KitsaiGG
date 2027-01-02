@@ -344,6 +344,7 @@ const profitPanel=(()=>{
    pending=true;rows.textContent='Получаю настройки…';
    try{
     const data=await call({action:'maintenance',...change});
+    if(change?.confirm)void storePauses.refresh();
     if(!box.isConnected||!mayPause())return;
     if(!Object.keys(names).every(key=>data.rows?.some(r=>r.scope===key&&typeof r.paused==='boolean')))throw Error();
     rows.replaceChildren();

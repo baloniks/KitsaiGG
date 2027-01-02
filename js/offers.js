@@ -1,6 +1,95 @@
 // Кэш предложений (stale-while-revalidate).
 // Карточка ВСЕГДА рисуется сразу из кэша (даже если он устарел), а свежие данные подтягиваются
 // в фоне и перерисовывают карточку только если что-то изменилось. Кэш хранится и между запусками.
+
+// A pause is a mask over the original indices. Never rewrite prices or provider caches.
+const storePauses=(()=>{
+ let snapshot={shop:false,alt:false,blocked:[],mixed:[]},pending=null,installed=false;
+ // A previously confirmed pause survives a temporary connectivity failure.
+ try{
+  const saved=JSON.parse(localStorage.getItem('kg.store.pauses.v1'));
+  if(saved&&typeof saved.shop==='boolean'&&typeof saved.alt==='boolean'&&Array.isArray(saved.blocked)&&Array.isArray(saved.mixed)){
+   snapshot=saved;installed=true
+  }
+ }catch{}
+ const standard=id=>snapshot.shop||snapshot.blocked.includes(id);
+ const alternate=()=>snapshot.shop||snapshot.alt;
+ const affected=id=>standard(id)||snapshot.mixed.includes(id);
+ const stopped=p=>!!p&&(p.offer_provider==='alt'?alternate():standard(p.product_id));
+ function visible(id,cfg,v,i,map){
+  if(!affected(id))return true;
+  if(!alternate()&&map?.[i]?.some(o=>Number(o.price_usd)>0))return true;
+  return !standard(id)&&variantPrice(v)>0&&stdOfferAvailable(cfg.stockInfo,i)
+ }
+ function unavailable(id,map){
+  if(!affected(id))return false;
+  const cfg=productCfgById(id),variants=cfg?.plans||cfg?.variants;
+  if(!Array.isArray(variants)||!variants.length)return standard(id);
+  const offers=map??catalogOfferMap(id);
+  return !variants.some((v,i)=>visible(id,cfg,v,i,offers))
+ }
+ function detail(name,id,map){
+  const page=document.querySelector('.view[data-view="'+name+'"]');
+  if(page)page.classList.toggle('pausedProduct',unavailable(id,map))
+ }
+ function redraw(){
+  catalogPriceRevision++;kg.sig='';
+  renderCatalogView();
+  if(document.getElementById('homeSaved')?.open)homeRenderSaved();
+  const name=document.querySelector('.view.active')?.dataset.view;
+  if(name==='list-product'&&LIST_CONFIG[state.currentCategory])renderListProduct(state.currentCategory);
+  if(name==='item-detail'&&state.currentListItem){
+   if(state.itemVariantSelected!=null&&state.itemOfferId==null&&!standard(state.currentListItem.id))state.itemOfferId='std';
+   const item=state.currentListItem;
+   if(state.itemVariantSelected!=null&&stopped({product_id:item.id,offer_provider:state.itemOfferId&&state.itemOfferId!=='std'?'alt':'std'})){
+    state.itemVariantSelected=null;state.itemOfferId=null;showToast('Предложение отключено. Выбери заново.')
+   }
+   renderItemChips(item);renderItemOffers(item);updateItemSummary()
+  }
+  if(name==='premium-product'&&MORE_ITEM_CONFIG[state.currentCategory]){
+   const cfg=MORE_ITEM_CONFIG[state.currentCategory];
+   if(state.premiumSelected!=null&&state.premiumOfferId==null&&!standard(state.currentCategory))state.premiumOfferId='std';
+   if(state.premiumSelected!=null&&stopped({product_id:state.currentCategory,offer_provider:state.premiumOfferId&&state.premiumOfferId!=='std'?'alt':'std'})){
+    state.premiumSelected=null;state.premiumOfferId=null;showToast('Предложение отключено. Выбери заново.')
+   }
+   renderPremiumChips(cfg);renderPremiumOffers(cfg);updatePremiumSummary()
+  }
+  if(name==='guide-detail')detail(name,state.currentGuide?.productId);
+  if(name==='offer-detail')detail(name,state.currentOffer?.productId);
+  if(name==='rate-product')detail(name,state.currentCategory);
+  if(name==='checkout'&&stopped(state.pendingPurchase)&&!state.pendingPurchase?.submitting&&!state.pendingPurchase?.checkoutPaid&&!checkoutPending()){
+   goBack();showToast('Предложение отключено. Выбери заново.')
+  }
+ }
+ async function fetchState(){
+  if(!supabaseClient?.rpc)return true;
+  const controller=globalThis.AbortController?new AbortController():null,timer=setTimeout(()=>controller?.abort(),4000);
+  try{
+   const request=supabaseClient.rpc('kg_store_pauses_v1');
+   const {data,error}=await (controller&&request.abortSignal?request.abortSignal(controller.signal):request);
+   if(error||typeof data?.shop!=='boolean'||typeof data.alt!=='boolean'||!Array.isArray(data.blocked)||!Array.isArray(data.mixed))return !installed;
+   installed=true;
+   const next={shop:data.shop,alt:data.alt,blocked:data.blocked,mixed:data.mixed};
+   if(JSON.stringify(next)!==JSON.stringify(snapshot)){
+    snapshot=next;
+    try{localStorage.setItem('kg.store.pauses.v1',JSON.stringify(next))}catch{}
+    if(PRODUCTS_LOADED||CATALOG_ITEMS.length){
+     redraw();
+     if(!alternate())prefetchCatalogOffers().then(()=>renderCatalogView()).catch(()=>{})
+    }
+   }
+   return true
+  }catch{return !installed}finally{clearTimeout(timer)}
+ }
+ function refresh(){
+  if(!pending)pending=fetchState().finally(()=>{pending=null});
+  return pending
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+ return {standard,alternate,affected,visible,unavailable,stopped,detail,refresh}
+})();
+
 const OFFER_LS_KEY = 'mo_v2';
 const OFFER_TTL_MS = 60_000;
 const OFFER_CACHE = (() => {   // product_id -> { t, map }
@@ -102,7 +191,7 @@ function catalogOfferEntry(id){
   return !summary || (full && full.t >= summary.t) ? full : summary;
 }
 function catalogOfferMap(id){
-  return catalogOfferEntry(id)?.map;
+  return storePauses.alternate()?{}:catalogOfferEntry(id)?.map;
 }
 function catalogNeedsOffers(variants, stock){
   if(!variants?.length) return false;
@@ -113,11 +202,11 @@ function catalogNeedsOffers(variants, stock){
 function catalogOfferIds(){
   const ids = new Set();
   for(const [id,cfg] of Object.entries(MORE_ITEM_CONFIG)){
-    if(catalogNeedsOffers(cfg.plans,cfg.stockInfo)) ids.add(id);
+    if(storePauses.standard(id)||catalogNeedsOffers(cfg.plans,cfg.stockInfo)) ids.add(id);
   }
   for(const list of Object.values(LIST_CONFIG)){
     for(const item of list.items || []){
-      if(item.id && catalogNeedsOffers(item.variants,item.stockInfo)) ids.add(item.id);
+      if(item.id && (storePauses.standard(item.id)||catalogNeedsOffers(item.variants,item.stockInfo))) ids.add(item.id);
     }
   }
   return [...ids];
@@ -159,6 +248,7 @@ async function fetchCatalogOffers(ids){
 }
 
 async function prefetchCatalogOffers(){
+  if(storePauses.alternate())return;
   const ids = catalogOfferIds().filter(id => {
     const entry = catalogOfferEntry(id);
     return !entry || Date.now() - entry.t >= OFFER_TTL_MS;
@@ -178,6 +268,7 @@ async function prefetchCatalogOffers(){
 
 // Все предложения выбранного номинала по возрастанию цены: альтернативные + стандартное, если оно доступно
 function offersForVariant(item, i){
+  if(storePauses.alternate())return [];
   const list = ((state.itemOfferMap || {})[i] || []).map(o => ({
     id: String(o.listing_id), provider: 'alt', price: Number(o.price_usd),
     stab: o.stability == null ? null : Number(o.stability), sec: o.delivery_seconds,
@@ -186,7 +277,7 @@ function offersForVariant(item, i){
   }));
   if(!list.length) return [];   // альтернативных нет: выбирать нечего, покупка как раньше
   const v = item.variants[i];
-  if(v && variantPrice(v) > 0 && stdOfferAvailable(item.stockInfo, i)){
+  if(!storePauses.standard(item.id) && v && variantPrice(v) > 0 && stdOfferAvailable(item.stockInfo, i)){
     list.push({ id: 'std', provider: 'std', price: variantPrice(v), stab: null, sec: null });
   }
   return list.sort((a, b) => a.price - b.price);

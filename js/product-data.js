@@ -41,6 +41,8 @@ function anyAltOffer(id, n){
   return false;
 }
 function catalogEntryOut(entry){
+  const id=kgId(entry);
+  if(storePauses.affected(id))return storePauses.unavailable(id);
   if(entry.type === 'rate') return rateOutOfStock(RATE_CONFIG[entry.key]);
   if(entry.type === 'more-item'){
     const cfg = MORE_ITEM_CONFIG[entry.key];
@@ -182,6 +184,8 @@ async function loadProductsInner(){
 
   // Разделы, инструкции и услуги грузятся параллельно с товарами.
   const extrasPromise = loadCatalogExtras();
+  const incoming = fetchProductsWithRetry(cached).then(data=>({data}),error=>({error}));
+  await storePauses.refresh();
 
   // Есть кэш с прошлого запуска: показываем каталог мгновенно, свежие данные подтянем в фоне
   if(cached){
@@ -195,7 +199,9 @@ async function loadProductsInner(){
 
   let fresh = null;
   try {
-    fresh = await fetchProductsWithRetry(cached);
+    const result=await incoming;
+    if(result.error)throw result.error;
+    fresh = result.data;
   } catch(e){
     console.error('loadProducts error:', e);
     logClientError('catalog_load_failed', e);
@@ -288,7 +294,8 @@ function rateForQtyRub(cfg, qty){
 function minVariantPrice(productId, variants){
   const offers = catalogOfferMap(productId) || {};
   const prices = variants.map((v, i) => {
-    const own = variantPrice(v);
+    const cfg=productCfgById(productId);
+    const own = storePauses.standard(productId)||(storePauses.affected(productId)&&!stdOfferAvailable(cfg?.stockInfo,i))?0:variantPrice(v);
     if(own > 0) return own;
     const alt = (offers[i] || []).map(o => Number(o.price_usd)).filter(p => p > 0);
     return alt.length ? Math.min(...alt) : 0;
@@ -339,6 +346,7 @@ function catalogItemHasRange(entry){
   return false;
 }
 function catalogItemPriceLabel(entry){
+  if(storePauses.unavailable(kgId(entry)))return 'Временно недоступно';
   const sale = catalogItemSale(entry);
   if(sale && sale.price != null) return rub(sale.price);
   const price = catalogItemPrice(entry);
@@ -353,9 +361,11 @@ function catalogItemPriceLabel(entry){
 // список остаётся обычным ("от X $"), а красная цена + зачёркивание видны только
 // внутри самого товара, на конкретном номинале/чипе (см. рендер чипов ниже).
 function listItemSale(item){
+  if(storePauses.standard(item.id))return null;
   return (item.saleOldPrice != null) ? { oldPrice: item.saleOldPrice, price: item.price } : null;
 }
 function listItemPriceLabel(item){
+  if(storePauses.unavailable(item.id))return 'Временно недоступно';
   const sale = listItemSale(item);
   if(sale) return rub(sale.price);
   if(item.variants && item.variants.length){
@@ -365,6 +375,7 @@ function listItemPriceLabel(item){
   return rub(item.price);
 }
 function catalogItemSale(entry){
+  if(storePauses.standard(kgId(entry)))return null;
   if(entry.type === 'rate'){
     const cfg = RATE_CONFIG[entry.key];
     return (cfg && cfg.saleOldPrice != null) ? { oldPrice: cfg.saleOldPrice } : null;

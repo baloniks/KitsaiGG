@@ -38,12 +38,13 @@ function emphasizeItemPriceDigits(chip){
 // Чипы номиналов. Если у номинала есть альтернативные предложения, пишем «от X $ · предложений: N» и не блокируем чип,
 // даже когда нет стандартного остатка.
 function renderItemChips(item){
+  storePauses.detail('item-detail',item.id,state.itemOfferMap);
   const grid = document.getElementById('itemVariants');
   grid.innerHTML = '';
   clearGridPager(grid);
   if(!item.variants){ grid.style.display = 'none'; renderVarTabs('itemVarTabs', {groups: []}, null); return; }
   grid.style.display = '';
-  const vv = variantView(item.variants, state.itemVarGroup);
+  const vv = variantView(item.variants, state.itemVarGroup,i=>storePauses.visible(item.id,item,item.variants[i],i,state.itemOfferMap));
   state.itemVarGroup = vv.active;
   renderVarTabs('itemVarTabs', vv, g => { state.itemVarGroup = g; renderItemChips(item); updateItemVariantHint(item); });
   // Меняем только порядок отображения. Индексы заказа и остатков остаются исходными.

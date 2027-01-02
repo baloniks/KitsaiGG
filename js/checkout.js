@@ -108,6 +108,7 @@ function attemptBuy(type){
       quoted_price: offerSel ? offerSel.price : null
     };
   }
+  if(storePauses.stopped(purchase)){showToast('Предложение временно недоступно. Выбери заново.');return}
   purchase.gift=!kgBy(type+'Gift').hidden&&kgBy(type+'Gift').querySelector('input').checked;
   if(purchase.gift&&!checkTelegramUsername(purchase.recipient||'').ok){showToast('Укажите @username получателя подарка');return}
   purchase.eta=kgTime(type);
@@ -546,6 +547,14 @@ async function kgConfirm(){
     if(!store){ showToast('Для оплаты разреши хранение данных в браузере.'); return; }
     attemptId=store.getItem(key);
     if(attemptId){ await resolveAttempt(); return; }
+    const available=await storePauses.refresh();
+    if(state.pendingPurchase!==p||checkoutKey()!==key||state.navStack.at(-1)!=='checkout'&&document.querySelector('.view.active'))return;
+    attemptId=store.getItem(key);
+    if(attemptId){await resolveAttempt();return}
+    if(!available){showToast('Не удалось проверить доступность. Повтори позже.');return}
+    if(storePauses.stopped(p)){
+      goBack();showToast('Предложение отключено. Выбери заново.');return
+    }
     const expectedTotal=promoDiscountedPrice(p);
     if(!(expectedTotal>0) || !Number.isFinite(expectedTotal)) { showToast('Проверьте сумму заказа'); return; }
     const kcoinToUse=checkoutAmounts(p).kcoinUsed;

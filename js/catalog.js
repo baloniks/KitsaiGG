@@ -343,7 +343,7 @@ function renderCatalogList(){
       row.innerHTML = `
         <div class="glyph">${tileInner(entry.glyph,entry.imageUrl)}</div>
         <div class="info">${tag}<h4>${escapeHtml(entry.title)}</h4><span>${escapeHtml(entry.sub)}</span><small class="kgRating">${kgRating(kgId(entry))}</small></div>
-        ${out ? '<div class="price txt">Нет в наличии</div>'
+        ${out ? '<div class="price txt">'+(storePauses.unavailable(kgId(entry))?'Временно недоступно':'Нет в наличии')+'</div>'
               : `<div class="price">${renderPriceCell(catalogItemPriceLabel(entry), catalogItemSale(entry))}</div><div class="go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>`}`;
     } else {
       const x = e.kind === 'guide' ? e.guide : e.offer;

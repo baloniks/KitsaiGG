@@ -249,6 +249,7 @@ function openLinkedProduct(pid){
   return true;
 }
 function entryPriceHtml(x){
+  if(storePauses.unavailable(x.productId))return '<div class="price txt">Временно недоступно</div>';
   const e = linkedProductEntry(x.productId);
   if(e) return `<div class="price">${renderPriceCell(catalogItemPriceLabel(e), catalogItemSale(e))}</div>`;
   // Главная цена — текст из price_text; если его нет, берётся цена в $. Рубли в списке не показываются.
@@ -256,6 +257,7 @@ function entryPriceHtml(x){
   return `<div class="price txt">${escapeHtml(x.priceText || 'по запросу')}</div>`;
 }
 function entryPriceText(x){
+  if(storePauses.unavailable(x.productId))return 'Временно недоступно';
   const e = linkedProductEntry(x.productId);
   if(e) return catalogItemPriceLabel(e);
   if(x.priceText) return x.priceText;
@@ -264,6 +266,7 @@ function entryPriceText(x){
 }
 // Примерная цена в рублях под ценой в $ (только для позиций без оплаты через products)
 function entryRubText(x){
+  if(storePauses.unavailable(x.productId))return '';
   if(linkedProductEntry(x.productId)) return '';
   const r = usdToRub(x.priceUsd);
   if(r == null) return '';

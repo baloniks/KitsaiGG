@@ -1,4 +1,5 @@
 function renderRateProduct(cat){
+  storePauses.detail('rate-product',cat);
   const cfg = RATE_CONFIG[cat];
   state.rateSelected = null;
   renderRelatedLinks('rateRelatedLinks', cfg.relatedLinks, {icon: cfg.selfLinkIcon, label: cfg.selfLinkLabel, productId: cat});

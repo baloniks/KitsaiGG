@@ -52,6 +52,7 @@ function renderPremiumProduct(id){
 
 // Предложения выбранного номинала more-item: альтернативные + стандартное, если оно в наличии
 function premiumOffersFor(cfg, i){
+  if(storePauses.alternate())return [];
   const list = ((state.premiumOfferMap || {})[i] || []).map(o => ({
     id: o.listing_id != null ? String(o.listing_id) : 'ge' + i,
     listingId: o.listing_id != null ? Number(o.listing_id) : null,
@@ -62,7 +63,7 @@ function premiumOffersFor(cfg, i){
   }));
   if(!list.length) return [];   // альтернативных нет: покупка как раньше
   const v = cfg.plans[i];
-  if(v && variantPrice(v) > 0 && stdOfferAvailable(cfg.stockInfo, i)){
+  if(!storePauses.standard(state.currentCategory) && v && variantPrice(v) > 0 && stdOfferAvailable(cfg.stockInfo, i)){
     list.push({ id: 'std', listingId: null, provider: 'std', price: variantPrice(v), stab: null, sec: null });
   }
   return list.sort((a, b) => a.price - b.price);
@@ -98,13 +99,13 @@ function renderPremiumOffers(cfg){
 //   "group": текст — подкатегория (вкладка), напр. "Алмазы", "Пассы"
 // Сам массив variants не переставляется: variant_index, gengine_offers, stock_info,
 // market_offers и автовыдача продолжают работать по прежним индексам.
-function variantView(list, wanted){
+function variantView(list, wanted, visible=()=>true){
   const num = x => (x != null && x !== '' && !isNaN(Number(x))) ? Number(x) : NaN;
   const rows = list.map((v, i) => {
     const n = num(v && v.sort), na = num(v && v.sort_all);
     const s = isNaN(n) ? i : n;
     return { i, s, sa: isNaN(na) ? s : na, g: String((v && v.group) || '').trim() };
-  });
+  }).filter(r=>visible(r.i));
   if(rows.some(r => r.g)) rows.forEach(r => { if(!r.g) r.g = 'Прочее'; });
   const bySort = rows.slice().sort((a, b) => a.s - b.s || a.i - b.i);
   const groups = [];
@@ -142,7 +143,8 @@ function renderPremiumChips(cfg){
   const grid = document.getElementById('premiumChips');
   grid.innerHTML = '';
   clearGridPager(grid);
-  const vv = variantView(cfg.plans, state.premiumVarGroup);
+  storePauses.detail('premium-product',state.currentCategory,state.premiumOfferMap);
+  const vv = variantView(cfg.plans, state.premiumVarGroup,i=>storePauses.visible(state.currentCategory,cfg,cfg.plans[i],i,state.premiumOfferMap));
   state.premiumVarGroup = vv.active;
   renderVarTabs('premiumVarTabs', vv, g => { state.premiumVarGroup = g; renderPremiumChips(cfg); });
   vv.order.forEach(i => {

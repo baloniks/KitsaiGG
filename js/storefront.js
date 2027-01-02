@@ -38,7 +38,7 @@ async function kgStats(force=false){
 }
 function kgDiscount(e){
  const id=kgId(e), cfg=productCfgById(id), sale=catalogItemSale(e);
- if(!cfg)return 0;
+ if(!cfg||storePauses.standard(id))return 0;
  const pct=(old,now)=>now>0&&old>now?Math.min(99,Math.round(100*(1-now/old))):0;
  if(sale)return pct(sale.oldPrice,catalogItemPrice(e));
  const offers=catalogOfferMap(id)||{};
@@ -64,7 +64,7 @@ function homeCard(e,active){
   const tag=active==='Акции'?(catalogItemSale(e)?'−':'до −')+pct+'%':'';
   return '<div class="homeCard">'+(href?'<a class="kgTile" href="'+escapeHtml(href)+'">':'<button type="button" class="kgTile">')+
     '<span class="homePic">'+homeCover(e)+'</span>'+(tag?'<em>'+escapeHtml(tag)+'</em>':'')+
-    '<b>'+escapeHtml(e.title)+'</b><span class="homePrice">'+escapeHtml(catalogEntryOut(e)?'Нет в наличии':catalogItemPriceLabel(e))+'</span>'+
+    '<b>'+escapeHtml(e.title)+'</b><span class="homePrice">'+escapeHtml(catalogEntryOut(e)&&!storePauses.unavailable(id)?'Нет в наличии':catalogItemPriceLabel(e))+'</span>'+
     (stars?'<small>'+escapeHtml(stars.split(' ·')[0])+'</small>':'')+(href?'</a>':'</button>')+
     '<button type="button" class="homeLike" data-like="'+encoded+'" aria-label="Избранное · '+escapeHtml(e.title)+'" aria-pressed="'+homeLikes.has(id)+'">'+homeHeart+'</button></div>';
 }
